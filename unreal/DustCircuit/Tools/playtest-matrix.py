@@ -1,0 +1,148 @@
+"""Exercise all 24 packaged district/format combinations and both mountain rally locations."""
+import argparse
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import traceback
+
+from PIL import Image
+
+PROJECT = Path(__file__).resolve().parents[1]
+GAME = PROJECT.parents[1]
+spec = importlib.util.spec_from_file_location("playtest_windows", Path(__file__).with_name("playtest-windows.py"))
+playtest = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(playtest)
+
+DISTRICTS = ("CinderBasin", "WhiteoutRelay", "TidebreakPort", "EmberCaldera", "Terrain001", "Terrain002", "OsmicRally", "SmallCircuit")
+FORMATS = ("solo", "duos", "5v5")
+
+
+def build_signature(binary):
+    files = (binary, binary.parent / "DustCircuit/Binaries/Win64/DustCircuit-Win64-Shipping.exe",
+             binary.parent / "DustCircuit/Content/Paks/DustCircuit-Windows.utoc")
+    signature = hashlib.sha256()
+    for file in files:
+        with file.open("rb") as stream:
+            signature.update(hashlib.file_digest(stream, "sha256").digest())
+    return signature.hexdigest()
+
+
+def trials():
+    mountains = [("Terrain001","solo",9421), ("Terrain002","solo",9422),
+                 ("Terrain001","solo",9432), ("Terrain002","solo",9433)]
+    early = {("CinderBasin","solo"), ("WhiteoutRelay","duos"), ("TidebreakPort","5v5"),
+             ("EmberCaldera","solo"), ("OsmicRally","duos"), ("SmallCircuit","5v5")}
+    remaining = [(arena, mode, 28700 + 100*i + j) for j,mode in enumerate(FORMATS)
+                 for i,arena in enumerate(DISTRICTS) if mode != "solo" or arena not in ("Terrain001","Terrain002")]
+    # Exercise the two tight mountain starts before the rest of the matrix.
+    hill_starts = [("Terrain002","duos",29201), ("Terrain001","duos",29101)]
+    return hill_starts + mountains + sorted((trial for trial in remaining if trial not in hill_starts),
+                                             key=lambda trial: trial[:2] not in early)
+
+
+def label(trial):
+    return "-".join(str(value) for value in trial)
+
+
+def archive(report_dir, destination, result):
+    if not report_dir.is_dir():
+        return
+    destination.mkdir(exist_ok=True)
+    result["profile"] = str(report_dir)
+    for name in ("match.json", "briefing.json", "result-action.json", "career.json"):
+        source = report_dir / name
+        if source.is_file():
+            shutil.copy2(source, destination / name)
+    if not (report_dir / "match.json").is_file():
+        return
+    report = json.loads((report_dir / "match.json").read_text())
+    cars = report["standings"]
+    result.update(winner=report["winner"], seconds=round(report["matchSeconds"], 2),
+                  driverEliminations=sum(c["kills"] for c in cars),
+                  stormKnockouts=sum(e["by"] == "Storm" for e in report["eliminations"]),
+                  rallyVisitors=sum(c["reachedRally"] for c in cars),
+                  rallyBoxesBroken=sum(c["rallyBoxesBroken"] for c in cars), rally=report["supplyRally"],
+                  contestSeconds=round(report["rallyContestedSeconds"], 2),
+                  finalDuelStart=round(report["finalPairAt"], 2), finalDuelHit=round(report["finalPairCombatAt"], 2),
+                  lastHit=round(report["lastCombatAt"], 2), gridSpan=round(report["spawnSpanM"], 1),
+                  surgeWarning=round(report["duelWarningAt"], 2), surgeStarted=round(report["duelSurgeAt"], 2),
+                  stormScheduleSeconds=round(report["stormScheduleSeconds"], 2))
+    for scene in ("menu", "grid-reveal", "drive", "rally", "surge", "atlas", "result"):
+        source = report_dir / (scene + ".png")
+        if source.is_file():
+            with Image.open(source) as image:
+                image.thumbnail((960,540))
+                image.convert("RGB").save(destination / (scene + ".jpg"), quality=84)
+
+
+def one(binary, folder, trial):
+    arena, mode, seed = trial
+    name = label(trial)
+    print("START", name, flush=True)
+    profiles = PROJECT / "Saved/QAProfiles"
+    before = set(profiles.glob(f"{arena}-{seed}-*"))
+    result = {"arena":arena, "mode":mode, "seed":seed, "passed":False}
+    try:
+        report_dir = playtest.run(seed, 1920, 1080, executable=binary, arena=arena, mode=mode, offscreen=True,
+                                  renderer="d3d12", simulation_rate=3, verify_minimap=True, graphics="performance")
+        result["passed"] = True
+    except Exception:
+        result["error"] = traceback.format_exc()
+        print(name, result["error"], flush=True)
+        created = set(profiles.glob(f"{arena}-{seed}-*")) - before
+        if len(created) != 1:
+            return result
+        profile = created.pop()
+        report_dir = profile / "Saved/Playtests" / profile.name
+    archive(report_dir, folder / name, result)
+    return result
+
+
+def run_suite(binary, folder, workers, worker_limit=None, representative=False):
+    folder.mkdir(parents=True, exist_ok=True)
+    index = folder / "suite.json"
+    signature = build_signature(binary)
+    state = json.loads(index.read_text()) if index.is_file() else {"build":signature, "matches":{}}
+    if state["build"] != signature:
+        raise ValueError("The output contains results for a different Windows build. Use a fresh output directory.")
+    cases = trials()
+    if representative:
+        cases = [("Terrain002","duos",29201),("Terrain001","duos",29101),
+                 ("CinderBasin","solo",28700),("WhiteoutRelay","duos",28801),
+                 ("TidebreakPort","5v5",28902),("EmberCaldera","solo",29000),
+                 ("OsmicRally","duos",29301),("SmallCircuit","5v5",29402)]
+    pending = [trial for trial in cases if not state["matches"].get(label(trial), {}).get("passed")]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        tasks = {}
+        while pending or tasks:
+            capacity = workers
+            if worker_limit and worker_limit.is_file():
+                capacity = max(1,min(workers,int(worker_limit.read_text().strip())))
+            while pending and len(tasks) < capacity:
+                trial = pending.pop(0)
+                tasks[pool.submit(one, binary, folder, trial)] = label(trial)
+            completed, _ = wait(tasks, timeout=2, return_when=FIRST_COMPLETED)
+            for task in completed:
+                name = tasks.pop(task)
+                row = task.result()
+                state["matches"][name] = row
+                temporary = index.with_suffix(".tmp")
+                temporary.write_text(json.dumps(state, indent=2), encoding="utf-8")
+                temporary.replace(index)
+                print("MATCH", json.dumps({key:value for key,value in row.items() if key not in ("profile","error")}), flush=True)
+    return all(state["matches"][label(trial)]["passed"] for trial in cases)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exe", type=Path, default=GAME / "release/Dust-Circuit-Online/Windows/DustCircuit.exe")
+    parser.add_argument("--output", type=Path, default=GAME / "output/professional-update/matches-release")
+    parser.add_argument("--workers", type=int, choices=(1,2,3,4), default=1,
+                        help="Concurrent regression instances. Use a single separate real-time run to benchmark frame rates.")
+    parser.add_argument("--worker-limit", type=Path, help="Optional file containing a lower worker cap while the GPU is shared.")
+    parser.add_argument("--representative", action="store_true", help="Play one full match per district across all three formats")
+    args = parser.parse_args()
+    raise SystemExit(0 if run_suite(args.exe.resolve(), args.output.resolve(), args.workers, args.worker_limit, args.representative) else 1)

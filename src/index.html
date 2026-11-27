@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161819">
+  <title>Dust Circuit — Last Rig Standing</title>
+  <link rel="icon" href="assets/circuit.ico">
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="circuit.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div id="pit">
+    <header class="mast"><div class="mast-inner">
+      <button class="brand" data-page="play" aria-label="Dust Circuit home"><span data-icon="brand"></span><span>DUST<span class="brand-light">CIRCUIT</span></span></button>
+      <nav aria-label="Pit navigation">
+        <button class="nav active" data-page="play"><span data-icon="flag"></span>Play</button>
+        <button class="nav" data-page="tour"><span data-icon="cup"></span>Circuit tour</button>
+        <button class="nav" data-page="garage"><span data-icon="garage"></span>Garage</button>
+        <button class="nav" data-page="records"><span data-icon="records"></span>Records</button>
+      </nav>
+      <div class="mast-actions"><span class="local"><i class="led"></i> LOCAL SESSION</span>
+        <button class="icon-btn" data-page="settings" aria-label="Settings" title="Settings"><span data-icon="settings"></span></button>
+        <button class="icon-btn sound" aria-label="Mute sound" title="Mute sound"><span data-icon="volume"></span></button>
+        <button class="icon-btn" id="fullscreen" aria-label="Enter fullscreen" title="Fullscreen"><span data-icon="expand"></span></button>
+      </div>
+    </div></header>
+    <main>
+      <section id="play" class="page">
+        <div class="section-title"><h2><i></i>Race headquarters</h2><span class="section-rule"></span></div>
+        <article class="hero" id="play-hero">
+          <div class="hero-shade"></div>
+          <div class="hero-content">
+            <div class="event-tag"><span class="tag-check"></span>SOLO ROYALE</div>
+            <h1>LAST RIG<br>STANDING<span>.</span></h1>
+            <p id="lobby-brief">Twelve buggies. One shrinking arena.<br>Outdrive the dust and be the last rig running.</p>
+            <div class="hero-buttons"><button class="primary deploy"><span data-icon="flag"></span>Deploy to arena<span data-icon="arrow"></span></button><button class="hero-alt" data-page="tour"><span data-icon="cup"></span>Circuit tour</button></div>
+          </div>
+          <div class="hero-caption"><span class="corner"></span><span id="lobby-code">CB / CINDER BASIN</span><span class="caption-bar"></span></div>
+        </article>
+        <div class="section-title intel-title"><h2><i></i>Choose battleground</h2><span class="section-rule"></span><span class="picker-help" id="match-level"></span></div>
+        <div class="venue-grid" id="venues" role="group" aria-label="Battleground selection"></div>
+      </section>
+      <section id="tour" class="page" hidden>
+        <div class="section-title"><h2><i></i>Circuit tour</h2><span class="section-rule"></span></div>
+        <div class="tour-layout"><article class="tour-poster" id="tour-poster"><div class="poster-content">
+          <div class="event-tag"><span data-icon="cup"></span>Four-event series</div><h1>CIRCUIT<br>TOUR<span>.</span></h1>
+          <p id="tour-status"></p><button id="tour-start" class="primary"></button></div></article>
+          <article class="panel tour-panel"><div class="eyebrow">Championship</div><h2>Event schedule</h2>
+            <div id="tour-rounds"></div><div class="tour-points"><small>Tour points</small><strong id="tour-score">0</strong></div>
+            <p>Earn 1–25 placement points and 2 per elimination. Bronze at 40, Silver at 64, Gold at 90.</p>
+          </article></div>
+      </section>
+      <section id="records" class="page" hidden>
+        <div class="section-title"><h2><i></i>Driver records</h2><span class="section-rule"></span></div>
+        <div class="page-lead"><div class="eyebrow">Local career</div><h1>DRIVER RECORD<span>.</span></h1></div>
+        <div class="career-numbers" id="record-totals"></div>
+        <div class="record-layout"><article class="panel"><h2>Arena bests</h2><div id="record-venues"></div></article>
+          <article class="panel"><h2>Recent finishes</h2><div id="recent-runs"></div></article></div>
+      </section>
+      <section id="settings" class="page" hidden>
+        <div class="section-title"><h2><i></i>Settings</h2><span class="section-rule"></span></div>
+        <div class="page-lead"><h1>RACE SETUP<span>.</span></h1></div>
+        <div class="settings-layout"><article class="panel"><h2>Match settings</h2><label class="setting" for="difficulty"><span>Opponent difficulty<small>Applies to new single matches and tours</small></span><select id="difficulty"><option value="rookie">Rookie</option><option value="sport">Sport</option><option value="ace">Ace</option></select></label>
+          <label class="setting" for="quality"><span>Rendering quality<small>Resolution and dynamic shadows</small></span><select id="quality"><option value="quality">Quality</option><option value="performance">Performance</option></select></label></article>
+          <article class="panel"><h2>Sound &amp; controls</h2><label class="setting" for="volume"><span>Master volume<small id="volume-level"></small></span><input id="volume" type="range" min="0" max="100" step="5"></label>
+          <button class="setting-link" data-page="guide"><span data-icon="keyboard"></span>Open driver field guide <span data-icon="arrow"></span></button></article>
+        </div>
+      </section>
+      <section id="garage" class="page" hidden>
+        <div class="section-title"><h2><i></i>Garage</h2><span class="section-rule"></span></div>
+        <div class="garage-layout"><div id="turntable"><div class="frame-note">SR–07 <b>/</b> CHASSIS VIEW</div></div>
+          <div class="panel garage-panel"><div class="eyebrow">Active rig</div><h1>SCOUT<br>SR-07<span>.</span></h1>
+            <p>Short wheelbase, exposed suspension and a forward pulse emitter. Built for the basin.</p>
+            <div class="paint-label"><small>Livery</small><strong id="paint-name">Signal Orange</strong></div><div id="paints" role="group" aria-label="Select livery"></div>
+            <button class="primary deploy"><span data-icon="flag"></span>Deploy to arena<span data-icon="arrow"></span></button>
+          </div></div>
+      </section>
+      <section id="guide" class="page" hidden>
+        <div class="section-title"><h2><i></i>Field guide</h2><span class="section-rule"></span></div>
+        <div class="guide-grid"><article class="panel guide-panel"><div class="eyebrow">Scout SR-07</div><h1>DRIVER<br>CONTROLS<span>.</span></h1><div id="bindings"></div></article>
+        <article class="panel guide-panel tactics"><div class="eyebrow">Racecraft</div><h2>Survival guide</h2>
+          <div><span data-icon="ring"></span><section><h3>Watch the ring</h3><p>The orange boundary contracts in stages. Outside it, your hull takes damage. The dashed circle on your minimap forecasts the next safe area.</p></section></div>
+          <div><span data-icon="pulse"></span><section><h3>Line up your shots</h3><p>Point the nose at a rival and hold fire. The emitter assists close aim. Break the line of fire behind rock cover.</p></section></div>
+          <div><span data-icon="supply"></span><section><h3>Drive through supplies</h3><p>Green crosses repair hull. Teal bolts restore boost charge. Used beacons return after 19 seconds. A fast nose-first ram can also disable a rival.</p></section></div>
+          <button class="primary deploy"><span data-icon="flag"></span>Deploy to arena<span data-icon="arrow"></span></button>
+        </article></div>
+      </section>
+    </main>
+    <footer><div><span class="footer-mark">///</span> DUST CIRCUIT <span class="footsep">/</span> CIRCUIT EDITION 1.2.0</div><button data-page="guide"><span data-icon="keyboard"></span>Controls</button></footer>
+  </div>
+  <div id="race" hidden>
+    <div id="track"></div><div class="screen-vignette"></div><div id="flash"></div>
+    <div id="hud">
+      <div class="scorebox"><div><small>Rigs alive</small><strong id="live">12</strong><span>/12</span></div><div><small>Elims</small><strong id="kills">0</strong></div></div>
+      <div id="compass"></div>
+      <div class="race-actions"><button class="icon-btn sound" aria-label="Mute sound"><span data-icon="volume"></span></button><button class="icon-btn" id="pause" aria-label="Pause match" title="Pause (Esc)"><span data-icon="pause"></span></button></div>
+      <div id="waypoint-hud" hidden></div><div id="ring-hud"><small id="ring-label">Ring holds</small><b id="ring-time">00:18</b></div>
+      <div id="grid-intro" hidden><small id="intro-map"></small><strong id="intro-count"></strong></div><div id="surface-hud" hidden></div><div id="contacts" aria-hidden="true"></div><div id="reticle" aria-hidden="true"><i></i></div><div id="feed"></div><div id="notice" role="status"></div>
+      <div id="telemetry"><div class="rig-id"><span data-icon="buggy"></span>Scout SR-07</div>
+        <div class="meter-row"><small>Hull</small><div class="meter"><i id="hullbar"></i></div><b id="hull">100</b></div>
+        <div class="meter-row"><small>Boost</small><div class="meter"><i id="boostbar"></i></div><b id="charge">100</b></div>
+      </div>
+      <div class="speedbox"><strong id="speed">0</strong><small>km/h</small></div>
+      <button class="mapbox" id="map-open" title="Tactical map (M)" aria-label="Open tactical map"><canvas id="map" width="200" height="200" aria-label="Minimap showing rigs, supplies and safe zone"></canvas><small><i class="led"></i><span id="hud-venue">Cinder Basin</span><kbd>M</kbd></small></button>
+      <div class="drive-hint"><kbd>WASD</kbd> Drive <kbd>Shift</kbd> Boost <kbd>F</kbd> Pulse <kbd>Space</kbd> Handbrake <kbd>C</kbd> Camera</div>
+    </div>
+  </div>
+  <dialog id="tactical" aria-labelledby="tactical-title"><div class="tactical-inner"><div class="eyebrow">Tactical map · Match paused</div>
+    <h2 id="tactical-title"></h2><p>Click the map to mark a route, or use the arrow keys and Enter.</p>
+    <canvas id="tactical-chart" width="440" height="440" tabindex="0" aria-label="Waypoint map. Arrow keys move the cursor. Enter marks the position."></canvas>
+    <div class="legend"><span>▲ Your rig</span><span>● Rival contact</span><span>◇ Waypoint</span><span>┄ Next ring</span></div>
+    <div class="tactical-actions"><button class="primary" id="map-return">Resume match</button><button class="secondary" id="map-clear">Clear waypoint</button></div>
+    </div></dialog>
+  <dialog id="overlay" aria-labelledby="dialog-title"><div class="modal-inner"><div class="eyebrow" id="dialog-kicker"></div><h1 id="dialog-title"></h1><p id="dialog-text"></p><div id="stats"></div><div id="modal-actions"></div></div></dialog>
+</body></html>

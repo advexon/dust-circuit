@@ -1,0 +1,75 @@
+DUST CIRCUIT  |  WINDOWS 0.9.0
+
+Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
+
+FIRST DRIVE
+Choose Driving school in the district briefing (K on keyboard, LB on a controller). Drive down the Cinder Basin lane, break both marked boxes, fire the standard gun, select the missile pack and launch it. The dashboard shows your current slot and remaining charges. Choose Back to briefing when finished or leave early with M / controller B. Your district, format and waypoint selections carry back to the briefing.
+
+MATCHES
+Choose a district by clicking it, pressing 1–8 or using the arrow keys. Choose Solo, Duos or 5 vs 5 (T cycles formats). In Solo, choose Easy, Medium or Hard before deploying. Click a difficulty, press F or tap the controller's right bumper to cycle it. Medium uses the original opponents. The game remembers your choice. Click Deploy or press Enter to play locally. Ten buggies enter and bots fill the open seats. Solo goes to the last running buggy. In Duos and 5 vs 5, the last team with a running buggy wins. An eliminated teammate can spectate. Mint arrows on the map mark allies. After a match finishes, the briefing shows your local record for that format, including finishes, wins and your best single-match elimination count.
+
+1  Cinder Basin     Quarry roads and mine headframes
+2  Whiteout Relay   Snow roads, spruce groves and relay dishes
+3  Tidebreak Port   Freight lanes, container yards and gantry cranes
+4  Ember Caldera    Basalt fields, cooling stacks and ash works
+5  Granite Pass     Open mountain trails and high quarry passes
+6  Slate Highlands  Slate ridges and linked valley roads
+7  Osmic Rally      Rolling gravel and wooded bends
+8  Pavel Circuit    Walled asphalt, hairpins and a pit straight
+
+Granite Pass and Slate Highlands cover 4 km per side. Look for SUPPLY RALLY on their maps. Crates stock the marked junction and its approach roads. The shrinking zone draws drivers toward this junction. Osmic Rally spans 800 m per side and Pavel Circuit spans 600 m. With two opposing buggies left in the mountains, the dashboard counts down a 12-second warning. The storm then speeds up.
+
+Click a named landmark in the briefing to mark it. The heading-up minimap shows the road route in cyan. Dashes connect your buggy to the road. Press V for the north-up district chart and click another landmark to change your destination. A cue above the minimap gives the next bend and its distance. Driving outside the storm ring switches guidance to safety. Both maps show your chosen route. Rivals appear on the maps while your camera can see them.
+
+In Duos and 5 vs 5, press G or D-pad down to call your squad to a marked landmark. Without a pin this uses the mountain supply rally or the nearest landmark. A team rally lasts one minute. Call the same destination again to cancel. Bot teammates drive toward safe rally points while clear of combat. Your own waypoint takes priority on your map.
+
+DRIVING AND LOOT
+Loose soil and snow slow the buggy as it coasts. Each tire changes grip as it crosses a road edge. Tap Space while turning at speed to slide the rear, then release it and ease the steering to regain grip. Glancing contact costs little hull. Hard wall strikes hurt, and in a ram your front bumper takes less damage than your side or rear. Teammates can push each other safely. Scrapes mark impacts and engine smoke signals low hull. A camera-relative indicator shows where a hit came from. Storm warnings show hull drain per second. A repair kit restores hull and reduces visible damage.
+
+The standard blaster stays fitted. The mounted loot weapons and the illustrated inventory slots follow your loadout. The sight opens with a shot and flashes an amber X on a confirmed hit.
+
+Drive through a wooden supply crate to collect a random repeater, missile pack, scatter gun or repair kit. Each pack takes one of three slots. A full rack leaves the box intact. Roadside crates restock after 30 seconds. Wreck crates can hold a destroyed buggy's remaining packs. Left click always fires the standard gun. Right click uses the selected pack. Release and press again after a pack runs out to use another one.
+
+KEYBOARD AND MOUSE
+W / S              Accelerate, brake or reverse
+A / D              Steer
+Space              Handbrake
+LMB / RMB          Fire standard gun / use selected pack
+Wheel down / up    Next / previous occupied slot
+1 / 2 / 3          Select a slot
+R / X              Next occupied slot / discard selected pack while driving
+F                  Use selected pack, or fire standard gun if the slot is empty
+Z / V              Zoom minimap / open or close district chart
+G / D-pad down     Call or cancel a team rally in Duos and 5 vs 5
+P / X              Cycle / clear waypoint in briefing or on chart
+Tab / Backspace    Change camera / right an overturned buggy
+Escape             Open or close options in local play
+M / E              Leave match / cycle surviving buggies after elimination
+Enter              Deploy from briefing or replay after results
+Q                  Quit from the pause, selection or results screen
+
+CONTROLLER (XBOX BUTTON NAMES)
+Briefing           D-pad changes district, Y cycles format, A deploys, LB opens driving school
+Driving            RT accelerates, LT brakes or reverses, left stick steers
+Handling           A applies handbrake, B rights the buggy
+Combat             RB fires standard gun, LB uses selected pack
+Inventory          X selects next pack, D-pad left / right selects previous / next pack
+Navigation         Y zooms minimap, View opens chart
+Chart              A or D-pad right pins next landmark, X clears waypoint, B or View closes chart
+Spectating         D-pad up cycles surviving buggies
+Local options      Menu opens, D-pad up / down selects a row, left / right changes its value, B closes
+
+ONLINE PLAY
+Host and guests need the same Windows build. Choose the district and format, then select Host (H). Guests select Join (J). A waiting host on the same network appears under Nearby lobbies. Click the listing to join. The host presses Enter to start when ready. In Duos the first guest joins the host's pair. In 5 vs 5 the first guest joins the opposing team.
+
+Under Direct connection, enter the host's LAN address or, for internet play, a reachable public IPv4 address or host name. Include the port as host:port if necessary. The usual match port is UDP 7777. If a router forwards traffic, forward the chosen external UDP port to the host PC's port shown in the lobby. Local lobby discovery uses UDP 36942 on the LAN. A routed private network can use Direct connection.
+
+Each driver can press M to leave. If a guest disconnects, AI takes over that buggy. If the host leaves, the session ends. The host can press Enter at results to open a rematch lobby.
+
+OPTIONS AND RENDERING
+From the briefing or a local match, open options with Escape or Menu. Choose Windowed or Borderless, set windowed resolution, and toggle VSync. When you preview a display change, choose Keep within 15 seconds to save it. Borderless uses the desktop resolution. Graphics preset, frame cap, master volume, impact camera shake and HUD contrast are saved on this PC. Frame caps include 30, 60, 90, 120, 144 FPS and Uncapped. Shake can be Full, Reduced or Off.
+
+Balanced is the initial preset. Balanced, High and Epic use native scene resolution. Performance draws the 3D scene at 85% per dimension and reconstructs it to window size. The HUD and minimap use display resolution on every preset.
+
+The launcher defaults to DirectX 12. If Unreal exits with a fatal error before the district menu is ready, the launcher retries once with DirectX 11. To choose it explicitly, run DustCircuit.exe -d3d11. Asset acknowledgments are in Credits/Environment.txt and Credits/CREDITS.txt.
+

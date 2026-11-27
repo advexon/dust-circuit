@@ -1,0 +1,377 @@
+#include "CircuitHUD.h"
+#include "CircuitRaceView.h"
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "GlobalRenderResources.h"
+#include "TextureResource.h"
+#include "WheeledVehiclePawn.h"
+
+namespace
+{
+constexpr int RimSteps=96;
+const FLinearColor Coal=FLinearColor::FromSRGBColor(FColor(17,26,26));
+const FLinearColor Trim=FLinearColor::FromSRGBColor(FColor(124,143,135));
+const FLinearColor Ivory=FLinearColor::FromSRGBColor(FColor(250,249,229));
+const FLinearColor Gold=FLinearColor::FromSRGBColor(FColor(255,188,80));
+const FLinearColor Cyan=FLinearColor::FromSRGBColor(FColor(92,224,255));
+const FLinearColor Mint=FLinearColor::FromSRGBColor(FColor(123,244,191));
+const FLinearColor Coral=FLinearColor::FromSRGBColor(FColor(255,108,84));
+
+FVector2D ClockHand(double Degrees)
+{
+    double Sin,Cos;
+    FMath::SinCos(&Sin,&Cos,FMath::DegreesToRadians(Degrees));
+    return {Sin,-Cos};
+}
+
+const TArray<FVector2D>& Rim()
+{
+    static const TArray<FVector2D> Points=[]{
+        TArray<FVector2D> V;
+        for(int I=0;I<RimSteps;++I) V.Add(ClockHand(360.*I/RimSteps));
+        return V;
+    }();
+    return Points;
+}
+
+struct FMapView
+{
+    FVector2D Center,Player,World,Forward,Right;
+    double Radius,PixelsPerCm,ChartWidth;
+
+    FVector2D Project(FVector2D P) const
+    {
+        const auto D=P-World;
+        return Player+FVector2D(FVector2D::DotProduct(D,Right),-FVector2D::DotProduct(D,Forward))*PixelsPerCm;
+    }
+    FVector2D UV(FVector2D P) const
+    {
+        const auto D=(P-Player)/PixelsPerCm;
+        const auto W=World+Right*D.X-Forward*D.Y;
+        return {.5+W.Y/ChartWidth,.5-W.X/ChartWidth};
+    }
+    bool Contains(FVector2D P,double Padding) const
+    {
+        return FVector2D::DistSquared(P,Center)<=FMath::Square(Radius-Padding);
+    }
+    bool Clip(FVector2D& A,FVector2D& B,double Padding=2.) const
+    {
+        const auto D=B-A,From=A-Center;
+        const double Length2=D.SizeSquared();
+        if(Length2<.00001) return false;
+        const double T=-FVector2D::DotProduct(From,D)/Length2;
+        const double Inside=FMath::Square(Radius-Padding)-(From+D*T).SizeSquared();
+        if(Inside<=0) return false;
+        const double Half=FMath::Sqrt(Inside/Length2);
+        const double Start=FMath::Max(0.,T-Half),End=FMath::Min(1.,T+Half);
+        if(Start>=End) return false;
+        B=A+D*End; A+=D*Start;
+        return true;
+    }
+};
+
+struct FDialPaint
+{
+    UCanvas* Canvas;
+    double Scale;
+
+    FCanvasUVTri Tri(FVector2D A,FVector2D B,FVector2D C,FLinearColor Color) const
+    {
+        FCanvasUVTri T{};
+        T.V0_Pos=A*Scale; T.V1_Pos=B*Scale; T.V2_Pos=C*Scale;
+        T.V0_Color=T.V1_Color=T.V2_Color=Color;
+        return T;
+    }
+    void Fill(const TArray<FCanvasUVTri>& Shapes,const FTexture* Tex=GWhiteTexture) const
+    {
+        if(Shapes.IsEmpty()) return;
+        FCanvasTriangleItem Item(Shapes,Tex);
+        Item.BlendMode=SE_BLEND_Translucent;
+        Canvas->DrawItem(Item);
+    }
+    void Line(FVector2D A,FVector2D B,FLinearColor Color,float Width) const
+    {
+        FCanvasLineItem Item(A*Scale,B*Scale);
+        Item.SetColor(Color); Item.LineThickness=Width*Scale;
+        Canvas->DrawItem(Item);
+    }
+    void Disk(FVector2D P,double Radius,FLinearColor Color,int Steps=RimSteps) const
+    {
+        TArray<FCanvasUVTri> Fan;
+        Fan.Reserve(Steps);
+        for(int I=0;I<Steps;++I)
+            Fan.Add(Tri(P,P+Rim()[I*RimSteps/Steps]*Radius,P+Rim()[((I+1)%Steps)*RimSteps/Steps]*Radius,Color));
+        Fill(Fan);
+    }
+    void Arrow(FVector2D P,FVector2D D,double Size,FLinearColor Color) const
+    {
+        const FVector2D Side(-D.Y,D.X);
+        for(int Pass=0;Pass<2;++Pass) {
+            const auto Ink=Pass ? Color : Coal;
+            const double S=Size*(Pass ? 1.:1.36);
+            const auto Tip=P+D*S,Tail=P-D*.26*S;
+            Fill({Tri(Tip,Tail,P+Side*.72*S-D*.75*S,Ink),Tri(Tip,P-Side*.72*S-D*.75*S,Tail,Ink)});
+        }
+    }
+    void Map(const FMapView& View,UTexture2D* Texture) const
+    {
+        if(!Texture || !Texture->GetResource()) return;
+        TArray<FVector2D,TInlineAllocator<104>> Hull;
+        for(const auto& D:Rim()) Hull.Add(View.Center+D*View.Radius);
+        const auto Mid=View.UV(View.Center);
+        const double Span=View.Radius/(View.PixelsPerCm*View.ChartWidth);
+        // Only clip the geographic footprint when our view straddles the district border.
+        if(Mid.X<Span || Mid.Y<Span || Mid.X>1-Span || Mid.Y>1-Span) {
+            for(int Side=0;Side<4 && !Hull.IsEmpty();++Side) {
+                auto Distance=[&](FVector2D P) {
+                    const auto UV=View.UV(P);
+                    const double V=Side<2 ? UV.X : UV.Y;
+                    return (Side%2) ? 1.-V : V;
+                };
+                decltype(Hull) Clipped;
+                auto A=Hull.Last();
+                double DA=Distance(A);
+                for(const auto& B:Hull) {
+                    const double DB=Distance(B);
+                    if((DA>=0)!=(DB>=0)) Clipped.Add(A+(B-A)*(DA/(DA-DB)));
+                    if(DB>=0) Clipped.Add(B);
+                    A=B; DA=DB;
+                }
+                Hull=MoveTemp(Clipped);
+            }
+        }
+        if(Hull.Num()<3) return;
+        TArray<FCanvasUVTri> Fan;
+        Fan.Reserve(Hull.Num()-2);
+        for(int I=1;I+1<Hull.Num();++I) {
+            auto T=Tri(Hull[0],Hull[I],Hull[I+1],FLinearColor::White);
+            T.V0_UV=View.UV(Hull[0]); T.V1_UV=View.UV(Hull[I]); T.V2_UV=View.UV(Hull[I+1]);
+            Fan.Add(T);
+        }
+        Fill(Fan,Texture->GetResource());
+    }
+    void StormTint(const FMapView& View,FVector2D Safe,double SafeRadius) const
+    {
+        const auto Center=View.Center;
+        const double R=View.Radius,D=FVector2D::Distance(Center,Safe);
+        if(D+R<=SafeRadius) return;
+        const FLinearColor Shade(.33,.051,.04,.28);
+        if(D>=SafeRadius+R) {Disk(Center,R,Shade); return;}
+        // Integrate the two outside intervals in each column, clipped to the dial.
+        TArray<FCanvasUVTri> Mesh;
+        Mesh.Reserve(4*RimSteps);
+        FVector2D Last[4];
+        for(int I=0;I<=RimSteps/2;++I) {
+            const double A=PI*I/(RimSteps/2);
+            const double X=Center.X-R*FMath::Cos(A), H=R*FMath::Sin(A);
+            const double Inside=SafeRadius*SafeRadius-FMath::Square(X-Safe.X);
+            const double Half=FMath::Sqrt(FMath::Max(0.,Inside));
+            const double Top=Center.Y-H,Bottom=Center.Y+H;
+            const FVector2D P[]={{X,Top},{X,FMath::Clamp(Safe.Y-Half,Top,Bottom)},
+                                 {X,FMath::Clamp(Safe.Y+Half,Top,Bottom)},{X,Bottom}};
+            for(int J:{0,2}) if(I>0 && (P[J+1].Y>P[J].Y || Last[J+1].Y>Last[J].Y)) {
+                Mesh.Add(Tri(Last[J],P[J],P[J+1],Shade));
+                Mesh.Add(Tri(Last[J],P[J+1],Last[J+1],Shade));
+            }
+            for(int J=0;J<4;++J) Last[J]=P[J];
+        }
+        Fill(Mesh);
+    }
+    void Ring(const FMapView& V,FVector2D World,double MetresCm,FLinearColor Ink,bool Dashed) const
+    {
+        const auto O=V.Project(World);
+        const double R=MetresCm*V.PixelsPerCm,D=FVector2D::Distance(V.Center,O);
+        if(R<.5 || FMath::Abs(D-R)>V.Radius) return;
+        // Restrict the arc to the onscreen part of even the opening 900 m circle.
+        const double Facing=FMath::Atan2(V.Center.Y-O.Y,V.Center.X-O.X);
+        const double Half=D+R<=V.Radius || D<.01 ? PI :
+            FMath::Acos(FMath::Clamp((D*D+R*R-V.Radius*V.Radius)/(2*D*R),-1.,1.));
+        const int Count=FMath::Max(12,FMath::CeilToInt(2*PI*R/(Dashed?5.5:9.)));
+        const double Step=2*PI/Count;
+        const int First=FMath::FloorToInt((Facing-Half)/Step),Last=FMath::CeilToInt((Facing+Half)/Step);
+        auto At=[&](int I){return O+FVector2D(FMath::Cos(I*Step),FMath::Sin(I*Step))*R;};
+        TArray<TPair<FVector2D,FVector2D>,TInlineAllocator<96>> Segments;
+        for(int I=First;I<Last;++I) {
+            if(Dashed && (I&1)) continue;
+            auto A=At(I),B=At(I+1);
+            if(V.Clip(A,B)) Segments.Emplace(A,B);
+        }
+        for(auto& Segment:Segments) Line(Segment.Key,Segment.Value,Coal,2.8f);
+        for(auto& Segment:Segments) Line(Segment.Key,Segment.Value,Ink,1.4f);
+    }
+};
+
+FString DistanceText(double Metres)
+{
+    return Metres>=1000 ? FString::Printf(TEXT("%.1f km"),Metres*.001) : FString::Printf(TEXT("%d m"),FMath::RoundToInt(Metres));
+}
+}
+
+void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
+{
+    const auto& Rig=Game.Rigs[Game.Watched];
+    if(!Rig.Car.IsValid()) return;
+    const auto Car=FVector2D(Rig.Position());
+    const double Yaw=Rig.Car->GetActorRotation().Yaw;
+    const double Dt=FMath::Min(double(GetWorld()->GetDeltaSeconds()),.1);
+    // Snap to a new spectator vehicle, smooth small physics-driven heading changes.
+    if(DialWatched!=Game.Watched) { DialYaw=Yaw; DialWatched=Game.Watched; }
+    else DialYaw=FRotator::NormalizeAxis(DialYaw+FMath::FindDeltaAngleDegrees(DialYaw,Yaw)*(1.-FMath::Exp(-14.*Dt)));
+    const double A=FMath::DegreesToRadians(DialYaw);
+    const FVector2D Fwd(FMath::Cos(A),FMath::Sin(A)),Right(-Fwd.Y,Fwd.X);
+    const FVector2D Screen(Canvas->SizeX/S,Canvas->SizeY/S);
+    const FVector2D Center(Screen.X-134,Screen.Y-169);
+    constexpr double R=96,Bezel=111;
+    const double K=2*R/(Game.WideMinimap?60000.:25000.);
+    const auto Velocity=FVector2D(Rig.Car->GetVelocity());
+    const double Bias=FMath::Clamp(FVector2D::DotProduct(Velocity,Fwd)*K*.9,-13.,23.);
+    const auto Player=Center+FVector2D(0,6+Bias);
+    const FMapView V{Center,Player,Car,Fwd,Right,R,K,ACircuitRoyale::ChartWidth(Game.Venue)};
+    const FDialPaint Paint{Canvas,S};
+    Paint.Disk(Center+FVector2D(0,1.4),Bezel+1.8,FLinearColor(0,0,0,.60));
+    Paint.Disk(Center,Bezel,Trim);
+    Paint.Disk(Center,Bezel-1.,Coal);
+    Paint.Disk(Center,R+1.,Trim);
+    Paint.Disk(Center,R,FLinearColor(.024,.037,.038,1));
+    Paint.Map(V,Atlases[Game.Venue]);
+    Paint.StormTint(V,V.Project(Game.Zone.Center),Game.Zone.Radius*K);
+    Paint.Ring(V,Game.Zone.Center,Game.Zone.Radius,Mint,false);
+    if((FVector2D::Distance(Game.Zone.Center,Game.Zone.Forecast)+FMath::Abs(Game.Zone.Radius-Game.Zone.NextRadius))*K>2)
+        Paint.Ring(V,Game.Zone.Forecast,Game.Zone.NextRadius,Gold,true);
+
+    const bool Rally=Game.Sites.IsValidIndex(Game.SupplySite);
+    const int32 RouteSite=Game.RouteSite();
+    const bool SquadGoal=RouteSite!=INDEX_NONE && RouteSite==Game.SquadSite;
+    const auto RouteInk=SquadGoal?Mint:Cyan;
+    const double Outside=FVector2D::Distance(Car,Game.Zone.Center)-Game.Zone.Radius;
+    const auto* Goal=Game.Sites.IsValidIndex(RouteSite)?&Game.Sites[RouteSite]:nullptr;
+    FCircuitRoadRoute Route;
+    if(Goal && Outside<=0) {
+        Route=RoadPlanner.Route(Game.Venue,Car,FVector2D(Goal->Position));
+        auto Segment=[&](FVector2D A0,FVector2D B0,FLinearColor C,float Width,bool Dotted) {
+            if(!V.Clip(A0,B0,1.5)) return;
+            if(!Dotted) {Paint.Line(A0,B0,C,Width);return;}
+            const auto D=(B0-A0).GetSafeNormal();
+            const double Length=FVector2D::Distance(A0,B0);
+            for(double T=0;T<Length;T+=8.) Paint.Line(A0+D*T,A0+D*FMath::Min(T+4.,Length),C,Width);
+        };
+        if(!Route.Points.IsEmpty() && FVector2D::Distance(Car,FVector2D(Goal->Position))>2500) {
+            for(int Pass=0;Pass<2;++Pass) {
+                auto Last=Player;
+                for(int I=0;I<Route.Points.Num();++I) {
+                    const auto P=V.Project(Route.Points[I]);
+                    Segment(Last,P,Pass ? RouteInk : Coal,Pass ? 2.5f : 4.5f,I==0);
+                    Last=P;
+                }
+            }
+        }
+    }
+    auto Diamond=[&](FVector2D P,double Size,FLinearColor Color) {
+        const FVector2D X(Size,0),Y(0,Size);
+        Paint.Fill({Paint.Tri(P-Y,P+X,P+Y,Color),Paint.Tri(P-Y,P+Y,P-X,Color)});
+    };
+    if(Game.Sites.IsValidIndex(Game.SquadSite) && Game.SquadSite!=RouteSite) {
+        const auto P=V.Project(FVector2D(Game.Sites[Game.SquadSite].Position));
+        if(V.Contains(P,10)) DrawFlag(P,S,Mint);
+    }
+    if(Rally && Game.SupplySite!=RouteSite && Game.SupplySite!=Game.SquadSite) {
+        const auto P=V.Project(FVector2D(Game.Sites[Game.SupplySite].Position));
+        if(V.Contains(P,10)){Diamond(P,8,Coal);Diamond(P,6,Gold);Diamond(P,2.5,Coal);}
+    }
+    for(const auto& Cache:Game.Caches) {
+        if(!Cache.Available) continue;
+        const FVector2D W(Cache.Position);
+        if(Cache.IsSalvage && FVector2D::DistSquared(Car,W)>5000.*5000.) continue;
+        const auto P=V.Project(W);
+        if(!V.Contains(P,7) || FVector2D::DistSquared(P,Player)<8*8) continue;
+        Diamond(P,5.,Coal);Diamond(P,3.3,Gold);
+    }
+    for(int I=0;I<Game.Rigs.Num();++I) {
+        const auto& Other=Game.Rigs[I];
+        if(I==Game.Watched || !Other.Alive()) continue;
+        const auto W=FVector2D(Other.Position());
+        const auto P=V.Project(W);
+        if(Game.Allied(Game.Watched,I) && V.Contains(P,7)) {
+            Paint.Arrow(P,ClockHand(Other.Car->GetActorRotation().Yaw-DialYaw),6,Mint);
+        } else if(EnemyContacts.Contains(I)) {
+            if(V.Contains(P,7)) {
+                Paint.Disk(P,5.1,Coal,16); Paint.Disk(P,3.3,Coral,16);
+            } else {
+                const FVector2D Bearing=(P-Center).GetSafeNormal();
+                Paint.Arrow(Center+Bearing*(R-9),Bearing,5.4,Coral);
+            }
+        }
+    }
+    if(Goal && Outside<=0) {
+        const auto Target=V.Project(FVector2D(Goal->Position));
+        const auto Dir=(Target-Center).GetSafeNormal();
+        const bool Off=!V.Contains(Target,10);
+        const auto Pin=Off ? Center+Dir*(R-9) : Target;
+        if(Off) Paint.Arrow(Pin,Dir,6.5,RouteInk);
+        else if(FVector2D::DistSquared(Pin,Player)>8*8) DrawFlag(Pin,S,RouteInk);
+    }
+    if(Outside>0) {
+        const auto D=(V.Project(Game.Zone.Center)-Player).GetSafeNormal();
+        const auto Inset=Player-Center;
+        const double Along=FVector2D::DotProduct(Inset,D);
+        const double Len=-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+FMath::Square(R-10)-Inset.SizeSquared()));
+        Paint.Arrow(Player+D*Len,D,8,Mint);
+    }
+    const auto Nose=ClockHand(FMath::FindDeltaAngleDegrees(DialYaw,Yaw));
+    Paint.Disk(Player,12,FLinearColor(.01,.02,.022,.48),24);
+    Paint.Arrow(Player,Nose,9.4,Ivory);
+
+    const TCHAR* Cardinal[]={TEXT("N"),TEXT("E"),TEXT("S"),TEXT("W")};
+    for(int Deg=0;Deg<360;Deg+=5) {
+        const auto D=ClockHand(Deg-DialYaw);
+        if(Deg%90==0) {
+            const auto P=Center+D*(R+7.5)-FVector2D(0,7.2);
+            DrawLabel(Cardinal[Deg/90],P,13.5,S,Deg==0 ? Gold : Ivory,TEXT("Bold"),.5);
+        } else {
+            const double Length=Deg%30==0 ? 6.6 : (Deg%15==0 ? 4.2 : 2.1);
+            Paint.Line(Center+D*(R+2),Center+D*(R+2+Length),Deg%15==0?Ivory:Trim,1);
+        }
+    }
+    const auto Index=Center-FVector2D(0,Bezel+1);
+    Paint.Fill({Paint.Tri(Index+FVector2D(-4,-4),Index+FVector2D(4,-4),Index+FVector2D(0,1.3),Gold)});
+    const int Heading=FMath::RoundToInt(FRotator::ClampAxis(DialYaw))%360;
+    DrawLabel(FString::Printf(TEXT("%03d°"),Heading),Index-FVector2D(0,23),15,S,Ivory,TEXT("Bold"),.5,true);
+    const double ScaleM=Game.WideMinimap?100.:50.;
+    const double ScaleWidth=ScaleM*100.*K;
+    const auto Bar=Center+FVector2D(0,R*.65);
+    Paint.Line(Bar-FVector2D(ScaleWidth*.5,0),Bar+FVector2D(ScaleWidth*.5,0),Coal,3.3);
+    Paint.Line(Bar-FVector2D(ScaleWidth*.5,0),Bar+FVector2D(ScaleWidth*.5,0),Ivory,1.1);
+    DrawLabel(DistanceText(ScaleM),Bar+FVector2D(0,1),11.5,S,Ivory,TEXT("Bold"),.5,true);
+
+    const ACircuitRoyale::FSite* Nearest=nullptr;
+    double Distance=MAX_dbl;
+    for(const auto& Site:Game.Sites) {
+        const double Gap=FVector2D::DistSquared(Car,FVector2D(Site.Position));
+        if(Gap<Distance) {Nearest=&Site; Distance=Gap;}
+    }
+    const bool Arrived=Goal && FVector2D::Distance(Car,FVector2D(Goal->Position))<=2500.;
+    if(Goal && Outside<=0 && !Arrived && !Route.Points.IsEmpty()) {
+        const auto Cue=Center-FVector2D(74,Bezel+52);
+        DrawRect(Coal,Cue.X*S,Cue.Y*S,148*S,22*S);
+        DrawLabel(Route.Instruction(Car,Fwd,Velocity.Size()),Cue+FVector2D(74,2),15,S,RouteInk,TEXT("Bold"),.5);
+    }
+    const FString Title=Outside>0 ? TEXT("Safe zone") : (Goal ? Goal->Name : (Nearest ? Nearest->Name : Game.VenueName(Game.Venue)));
+    const FString Value=Outside>0 ? DistanceText(Outside*.01) : (Goal ? (Arrived ? TEXT("Arrived") : DistanceText(Route.Metres)) : (Nearest ? DistanceText(FMath::Sqrt(Distance)*.01) : FString()));
+    const auto Accent=Outside>0 ? Mint : (Goal ? RouteInk : Gold);
+    const auto L=Center+FVector2D(-108,Bezel+6);
+    if((SquadGoal || (Rally && RouteSite==Game.SupplySite)) && Outside<=0) {
+        const auto Tag=L+FVector2D(4,-16);
+        DrawRect(Coal,Tag.X*S,Tag.Y*S,100*S,16*S);
+        DrawLabel(SquadGoal?TEXT("SQUAD RALLY"):TEXT("SUPPLY RALLY"),Tag+FVector2D(4,0),12,S,SquadGoal?Mint:Gold,TEXT("Bold"));
+    }
+    // Compact destination strip uses the same charcoal and amber as the instruments and briefing.
+    DrawRect(Coal,L.X*S,L.Y*S,216*S,30*S);
+    DrawRect(Accent,L.X*S,L.Y*S,3*S,30*S);
+    if(Outside>0) Paint.Arrow(L+FVector2D(14,15),{0,-1},5.8,Accent);
+    else if(Goal) DrawFlag(L+FVector2D(12,21),S,Accent);
+    else {Diamond(L+FVector2D(14,15),4.6,Accent);Diamond(L+FVector2D(14,15),2.2,Coal);}
+    DrawLabel(Title,L+FVector2D(26,5),17,S,Ivory,TEXT("Bold"));
+    DrawLabel(Value,L+FVector2D(209,7),14,S,Accent,TEXT("Bold"),1);
+}

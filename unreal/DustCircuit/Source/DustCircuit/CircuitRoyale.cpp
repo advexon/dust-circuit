@@ -1,0 +1,854 @@
+#include "CircuitRoyale.h"
+#include "CircuitField.h"
+#include "CircuitPractice.h"
+#include "CircuitBodyDamage.h"
+#include "CircuitHUD.h"
+#include "CircuitOnline.h"
+#include "Engine/Engine.h"
+#include "Engine/NetDriver.h"
+#include "IPAddress.h"
+#include "SocketSubsystem.h"
+#include "GameFramework/GameUserSettings.h"
+#include "AIController.h"
+#include "Engine/TargetPoint.h"
+#include "WheeledVehiclePawn.h"
+#include "ChaosVehicleMovementComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Sound/SoundBase.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#endif
+#include "HAL/IConsoleManager.h"
+#include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+#include "DistrictCharts.inl"
+void SignalReady()
+{
+#if PLATFORM_WINDOWS
+    const FString ReadyEvent=FPlatformMisc::GetEnvironmentVariable(TEXT("DUST_CIRCUIT_READY_EVENT"));
+    if(ReadyEvent.StartsWith(TEXT("Local\\DustCircuitReady_"))){
+        if(HANDLE Ready=::OpenEventW(EVENT_MODIFY_STATE,false,*ReadyEvent)){
+            ::SetEvent(Ready);::CloseHandle(Ready);
+        }
+    }
+#endif
+}
+const TCHAR* Names[] = {TEXT("Rig 07"),TEXT("Sidewinder"),TEXT("Dust Devil"),TEXT("Copperhead"),TEXT("Switchback"),TEXT("Grit"),TEXT("Redline"),TEXT("Drifter"),TEXT("Scorch"),TEXT("Jackal"),TEXT("Vandal"),TEXT("Outrider")};
+const TCHAR* Levels[]={TEXT("CinderBasin"),TEXT("WhiteoutRelay"),TEXT("TidebreakPort"),TEXT("EmberCaldera"),TEXT("Terrain001"),TEXT("Terrain002"),TEXT("OsmicRally"),TEXT("SmallCircuit")};
+const TCHAR* Venues[]={TEXT("Cinder Basin"),TEXT("Whiteout Relay"),TEXT("Tidebreak Port"),TEXT("Ember Caldera"),TEXT("Granite Pass"),TEXT("Slate Highlands"),TEXT("Osmic Rally"),TEXT("Pavel Circuit")};
+const TCHAR* Briefs[]={TEXT("Desert quarry roads and mine headframes"),TEXT("Snow roads, spruce groves and relay dishes"),TEXT("Freight lanes, container yards and gantry cranes"),TEXT("Basalt fields, cooling stacks and ash works"),TEXT("Open mountain trails and high quarry passes"),TEXT("Slate ridges and linked valley roads"),TEXT("A rolling gravel circuit with wooded bends"),TEXT("Walled asphalt, hairpins and a pit straight")};
+constexpr float ChartWidths[]={200000,200000,200000,200000,400000,400000,80000,60000};
+constexpr float OpeningRadii[]={90000,90000,90000,90000,165000,165000,39000,28500};
+static_assert(UE_ARRAY_COUNT(Levels)==UE_ARRAY_COUNT(OpeningRadii) && UE_ARRAY_COUNT(Levels)==UE_ARRAY_COUNT(ChartSites) && UE_ARRAY_COUNT(Levels)==UE_ARRAY_COUNT(ChartWidths));
+constexpr float DuelWarningSeconds=12.f;
+constexpr float DuelRampSeconds=4.f;
+constexpr float DuelStormRate=3.f;
+
+constexpr TCHAR DifficultySection[]=TEXT("DustCircuit.Player");
+constexpr TCHAR DifficultyKey[]=TEXT("SoloBotDifficulty");
+
+ECircuitBotDifficulty ReadBotDifficulty(const FString& Name)
+{
+    if(Name.Equals(TEXT("Easy"),ESearchCase::IgnoreCase)) return ECircuitBotDifficulty::Easy;
+    if(Name.Equals(TEXT("Hard"),ESearchCase::IgnoreCase)) return ECircuitBotDifficulty::Hard;
+    return ECircuitBotDifficulty::Medium;
+}
+
+float StormTime(float RaceTime,float SurgeAt)
+{
+    if(RaceTime<=SurgeAt) return RaceTime;
+    const float Age=RaceTime-SurgeAt;
+    const float Ramp=FMath::Min(Age,DuelRampSeconds);
+    const float Extra=(DuelStormRate-1.f)*(Ramp*Ramp/(2.f*DuelRampSeconds)+Age-Ramp);
+    return RaceTime+Extra;
+}
+
+// Invert the curved timeline so the HUD and escape plans count actual driving seconds.
+float RaceTimeAtStormTime(float Scheduled,float SurgeAt)
+{
+    if(Scheduled<=SurgeAt) return Scheduled;
+    const float Ahead=Scheduled-SurgeAt;
+    const float RampEnd=DuelRampSeconds*(1.f+DuelStormRate)*.5f;
+    if(Ahead>=RampEnd) return SurgeAt+DuelRampSeconds+(Ahead-RampEnd)/DuelStormRate;
+    const float Acceleration=(DuelStormRate-1.f)/DuelRampSeconds;
+    return SurgeAt+(FMath::Sqrt(1.f+2.f*Acceleration*Ahead)-1.f)/Acceleration;
+}
+
+struct FPhase { float Duration, EndRadius, Damage; };
+constexpr FPhase Phases[] = {{30,90000,1.5},{48,61000,2},{16,61000,2.5},{40,36000,3},{12,36000,4},{36,16500,5},{10,16500,6},{29,5200,7},{9,5200,9},{24,0,14}};
+FVector AimPoint(const FCircuitRig& R) { return R.Position()+FVector(0,0,75); }
+FVector Emitter(const FCircuitRig& R)
+{
+    if(R.PrimaryMount.IsValid()) return R.PrimaryMount->GetSocketLocation(TEXT("Muzzle"));
+    return R.Car->GetActorTransform().TransformPositionNoScale(FVector(125,0,88));
+}
+}
+FVector FCircuitRig::Position() const { return Car.IsValid() ? Car->GetActorLocation() : LastPosition; }
+
+int32 ACircuitRoyale::VenueCount(){return UE_ARRAY_COUNT(Levels);}
+float ACircuitRoyale::ChartWidth(int32 I){return ChartWidths[I];}
+float ACircuitRoyale::OpeningRadius() const{return OpeningRadii[Venue];}
+const TCHAR* ACircuitRoyale::VenueName(int32 Index){ return Venues[Index]; }
+const TCHAR* ACircuitRoyale::VenueDescription(int32 Index){ return Briefs[Index]; }
+const TArray<ACircuitRoyale::FSite>& ACircuitRoyale::PreviewSites(int32 Index) { return ChartSites[Index]; }
+void ACircuitRoyale::SelectVenue(int32 Index)
+{
+    if (Stage==ECircuitStage::Selection && SelectedVenue!=Index && Index>=0 && Index<UE_ARRAY_COUNT(Levels)) {
+        SelectedVenue=Index;
+        Waypoint=INDEX_NONE;
+    }
+}
+const TCHAR* ACircuitRoyale::BotDifficultyName(ECircuitBotDifficulty Difficulty)
+{
+    switch(Difficulty) {
+        case ECircuitBotDifficulty::Easy: return TEXT("Easy");
+        case ECircuitBotDifficulty::Hard: return TEXT("Hard");
+        default: return TEXT("Medium");
+    }
+}
+
+void ACircuitRoyale::SetBotDifficulty(ECircuitBotDifficulty Difficulty)
+{
+    if(Stage!=ECircuitStage::Selection || Format!=ECircuitFormat::Solo || SelectedBotDifficulty==Difficulty) return;
+    SelectedBotDifficulty=Difficulty;
+    GConfig->SetString(DifficultySection,DifficultyKey,BotDifficultyName(Difficulty),GGameUserSettingsIni);
+    GConfig->Flush(false,GGameUserSettingsIni);
+}
+
+void ACircuitRoyale::CycleWaypoint()
+{
+    const auto& Landmarks=Stage==ECircuitStage::Selection ? PreviewSites(SelectedVenue) : Sites;
+    if (!Landmarks.IsEmpty()) Waypoint=(Waypoint+1)%Landmarks.Num();
+}
+void ACircuitRoyale::UpdatePointerMode()
+{
+    auto* PC=GetWorld()->GetFirstPlayerController();
+    if (!PC) return;
+    const bool Pointer=Stage==ECircuitStage::Selection || Stage==ECircuitStage::Results || ShowAtlas || PC->IsPaused();
+    PC->bShowMouseCursor=Pointer;
+    PC->bEnableClickEvents=Pointer;
+    PC->bEnableMouseOverEvents=Pointer;
+    if (Pointer) {
+        FInputModeGameAndUI Mode;
+        Mode.SetHideCursorDuringCapture(false);
+        Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+        PC->SetInputMode(Mode);
+    } else PC->SetInputMode(FInputModeGameOnly());
+}
+void ACircuitRoyale::ToggleChart()
+{
+    ShowAtlas=!ShowAtlas;
+    UpdatePointerMode();
+}
+void ACircuitRoyale::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (SuppressedMenuWorld && GetWorld()->GetGameViewport())
+        GetWorld()->GetGameViewport()->bDisableWorldRendering=false;
+    Super::EndPlay(Reason);
+}
+void ACircuitRoyale::OpenDistrict(int32 Index,bool Race,bool Host)
+{
+    FString Options=FString::Printf(TEXT("Format=%d"),int(Format));
+    if(Race) Options+=FString::Printf(TEXT("?Race=1?BotDifficulty=%s"),BotDifficultyName(SelectedBotDifficulty));
+    if (Race && Index==SelectedVenue && PreviewSites(Index).IsValidIndex(Waypoint))
+        Options+=FString::Printf(TEXT("?Waypoint=%d"),Waypoint);
+    const FString Map=FString(TEXT("/Game/DustCircuit/Districts/Royale/"))+Levels[Index];
+    if(Host || (Race && GetNetMode()==NM_ListenServer)) Options+=TEXT("?listen");
+    if(Race && GetNetMode()==NM_ListenServer) GetWorld()->ServerTravel(Map+TEXT("?")+Options,true);
+    else UGameplayStatics::OpenLevel(this,FName(*Map),true,Options);
+}
+
+ACircuitRoyale::ACircuitRoyale()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.TickGroup=TG_PrePhysics;
+    PlayerControllerClass = ACircuitOnlineDriver::StaticClass();
+    GameStateClass = ACircuitOnlineState::StaticClass();
+    HUDClass = ACircuitHUD::StaticClass();
+    static ConstructorHelpers::FClassFinder<APawn> Buggy(TEXT("/Game/VehicleTemplate/Blueprints/OffroadCar/OffroadCar_Pawn"));
+    DefaultPawnClass = Buggy.Class;
+    static ConstructorHelpers::FObjectFinder<USoundBase> Alert(TEXT("/Game/DustCircuit/Art/S_Alert"));
+    AlertSound=Alert.Object;
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Standard(TEXT("/Game/DustCircuit/Armory/SM_Standard"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Gun(TEXT("/Game/DustCircuit/Armory/SM_Repeater"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Scatter(TEXT("/Game/DustCircuit/Armory/SM_Scatter"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Rack(TEXT("/Game/DustCircuit/Loot/SM_RoofRack"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Pod(TEXT("/Game/DustCircuit/Armory/SM_Launcher"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Rocket(TEXT("/Game/DustCircuit/Loot/SM_ArcMissile"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> MysteryBox(TEXT("/Game/DustCircuit/Loot/SM_MysteryCrate"));
+    static ConstructorHelpers::FObjectFinder<USoundBase> Pickup(TEXT("/Game/DustCircuit/Loot/S_Salvage"));
+    StandardModel=Standard.Object; ScatterModel=Scatter.Object;
+    RackModel=Rack.Object; GunModel=Gun.Object; PodModel=Pod.Object; RocketModel=Rocket.Object;
+    CrateModel=MysteryBox.Object;
+    LootSound=Pickup.Object;
+}
+
+void ACircuitRoyale::BeginPlay()
+{
+    Super::BeginPlay();
+    FParse::Value(FCommandLine::Get(),TEXT("CircuitPlaytest="),RunName);
+    RunName=FPaths::MakeValidFileName(FPaths::GetCleanFilename(RunName));
+    Format=ECircuitFormat(FMath::Clamp(UGameplayStatics::GetIntOption(OptionsString,TEXT("Format"),0),0,2));
+    FString Difficulty;
+    GConfig->GetString(DifficultySection,DifficultyKey,Difficulty,GGameUserSettingsIni);
+    if(UGameplayStatics::HasOption(OptionsString,TEXT("BotDifficulty")))
+        Difficulty=UGameplayStatics::ParseOption(OptionsString,TEXT("BotDifficulty"));
+    else if(IsPlaytest() && !UGameplayStatics::HasOption(OptionsString,TEXT("Race")))
+        FParse::Value(FCommandLine::Get(),TEXT("CircuitBotDifficulty="),Difficulty);
+    SelectedBotDifficulty=ReadBotDifficulty(Difficulty);
+    Seed=FMath::Rand();
+    if(IsPlaytest())
+    {
+        FParse::Value(FCommandLine::Get(),TEXT("CircuitSeed="),Seed);
+        FParse::Value(FCommandLine::Get(),TEXT("CircuitTestHumans="),TestHumans);
+        TestHumans=FMath::Clamp(TestHumans,2,Entrants);
+        CheckArmory=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitArmoryCheck"));
+        CheckSquad=FParse::Param(FCommandLine::Get(),TEXT("CircuitSquadCheck"));
+        CheckBriefing=FParse::Param(FCommandLine::Get(),TEXT("CircuitBriefingCheck"));
+        CheckMouse=FParse::Param(FCommandLine::Get(),TEXT("CircuitMouseCheck"));
+        CheckHandling=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitHandlingCheck"));
+        CheckCrashes=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitCollisionCheck"));
+        int32 Preset;
+        if (FParse::Value(FCommandLine::Get(),TEXT("CircuitQuality="),Preset) && Preset>=0 && Preset<=3)
+        {
+            auto* Settings=GEngine->GetGameUserSettings();
+            Settings->SetOverallScalabilityLevel(Preset);
+            Settings->ApplyNonResolutionSettings();
+        }
+        // Historical benchmarks use native resolution. Preset tests use the same scale as players.
+        for(const TCHAR* Var : {TEXT("r.DynamicRes.OperationMode"),TEXT("r.VSync"),TEXT("t.MaxFPS")})
+            if(auto* C=IConsoleManager::Get().FindConsoleVariable(Var)) C->Set(0,ECVF_SetByCode);
+        if(!FParse::Param(FCommandLine::Get(),TEXT("CircuitProfileResolution")))
+            if(auto* C=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"))) C->Set(100,ECVF_SetByCode);
+    }
+    WaitingForGrid=GetNetMode()==NM_ListenServer;
+    if (WaitingForGrid)
+    {
+        UNetDriver* Driver = GetWorld()->GetNetDriver();
+        auto Address = Driver->GetLocalAddr();
+        ListenPort = Address.IsValid() ? Address->GetPort() : GetWorld()->URL.Port;
+        if (!Address.IsValid() || !Address->IsValid())
+        {
+            bool CanBindAll = false;
+            Address = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->GetLocalHostAddr(*GLog, CanBindAll);
+        }
+        LobbyEndpoint = FString::Printf(TEXT("UDP %d"), ListenPort);
+        if (Address.IsValid() && Address->IsValid() && Address->GetProtocolType() == FNetworkProtocolTypes::IPv4)
+            LobbyEndpoint = FString::Printf(TEXT("LAN %s:%d"), *Address->ToString(false), ListenPort);
+    }
+    Rand.Initialize(Seed);
+    const FString Map=UGameplayStatics::GetCurrentLevelName(this,true);
+    for(int32 I=0;I<VenueCount();++I) if(Map==Levels[I]) Venue=I;
+    SelectedVenue=Venue;
+    if(!GetWorld()->GetOutermost()->GetName().Contains(TEXT("/Districts/Royale/"))){
+        OpenDistrict(Venue,UGameplayStatics::HasOption(OptionsString,TEXT("Race")));return;
+    }
+    if (!UGameplayStatics::HasOption(OptionsString,TEXT("Race"))) {
+        Stage=ECircuitStage::Selection;
+        if (IsPlaytest()) {
+            FString Target;
+            FParse::Value(FCommandLine::Get(),TEXT("CircuitArena="),Target);
+            for (int32 I=0; I<UE_ARRAY_COUNT(Levels); ++I) if(Target==Levels[I]) SelectVenue(I);
+            TestVenue=SelectedVenue;
+            FParse::Value(FCommandLine::Get(),TEXT("CircuitTestFormat="),TestFormat);
+            TestFormat=FMath::Clamp(TestFormat,0,2);
+            if(!CheckBriefing) Format=ECircuitFormat(TestFormat);
+        }
+        return;
+    }
+    TArray<AActor*> Markers;
+    UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictSite"),Markers);
+    for(AActor* A:Markers) if(A->Tags.Num()>1) Sites.Add({A->Tags[1].ToString(),A->GetActorLocation()});
+    Sites.Sort([](const FSite& A,const FSite& B){return A.Name<B.Name;});
+    const int32 Pin=UGameplayStatics::GetIntOption(OptionsString,TEXT("Waypoint"),INDEX_NONE);
+    if (PreviewSites(Venue).IsValidIndex(Pin))
+        Waypoint=Sites.IndexOfByPredicate([&](const FSite& Site){return Site.Name==PreviewSites(Venue)[Pin].Name;});
+    InitialWaypoint=Waypoint;
+    LastActiveRadius=OpeningRadius();
+    if(Sites.IsEmpty()){OpenDistrict(Venue,false);return;}
+    if(Mountain()) {
+        // The interior named junctions connect multiple incoming roads on both mountains.
+        TArray<int32> Junctions;
+        for(int I=0;I<Sites.Num();++I)
+            if(FVector2D(Sites[I].Position).Size()<75000.) Junctions.Add(I);
+        if(!Junctions.IsEmpty()) SupplySite=Junctions[Rand.RandRange(0,Junctions.Num()-1)];
+        UGameplayStatics::GetAllActorsWithTag(this,TEXT("PrimaryRoad"),Markers);
+        if(!Markers.IsEmpty()) MountainSurface=Markers[0]->FindComponentByClass<UStaticMeshComponent>();
+    }
+    Destination=SupplySite!=INDEX_NONE ? FVector2D(Sites[SupplySite].Position) :
+        FVector2D(Sites[Rand.RandRange(0,Sites.Num()-1)].Position)*(Venue>=6?1.:.44);
+    if(IsPlaytest()){
+        UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictProp"),Markers);PropCount=Markers.Num();
+    }
+}
+
+bool ACircuitRoyale::BareRoad(FVector2D XY,FVector& Surface) const
+{
+    FHitResult Hit;
+    if(MountainSurface) {
+        // Query the surveyed drivable mesh directly. Road paint and scenery can overlap its surface.
+        const auto& Bounds=MountainSurface->Bounds;
+        if(MountainSurface->LineTraceComponent(Hit,FVector(XY,Bounds.Origin.Z+Bounds.BoxExtent.Z+3000.),
+                FVector(XY,Bounds.Origin.Z-Bounds.BoxExtent.Z-3000.),FCollisionQueryParams(SCENE_QUERY_STAT(MountainGround),true))) {
+            Surface=Hit.ImpactPoint;
+            return true;
+        }
+    }
+    FVector Point(XY,0);
+    if(!GetWorld()->LineTraceSingleByObjectType(Hit,Point+FVector(0,0,Venue>=4?260000:5500),Point-FVector(0,0,Venue>=4?25000:2200),FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(SCENE_QUERY_STAT(BasinGround),true))) return false;
+    const auto* C=Cast<UStaticMeshComponent>(Hit.GetComponent());
+    if(!C || !C->GetOwner()->ActorHasTag(TEXT("DistrictGround"))) return false;
+    Surface=Hit.ImpactPoint;
+    return true;
+}
+
+bool ACircuitRoyale::Assemble(APlayerController* PC)
+{
+    auto* Player=Cast<AWheeledVehiclePawn>(PC->GetPawn());
+    if(!Player) return false;
+    TArray<FVector> Slots{Player->GetActorLocation()};
+    TArray<float> Heading;
+    if(SupplySite!=INDEX_NONE && BuildMountainGrid(Slots,Heading)) {
+        const FRotator StartYaw(0,Heading[0],0);
+        Player->SetActorLocationAndRotation(Slots[0],StartYaw,false,nullptr,ETeleportType::TeleportPhysics);
+        PC->SetControlRotation(StartYaw);
+    } else if(Venue>=4) {
+        TArray<AActor*> Grid;
+        UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGrid"),Grid);
+        if(Grid.Num()!=Entrants) { UE_LOG(LogTemp,Error,TEXT("Expected ten district grid anchors")); return false; }
+        Grid.Sort([](const AActor& A,const AActor& B){return FCString::Atoi(*A.Tags[1].ToString())<FCString::Atoi(*B.Tags[1].ToString());});
+        for(int I=0;I<Grid.Num();++I) {
+            if(I) Slots.Add(Grid[I]->GetActorLocation());
+            Heading.Add(Grid[I]->GetActorRotation().Yaw);
+        }
+    }
+    const float StartAngle=FMath::Atan2(Slots[0].Y,Slots[0].X);
+    for(int32 I=Slots.Num(); I<Entrants; ++I)
+    {
+        bool Found=false;
+        for(int32 J=0; J<150 && !Found; ++J)
+        {
+            const int Team=I/TeamSize(), Member=I%TeamSize();
+            float A=StartAngle+Team*2*PI/(Entrants/TeamSize())+Rand.FRandRange(-.09f,.09f);
+            float R=Rand.FRandRange(53800,80700);
+            FVector2D XY(R*FMath::Cos(A),R*FMath::Sin(A));
+            if(Member) {
+                const auto& Leader=Slots[I-Member];
+                const float Arc=2*PI*(Member-1)/FMath::Max(1,TeamSize()-1)+A+Rand.FRandRange(-.65f,.65f);
+                XY=FVector2D(Leader)+FVector2D(FMath::Cos(Arc),FMath::Sin(Arc))*Rand.FRandRange(3200,7600+J*130);
+            }
+            FVector Spot, Edge;
+            if(!BareRoad(XY,Spot) || !BareRoad(XY+FVector2D(300,0),Edge) || !BareRoad(XY-FVector2D(300,0),Edge) ||
+               !BareRoad(XY+FVector2D(0,300),Edge) || !BareRoad(XY-FVector2D(0,300),Edge)) continue;
+            Found=!Slots.ContainsByPredicate([&](FVector Other){return FVector::DistSquared2D(Other,Spot)<FMath::Square(2200.f);});
+            if(Found) Slots.Add(Spot+FVector(0,0,125));
+        }
+        if(!Found) return false;
+    }
+    FActorSpawnParameters Spawn;
+    Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    for(int32 I=0;I<Entrants;++I)
+    {
+        auto* Car=I ? GetWorld()->SpawnActor<AWheeledVehiclePawn>(DefaultPawnClass,Slots[I],FRotator(0,Heading.IsEmpty()?(-Slots[I]).Rotation().Yaw:Heading[I],0),Spawn) : Player;
+        if(!Car) { for(int32 J=1;J<Rigs.Num();++J) Rigs[J].Car->Destroy(); Rigs.Reset(); return false; }
+        if(GetNetMode()==NM_ListenServer){Car->SetReplicates(true);Car->SetReplicateMovement(true);Car->bAlwaysRelevant=true;Car->SetNetUpdateFrequency(30);}
+        if(I && !Car->GetController()) Car->SpawnDefaultController();
+        auto& R=Rigs.AddDefaulted_GetRef();
+        R.Name=Names[I]; R.Team=I/TeamSize(); R.Car=Car; R.StartingSpot=R.LastCheck=R.LastPosition=Car->GetActorLocation();
+        auto* Wear=NewObject<UCircuitBodyDamage>(Car);
+        Car->AddInstanceComponent(Wear);
+        Wear->RegisterComponent();
+        R.BodyDamage=Wear;
+        Car->GetMesh()->SetNotifyRigidBodyCollision(true);
+        Car->GetMesh()->SetAllBodiesNotifyRigidBodyCollision(true);
+        Car->GetMesh()->SetUseCCD(true);
+        Car->GetMesh()->OnComponentHit.AddDynamic(this,&ACircuitRoyale::ChassisHit);
+        if(Venue>=4) R.StartExit=FCircuitRoadPlanner::GridExit(Venue,FVector2D(R.Position()),FVector2D(Car->GetActorForwardVector()));
+        R.PreferSide=Rand.FRand()>.5f?1.f:-1.f;
+        MountStandardGun(R);
+        R.PrimaryReady=R.FireReady=Rand.FRandRange(.6f,2);
+        if(!I)R.PrimaryReady=R.FireReady=0;
+        R.ThinkAt=I*.013f;
+        Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);
+    }
+    Field=GetWorld()->SpawnActor<ACircuitField>();
+    TArray<AActor*> GroundActors;
+    UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGround"),GroundActors);
+    for(auto* A:GroundActors) {
+        if(auto* C=A->FindComponentByClass<UStaticMeshComponent>()){
+            Field->Surfaces.Add(C);
+            if(!Field->Ground || A->ActorHasTag(TEXT("PrimaryRoad"))) Field->Ground=C;
+        }
+    }
+    for(const FVector& A:Slots) for(const FVector& B:Slots) SpawnSpan=FMath::Max(SpawnSpan,(float)FVector::Dist2D(A,B));
+    TeamsAlive=Entrants/TeamSize();
+    MembersAlive.Init(TeamSize(),TeamsAlive); TeamPlace.Init(0,TeamsAlive);
+    PopulateCaches();
+    if(SupplySite!=INDEX_NONE) StockRally();
+    if(TeamsAlive==2) FinalPairAt=0;
+    AliveCount=Rigs.Num(); Stage=ECircuitStage::PreparingGrid; UpdatePointerMode(); UpdateZone();
+    Field->SetBoundary(Zone,false);
+    if(WaitingForGrid && IsPlaytest()){
+        const FString Dir=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Playtests/Network"));
+        IFileManager::Get().MakeDirectory(*Dir,true);
+        FFileHelper::SaveStringToFile(FString::FromInt(ListenPort),*FPaths::Combine(Dir,TEXT("listening.txt")));
+    }
+    SignalReady();
+    return true;
+}
+
+void ACircuitRoyale::UpdateZone()
+{
+    const float Opening=OpeningRadius(), Scale=Opening/FCircuitZone::OpeningRadius;
+    const bool Duel=DuelWarningAt>=0.f;
+    const float SurgeAt=DuelWarningAt+DuelWarningSeconds;
+    Zone.DuelIn=Duel?FMath::Max(0.f,SurgeAt-Clock):-1.f;
+    StormScheduleTime=Duel?StormTime(Clock,SurgeAt):Clock;
+    if(Duel && Zone.DuelIn==0.f && DuelActivatedAt<0.f) DuelActivatedAt=Clock;
+    float T=StormScheduleTime, R=Opening;
+    for(int32 I=0;I<UE_ARRAY_COUNT(Phases);++I)
+    {
+        auto P=Phases[I];
+        P.EndRadius*=Scale;
+        if(Venue>=6) P.Duration*=.72f;
+        else if(Venue>=4) P.Duration*=1.30f;
+        if(T<P.Duration)
+        {
+            Zone.Radius=FMath::Lerp(R,P.EndRadius,T/P.Duration);
+            Zone.Closing=P.EndRadius<R;
+            Zone.NextRadius=Zone.Closing ? P.EndRadius : Phases[I+1].EndRadius*Scale;
+            Zone.Center=Destination*(1-Zone.Radius/Opening);
+            Zone.Forecast=Destination*(1-Zone.NextRadius/Opening);
+            const float Remaining=P.Duration-T;
+            Zone.Seconds=Duel?FMath::Max(0.f,RaceTimeAtStormTime(StormScheduleTime+Remaining,SurgeAt)-Clock):Remaining;
+            Zone.Damage=P.Damage; Zone.Phase=1+I/2;
+            return;
+        }
+        T-=P.Duration; R=P.EndRadius;
+    }
+    Zone={Destination,Destination,0,0,0,40,5,true,Zone.DuelIn};
+}
+
+bool ACircuitRoyale::Outside(int32 Id) const
+{
+    return Rigs.IsValidIndex(Id) && (Zone.Radius<=0 || FVector2D::Distance(FVector2D(Rigs[Id].Position()),Zone.Center)>Zone.Radius);
+}
+
+bool ACircuitRoyale::ClearShot(int32 Id,int32 Other) const
+{
+    FHitResult H;
+    const auto Start=Emitter(Rigs[Id]),End=AimPoint(Rigs[Other]);
+    if(TeamSize()>1) for(int J=0;J<Rigs.Num();++J) {
+        if(J!=Id && Rigs[J].Alive() && Allied(Id,J) && FMath::PointDistToSegmentSquared(AimPoint(Rigs[J]),Start,End)<10000.) return false;
+    }
+    return !GetWorld()->LineTraceSingleByObjectType(H,Start,End,
+        FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(SCENE_QUERY_STAT(CircuitCover),true));
+}
+
+int32 ACircuitRoyale::AimTarget(int32 Id,float Angle,float Range) const
+{
+    const auto& R=Rigs[Id];
+    const FVector F=R.Car->GetActorForwardVector().GetSafeNormal2D();
+    const float Cone=FMath::Cos(FMath::DegreesToRadians(Angle));
+    int32 Best=INDEX_NONE; float Score=-1.e9f;
+    for(int32 J=0;J<Rigs.Num();++J)
+    {
+        if(Allied(Id,J) || !Rigs[J].Alive()) continue;
+        const FVector D=Rigs[J].Position()-R.Position();
+        const float Dist=D.Size2D(), Facing=FVector::DotProduct(F,D.GetSafeNormal2D());
+        const float S=Facing*2.2f-Dist/Range*.38f;
+        if(Dist<Range && Facing>Cone && S>Score && ClearShot(Id,J)) { Score=S; Best=J; }
+    }
+    return Best;
+}
+
+void ACircuitRoyale::PlayCue(USoundBase* Cue,const FVector& Source,float Volume,float Pitch) const
+{
+    auto* PC=GetWorld()->GetFirstPlayerController();
+    if(!Cue || !PC || !PC->PlayerCameraManager) return;
+    for(const auto& Pair:RemoteSeats) if(auto* Guest=Pair.Value.Get()){
+        if(Rigs.IsValidIndex(Pair.Key) && FVector::DistSquared(Rigs[Pair.Key].Position(),Source)<FMath::Square(10000.f))
+            Guest->ClientPlaySoundAtLocation(Cue,Source,Volume,Pitch);
+    }
+    const float Dist=FVector::Distance(Source,PC->PlayerCameraManager->GetCameraLocation());
+    const float Gain=Volume*FMath::Clamp(1.f-Dist/8000.f,0.f,1.f);
+    if(Gain>.025f) UGameplayStatics::PlaySound2D(this,Cue,Gain,Pitch);
+}
+
+void ACircuitRoyale::Fire(int32 Id,int32 Aim,ECacheGear Gear,bool Loaded)
+{
+    auto& R=Rigs[Id];
+    float& Ready=Loaded ? R.FireReady : R.PrimaryReady;
+    if(!R.Alive() || Ready>Clock || TeamsAlive<=1) return;
+    const bool Scatter=Loaded && Gear==ECacheGear::Scatter;
+    if(!Loaded) ++R.StandardShots;
+    const bool Bot=Id!=0 && !RemoteSeats.Contains(Id);
+    Ready=Clock+(Scatter?.81f:Loaded?(Bot?.29f:.18f):(Bot?.99f:.55f));
+    if(Loaded && !Scatter) ++R.GunShots;
+    ++R.Shots; R.NoiseAt=Clock;R.NoisePoint=R.Position();
+    auto* Mount=(Loaded ? (Scatter?R.ScatterMount:R.GunMount) : R.PrimaryMount).Get();
+    const auto Start=Mount ? Mount->GetSocketLocation(TEXT("Muzzle")) : Emitter(R);
+    const float Range=Scatter?3400.f:6900.f;
+    const auto Center=Rigs.IsValidIndex(Aim) ? (AimPoint(Rigs[Aim])-Start).GetSafeNormal() : R.Car->GetActorForwardVector();
+    TArray<FCircuitShotHit> Hits;
+    bool Confirmed=false;
+    for(int Pellet=0;Pellet<(Scatter?5:1) && TeamsAlive>1;++Pellet) {
+        const auto Dir=Scatter ? Center.RotateAngleAxis((Pellet-2)*2.5f,FVector::UpVector) : Center;
+        FHitResult Wall;
+        const bool Blocked=GetWorld()->LineTraceSingleByObjectType(Wall,Start,Start+Dir*Range,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(SCENE_QUERY_STAT(PulseCover),true));
+        float Nearest=Blocked?Wall.Distance:Range;
+        int Hit=INDEX_NONE;
+        for(int J=0;J<Rigs.Num();++J) {
+            if(Id==J || !Rigs[J].Alive()) continue;
+            const auto Offset=AimPoint(Rigs[J])-Start;
+            const double Along=FVector::DotProduct(Offset,Dir), Side=(Offset-Dir*Along).SizeSquared();
+            if(Along<0 || Side>10000) continue;
+            const float Entry=FMath::Max(0.,Along-FMath::Sqrt(10000.-Side));
+            if(Entry<Nearest){Nearest=Entry;Hit=J;}
+        }
+        const FVector End=Start+Dir*Nearest;
+        const FVector Normal=Hit!=INDEX_NONE ? (End-AimPoint(Rigs[Hit])).GetSafeNormal(UE_SMALL_NUMBER,-Dir) : Wall.ImpactNormal;
+        auto& Impact=Hits.AddDefaulted_GetRef();
+        Impact.End=End;
+        Impact.Normal=Hit!=INDEX_NONE || Blocked ? Normal : -Dir;
+        if(Hit!=INDEX_NONE) Impact.Surface=ECircuitImpact::Metal;
+        else if(Blocked) {
+            Impact.Surface=Wall.GetActor() && Wall.GetActor()->ActorHasTag(TEXT("DistrictGround")) ? ECircuitImpact::Ground : ECircuitImpact::Scenery;
+            if(const auto* Prop=Cast<UStaticMeshComponent>(Wall.GetComponent())) {
+                const UStaticMesh* Mesh=Prop->GetStaticMesh();
+                static const TSet<FName> Metal={TEXT("SM_Container"),TEXT("SM_Forklift"),TEXT("SM_Headframe"),TEXT("SM_Tank"),
+                    TEXT("SM_Field_FreightBox"),TEXT("SM_Field_Drum"),TEXT("SM_Field_GasBottle"),TEXT("SM_Field_Genset")};
+                if(Mesh && Metal.Contains(Mesh->GetFName())) Impact.Surface=ECircuitImpact::Metal;
+            }
+        }
+        if(Hit!=INDEX_NONE && !Allied(Id,Hit)) {
+            Confirmed=true;
+            Hurt(Hit,Scatter?11.f:Loaded?10.f:14.f,Id,ECircuitDamageCause::Gun,-Dir);
+        }
+    }
+    Field->Discharge(Start,Center,Scatter?ECircuitDischarge::Scatter:
+        Loaded?ECircuitDischarge::Repeater:ECircuitDischarge::Standard,Hits,Venue,Mount,Scatter?ScatterModel.Get():Loaded?GunModel.Get():StandardModel.Get());
+    if(CheckMouse && !Id && !Loaded && R.StandardShots==1) TestCapture(TEXT("muzzle"));
+    if(Confirmed) {
+        ++R.Hits;if(Loaded && !Scatter) ++R.GunHits;
+        R.LastConfirm=Clock;
+        if(!TookCombatShot && !Id && IsPlaytest()){TestCapture(TEXT("engagement"));TookCombatShot=true;}
+    }
+}
+
+void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamageCause Cause,const FVector& Incoming)
+{
+    if(TeamsAlive<=1 || Allied(Victim,Attacker)) return;
+    auto& R=Rigs[Victim]; if(!R.Alive()) return;
+    if(Rigs.IsValidIndex(Attacker)) {
+        if(FirstCombatAt<0) FirstCombatAt=Clock;
+        LastCombatAt=Clock;
+        if(TeamsAlive==2) FinalPairCombatAt=Clock;
+    }
+    R.Hull=FMath::Max(0.f,R.Hull-Damage);
+    if(R.BodyDamage.IsValid()) R.BodyDamage->SetHull(R.Hull);
+    if(Cause!=ECircuitDamageCause::Storm) R.DamageCue.Set(Clock,Cause,Incoming);
+    if(R.Hull>0) return;
+    R.Place=AliveCount--;
+    if(--MembersAlive[R.Team]==0) {
+        TeamPlace[R.Team]=TeamsAlive--;
+        if(TeamsAlive==2) FinalPairAt=Clock;
+    }
+    if(Mountain() && AliveCount==2 && TeamsAlive==2 && DuelWarningAt<0.f) {
+        DuelWarningAt=Clock;
+        Zone.DuelIn=DuelWarningSeconds;
+    }
+    R.LastPosition=R.Position();
+    if(Attacker!=INDEX_NONE) ++Rigs[Attacker].Kills;
+    const FString Source=Attacker!=INDEX_NONE?Rigs[Attacker].Name:(Cause==ECircuitDamageCause::Wall?TEXT("Crash"):TEXT("Storm"));
+    Feed.Add({Source+TEXT("  >  ")+R.Name,Clock+4.5f});
+    Eliminations.Add({R.Name,Source,Clock,R.Place});
+    DropLoadout(Victim);
+    Field->Burst(AimPoint(R),true);
+    R.Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);
+    R.Car->SetActorHiddenInGame(true);
+    R.Car->SetActorEnableCollision(false);
+    R.Car->GetMesh()->SetSimulatePhysics(false);
+    R.Car->GetVehicleMovementComponent()->Deactivate();
+    TInlineComponentArray<UAudioComponent*> Audio(R.Car.Get());
+    for(auto* Component:Audio) Component->Stop();
+    R.Car->SetActorTickEnabled(false);
+    if(Victim==0) R.Car->DisableInput(GetWorld()->GetFirstPlayerController());
+}
+
+void ACircuitRoyale::Spectate(APlayerController* PC,bool Advance)
+{
+    if(Rigs[0].Alive() || (!Advance && Rigs[Watched].Alive())) return;
+    const bool WatchTeam=MembersAlive[Rigs[0].Team]>0;
+    for(int32 I=1; I<=Rigs.Num();++I)
+    {
+        int32 J=(Watched+I)%Rigs.Num(); if(!Rigs[J].Alive() || (WatchTeam && !Allied(0,J))) continue;
+        Watched=J; PC->SetViewTargetWithBlend(Rigs[J].Car.Get(),Mountain()?0.f:.35f); return;
+    }
+}
+
+void ACircuitRoyale::EndRound()
+{
+    Stage=ECircuitStage::Results;
+    ShowAtlas=false;
+    UpdatePointerMode();
+    ClearMissiles();
+    Winner=Rigs.IndexOfByPredicate([](const FCircuitRig& R){return R.Alive();});
+    if(Winner!=INDEX_NONE)
+    {
+        TeamPlace[Rigs[Winner].Team]=1;
+        for(auto& Rig:Rigs) if(Rig.Alive()) {Rig.Place=1;Rig.Car->GetVehicleMovementComponent()->SetThrottleInput(0);Rig.Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);}
+        auto* Move=Rigs[Winner].Car->GetVehicleMovementComponent();
+        Move->SetThrottleInput(0); Move->SetBrakeInput(1); Move->SetHandbrakeInput(true);
+        auto* PC=GetWorld()->GetFirstPlayerController();
+        if(Winner!=0) PC->SetViewTargetWithBlend(Rigs[Winner].Car.Get(),Mountain()?0.f:.4f);
+        Rigs[0].Car->DisableInput(PC);
+        Watched=Winner;
+        if(auto* Session=GetGameInstance<UCircuitSession>(); Session && PC->IsLocalController())
+            Session->RecordFinish(int32(Format),TeamPlace[Rigs[0].Team],Rigs[0].Kills);
+    }
+}
+
+void ACircuitRoyale::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    auto* PC=GetWorld()->GetFirstPlayerController(); if(!PC) return;
+    if(CheckBriefing && CheckResultDestination()) return;
+    if(Stage==ECircuitStage::Assembly){ Assemble(PC); return; }
+    if(GetNetMode()==NM_ListenServer) AssignRemoteSeats();
+    if(Stage==ECircuitStage::Selection)
+    {
+        if (MenuAge==0) {
+            UpdatePointerMode();
+            if (auto* Viewport=GetWorld()->GetGameViewport(); Viewport && !Viewport->bDisableWorldRendering) {
+                Viewport->bDisableWorldRendering=true;
+                SuppressedMenuWorld=true;
+            }
+            SignalReady();
+        }
+        auto* Driver=Cast<ACircuitOnlineDriver>(PC);
+        if(Driver && Driver->JoinOpen()) return;
+        if(Driver){
+            auto* Session=GetGameInstance<UCircuitSession>();
+            if(!Session->UsedStartupAddress && MenuAge>.35f){
+                FString Address;
+                if(FParse::Value(FCommandLine::Get(),TEXT("CircuitJoin="),Address)){
+                    Session->UsedStartupAddress=true; Driver->Join(Address);return;
+                }
+                if(FParse::Param(FCommandLine::Get(),TEXT("CircuitHost"))){
+                    Session->UsedStartupAddress=true; Driver->Host();return;
+                }
+            }
+        }
+        if(Driver && PC->WasInputKeyJustPressed(EKeys::H)){Driver->Host();return;}
+        if(Driver && PC->WasInputKeyJustPressed(EKeys::J)){Driver->AskAddress();return;}
+        MenuAge+=Dt;
+        const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
+        for(int32 I=0;I<UE_ARRAY_COUNT(Keys);++I) if(PC->WasInputKeyJustPressed(Keys[I])) SelectVenue(I);
+        if(PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Left)) SelectVenue((SelectedVenue+VenueCount()-1)%VenueCount());
+        if(PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::Right)) SelectVenue((SelectedVenue+1)%VenueCount());
+        if(PC->WasInputKeyJustPressed(EKeys::K)){ ACircuitPractice::Open(*this); return; }
+        if(PC->WasInputKeyJustPressed(EKeys::T)) Format=ECircuitFormat((int(Format)+1)%3);
+        if(Format==ECircuitFormat::Solo && PC->WasInputKeyJustPressed(EKeys::F))
+            SetBotDifficulty(ECircuitBotDifficulty((int(GetSelectedBotDifficulty())+1)%3));
+        if(PC->WasInputKeyJustPressed(EKeys::P)) CycleWaypoint();
+        if(PC->WasInputKeyJustPressed(EKeys::X)) Waypoint=INDEX_NONE;
+        if(CheckBriefing) { TestBriefingInput(); return; }
+        if(IsPlaytest() && MenuAge>.65f && !TookDriveShot){TestCapture(TEXT("menu"));TookDriveShot=true;}
+        if(PC->WasInputKeyJustPressed(EKeys::Enter) || (IsPlaytest() && MenuAge>1.5f)) OpenDistrict(SelectedVenue,true);
+        return;
+    }
+    if(Stage==ECircuitStage::PreparingGrid) {
+        if(WaitingForGrid){
+            if(PC->WasInputKeyJustPressed(EKeys::M)){OpenDistrict(Venue,false);return;}
+            if(PC->WasInputKeyJustPressed(EKeys::Enter) || (IsPlaytest() && RemoteSeats.Num()+1>=TestHumans)) WaitingForGrid=false;
+            else return;
+        }
+        if(PC->WasInputKeyJustPressed(EKeys::M)){OpenDistrict(Venue,false);return;}
+        if(GridReadiness.Update(Rigs[0].Car.Get(),Field.Get())){
+            Stage=ECircuitStage::Countdown;
+            if(IsPlaytest())TestCapture(TEXT("grid-reveal"));
+        }
+        return;
+    }
+    if(PC->WasInputKeyJustPressed(EKeys::M)){OpenDistrict(Venue,false);return;}
+    if(PC->WasInputKeyJustPressed(EKeys::G) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))
+        CallSquadRally(0,Waypoint);
+    if(Stage!=ECircuitStage::Results && PC->WasInputKeyJustPressed(EKeys::V)) ToggleChart();
+    if(ShowAtlas && PC->WasInputKeyJustPressed(EKeys::P)) CycleWaypoint();
+    if(ShowAtlas && PC->WasInputKeyJustPressed(EKeys::X)) Waypoint=INDEX_NONE;
+    if(!ShowAtlas && PC->WasInputKeyJustPressed(EKeys::Z)) WideMinimap=!WideMinimap;
+    if(Stage==ECircuitStage::Countdown)
+    {
+        Countdown-=Dt;
+        if(IsPlaytest() && Countdown<2 && !TookHorizonShot){TestCapture(TEXT("horizon")); TookHorizonShot=true;}
+        for(auto& R:Rigs){ auto* M=R.Car->GetVehicleMovementComponent(); M->SetBrakeInput(1); M->SetHandbrakeInput(true); }
+        if(Countdown<=0)
+        {
+            for(auto& R:Rigs){auto* M=R.Car->GetVehicleMovementComponent(); M->SetHandbrakeInput(false); M->SetBrakeInput(0);}
+            Stage=ECircuitStage::Racing;
+            if(IsPlaytest()){
+                float Rate=1.f;
+                if(FParse::Value(FCommandLine::Get(),TEXT("CircuitTestRate="),Rate))
+                    UGameplayStatics::SetGlobalTimeDilation(this,FMath::Clamp(Rate,1.f,3.f));
+            }
+            PlayCue(AlertSound,Rigs[0].Position(),.65f);
+            LastFrameWall=FPlatformTime::Seconds();
+        }
+        return;
+    }
+    if(Stage==ECircuitStage::Results)
+    {
+        ResultAge+=Dt;
+        if(PC->WasInputKeyJustPressed(EKeys::Enter)) {OpenDistrict(Venue,true); return;}
+        if(PC->WasInputKeyJustPressed(EKeys::Q)) {UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);return;}
+        if(IsPlaytest() && ResultAge>.8f && !TookResultShot){TestCapture(TEXT("result")); TookResultShot=true;}
+        if(IsPlaytest() && ResultAge>2.8f && !WroteReport)
+        {
+            WriteReport();
+            WroteReport=true;
+            if(CheckBriefing && GetNetMode()==NM_Standalone && GetWorld()->WorldType!=EWorldType::PIE){
+                const FName Action=Format==ECircuitFormat::FiveVsFive?TEXT("ResultReplay"):TEXT("ResultDistricts");
+                if(TestClick(Action)){GetGameInstance<UCircuitSession>()->TestResultButton=Action;return;}
+            }
+            // The editor owns the PIE session and must end play before shutting down Slate.
+            if(GetWorld()->WorldType!=EWorldType::PIE)
+                FPlatformMisc::RequestExit(false);
+        }
+        return;
+    }
+    if(CheckArmory){TickArmoryCheck(Dt);return;}
+    if(CheckCrashes){TickCrashCheck(Dt);return;}
+    if(CheckHandling){TickHandlingCheck(Dt);return;}
+    if(IsPlaytest())
+    {
+        const double Now=FPlatformTime::Seconds(), Ms=(Now-LastFrameWall)*1000;
+        if(CheckSquad && TeamSize()>1) {
+            const bool Request=SquadOrderCalls==0 || (Clock>2 && SquadOrderCancels==0) || (Clock>4 && SquadOrderCalls==1 && SquadOrderCancels>0);
+            SetTestKey(EKeys::G,Request);
+        }
+        FrameMs.Add(Ms); if(AliveCount==Entrants) OpeningMs.Add(Ms);
+        LastFrameWall=Now;
+        if(CheckBriefing) {
+            // Wait for the atlas to draw and for each input to take effect. A screenshot
+            // readback at accelerated game speed can skip a short timed keypress.
+            SetTestKey(EKeys::V,Clock>8 && ((!TookAtlasShot && !ShowAtlas) || (TestWaypointEdited && ShowAtlas)));
+            const bool ClearWaypoint=TookAtlasShot && !TestWaypointEdited && ShowAtlas && Waypoint!=INDEX_NONE;
+            SetTestKey(EKeys::X,ClearWaypoint);
+            const auto* HUD=PC->GetHUD();
+            if(ShowAtlas && !TookAtlasShot && HUD && HUD->GetHitBoxWithName(TEXT("Landmark_2"))) {
+                TestClicksOK=TestClick(TEXT("Landmark_2")) && Waypoint==2 && TestClicksOK;
+                TestCapture(TEXT("atlas")); TookAtlasShot=true;
+            }
+            else if(ShowAtlas && TookAtlasShot && !TestWaypointEdited && Waypoint==INDEX_NONE && PendingCaptures.IsEmpty()) {
+                TestClicksOK=TestClick(TEXT("Landmark_1")) && Waypoint==1 && TestClicksOK;
+                TestWaypointEdited=true;
+            }
+        } else if(!TookAtlasShot && Clock>9.f){
+            ShowAtlas=true;TestCapture(TEXT("atlas"));TookAtlasShot=true;
+        }else if(TookAtlasShot)ShowAtlas=false;
+        // Wait for the chart to close and for the previous readback to finish before each zoom input.
+        const bool CanCheckZoom=Clock>12.f && TookAtlasShot && !ShowAtlas && PendingCaptures.IsEmpty();
+        const bool NeedWide=!TookWideMapShot && !WideMinimap;
+        const bool NeedLocal=TookWideMapShot && !TookLocalMapShot && WideMinimap;
+        SetTestKey(EKeys::Z,CanCheckZoom && (NeedWide || NeedLocal));
+        if(CanCheckZoom && !TookWideMapShot && WideMinimap){
+            TestCapture(TEXT("minimap-wide")); TookWideMapShot=true;
+        }else if(CanCheckZoom && TookWideMapShot && !TookLocalMapShot && !WideMinimap){
+            TestCapture(TEXT("minimap-local")); TookLocalMapShot=true;
+        }
+        if(!TookDriveShot && Clock>2){ TestCapture(TEXT("drive")); TookDriveShot=true; }
+        if(CheckMouse && !ShowAtlas && !CapturedContact && PendingCaptures.IsEmpty()) {
+            const auto* HUD=Cast<ACircuitHUD>(PC->GetHUD());
+            if(HUD && HUD->HasSpottedEnemy()) {TestCapture(TEXT("contact"));CapturedContact=true;}
+        }
+        if (!ShowAtlas && TurnCaptureSpeed==0 && PendingCaptures.IsEmpty() && Rigs.IsValidIndex(Watched) && Rigs[Watched].Alive())
+        {
+            auto* Car=Rigs[Watched].Car.Get();
+            const float Kmh=Car->GetVelocity().Size2D()*.036f;
+            const float YawRate=FMath::Abs(Car->GetMesh()->GetPhysicsAngularVelocityInDegrees().Z);
+            if (Kmh>=30.f && YawRate>=30.f)
+            {
+                TurnCaptureSpeed=Kmh;
+                TurnCaptureYawRate=YawRate;
+                TestCapture(TEXT("turn"));
+            }
+        }
+        if(!CapturedRally && Sites.IsValidIndex(SupplySite) && !ShowAtlas && PendingCaptures.IsEmpty() && Rigs.IsValidIndex(Watched)) {
+            const auto& Driver=Rigs[Watched];
+            const FVector Approach=Sites[SupplySite].Position-Driver.Position();
+            if(Driver.Alive() && Approach.Size2D()<14500 && FVector::DotProduct(Driver.Car->GetActorForwardVector(),Approach.GetSafeNormal2D())>.5) {
+                TestCapture(TEXT("rally"));
+                CapturedRally=true;
+            }
+        }
+        if(!TookSurgeShot && Zone.DuelIn>=0.f && !ShowAtlas && PendingCaptures.IsEmpty()) {
+            TestCapture(TEXT("surge")); TookSurgeShot=true;
+        }
+        if(!TookRingShot && Zone.Closing && Clock>20){ TestCapture(TEXT("contracting")); TookRingShot=true; }
+        if(PendingCaptures.IsEmpty() && !ShowAtlas && !TookOutsideMapShot && Outside(Watched)){
+            TestCapture(TEXT("minimap-storm")); TookOutsideMapShot=true;
+        }
+        if(PendingCaptures.IsEmpty() && !ShowAtlas && !TookSpectatorMapShot && Watched!=0){
+            TestCapture(TEXT("minimap-spectator")); TookSpectatorMapShot=true;
+        }
+    }
+    Clock+=Dt; UpdateZone();
+    if(IsPlaytest() && SupplySite!=INDEX_NONE) SampleMountainContest(Dt);
+    for (auto& Rig:Rigs) if (Rig.Alive()) Rig.ApproachVelocity=Rig.Car->GetVelocity();
+    SampleTires();
+    TickArmory(Dt);
+    LastActiveRadius=FMath::Min(Zone.Radius,LastActiveRadius);
+    Feed.RemoveAll([this](const FCircuitFeed& F){return F.Until<Clock;});
+    for(int32 I=0; I<Rigs.Num() && TeamsAlive>1; ++I)
+    {
+        auto& R=Rigs[I]; if(!R.Alive()) continue;
+        const FVector Pos=R.Position();
+        CheckPickups(I);
+        R.DistanceDriven+=FVector::Dist2D(R.LastPosition,Pos); R.LastPosition=Pos;
+        auto* Remote=RemoteSeats.Find(I);
+        if(Remote && Remote->IsValid()) ApplyRemoteInput(I,*Remote->Get());
+        else if(I || IsPlaytest()) Drive(I,Dt);
+        if(I==0)
+        {
+            Lock=AimTarget(0,20,6900);
+            if(!IsPlaytest()) R.Target=Lock;
+            if(!ShowAtlas) {
+                const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three};
+                for(int K=0;K<R.SlotCount;++K) if(PC->WasInputKeyJustPressed(Keys[K])) R.Selected=K;
+                if(PC->WasInputKeyJustPressed(EKeys::R)) R.NextItem();
+                if(PC->WasInputKeyJustPressed(EKeys::X)) DiscardItem(0);
+                PullTriggers(0,Lock,CastChecked<ACircuitDriver>(PC)->WeaponButtons(),TriggerNeedsRelease);
+            }
+        }
+    }
+    // Apply storm knockouts in survival-time order if multiple hulls fail in one frame.
+    TArray<int32,TInlineAllocator<12>> Exposed;
+    for(int32 I=0;I<Rigs.Num();++I) if(Rigs[I].Alive() && Outside(I)) Exposed.Add(I);
+    Exposed.Sort([this](int32 A,int32 B){
+        if(Rigs[A].Hull!=Rigs[B].Hull) return Rigs[A].Hull<Rigs[B].Hull;
+        if(Rigs[A].Kills!=Rigs[B].Kills) return Rigs[A].Kills<Rigs[B].Kills;
+        return GetTypeHash(HashCombineFast(uint32(Seed),A))<GetTypeHash(HashCombineFast(uint32(Seed),B));
+    });
+    for(int32 I:Exposed) Hurt(I,Zone.Damage*Dt,INDEX_NONE,ECircuitDamageCause::Storm);
+    Spectate(PC,PC->WasInputKeyJustPressed(EKeys::E));
+    if(Outside(0) && Rigs[0].Alive() && Clock-LastHazardSound>3)
+    {
+        PlayCue(AlertSound,Rigs[0].Position(),.45f,.75f); LastHazardSound=Clock;
+    }
+    if(Clock>=FieldAt) { Field->SetBoundary(Zone,Outside(Watched)); FieldAt=Clock+.3f; }
+    if(TeamsAlive<=1) EndRound();
+}

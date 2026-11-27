@@ -1,0 +1,51 @@
+# Dust Circuit
+
+Dust Circuit is a PC vehicle battle royale with offline play and direct-connect online multiplayer. The native Windows edition runs on Unreal Engine 5.5 and fields ten buggies across eight battlegrounds. Choose Solo, five Duos, or two teams of five. The WebView2 companion edition adds a garage and a four-event Circuit Tour.
+
+| Arena | Driving conditions |
+| --- | --- |
+| Cinder Basin | Sandstone cover and loose sand |
+| Whiteout Relay | Alpine rock corridors and low-grip sheet ice |
+| Tidebreak Port | Industrial tank rows and flooded loading bays |
+| Ember Caldera | Basalt spires and damaging thermal vents |
+| Granite Pass | Open mountain approaches to a stocked quarry junction |
+| Slate Highlands | Highland switchbacks and relay yards |
+| Osmic Rally | Winding road course with quiver trees |
+| Pavel Circuit | Tight, walled racing circuit |
+
+Each district has seven named landmarks, loot, road routes and a closing storm. In the two mountain districts a stocked supply rally gives approaching drivers a common destination.
+
+## Companion edition
+
+Press C to switch between chase and hood cameras in the WebView2 edition. Directional shadows, suspension travel, tire tracks and terrain-dependent spray make the surface readable at speed. Quality and Performance are available in Settings.
+
+The pit includes a garage, driver records, three opponent difficulties, volume control and two rendering resolutions. Press M during a match to pause and mark a tactical waypoint. Local career and tour progress are stored in the playing browser profile. Completed events survive a restart when that profile permits storage.
+
+## Play on Windows
+
+Open the [Unreal Windows game](release/Dust-Circuit-PC/Windows/DustCircuit.exe) on the build PC. On another Windows PC, extract the full [Windows 0.9.0 ZIP](release/Dust-Circuit-PC-Windows.zip) and run `DustCircuit.exe`. Choose **Deploy** for offline play, **Host** to open a grid for friends, or **Join** to enter a host address. Choose from eight districts, including the 4 km mountain maps Granite Pass and Slate Highlands. Ten buggies compete using Chaos vehicle physics. In Solo, choose Easy, Medium or Hard opponents before deploying. The briefing remembers your last selection. Ram wooden supply crates to collect a random item, select one of three slots with keys 1 through 3 and right-click to use it. The left mouse button fires the standard gun and the scroll wheel selects stocked slots. Wreck crates carry the eliminated driver's remaining packs. Press V for the terrain chart. [Unreal project and controls](unreal/DustCircuit/README.md)
+
+Extract `release/Dust-Circuit-Windows.zip` and open `Dust Circuit.exe` inside the extracted folder. The x64 Windows executable opens a dedicated WebView2 game window and keeps its profile under `%LOCALAPPDATA%\Dust Circuit\Profile`. Moving the game folder preserves that profile. If the WebView2 runtime is unavailable, the launcher tries a local browser. You can also open `index.html` directly in a desktop browser with WebGL 2. The entire game runs locally. The Field Guide and `HOW-TO-PLAY.txt` cover the controls.
+
+## Rebuild
+
+Use Node.js 22 and npm. From this directory run the following commands.
+
+```powershell
+npm ci
+npm test
+npm run build
+```
+
+The build produces `release/Dust Circuit/index.html` and its adjacent assets. On 64-bit Windows the build also uses a checksum-pinned Microsoft WebView2 SDK from NuGet, the system .NET Framework C# compiler and PowerShell to build the window launcher and ZIP. Dependency installation needs network access on a fresh machine. Playing the release works offline.
+
+## Source
+
+The [Steam release kit](release/Dust-Circuit-Steam-Kit.zip) contains the current store draft, [gameplay trailer](output/steam-candidate/Dust-Circuit-Gameplay.mp4), screenshots, artwork, credits and Windows depot setup script. The [Windows release checks](output/steam-candidate/PLAYTEST.md) identify the portable game ZIP, document host and guest outcomes, and link the earlier twelve-combination offline matrix. The [expanded district playtest](output/districts/PLAYTEST.md) documents the layouts. The [earlier Windows balance study](PLAYTEST.md) includes handling measurements and opponent win rates for the companion edition.
+
+- `DEVELOPMENT.md` contains the Circuit edition and original game design, development sequence, acceptance script and future milestones.
+- `src/maps.js` defines obstacles, surfaces, supplies and ring destinations. `src/districts.js` and `src/district-art.js` supply the shared layouts and structures. `src/career.js` handles event scoring and local records.
+- `src/simulation.js` owns vehicle movement, collision, combat, AI, supplies and match results.
+- `src/arena.js`, `src/biomes.js` and `src/models.js` draw the arena and vehicles. `src/instruments.js` supplies the map, instrumentation and synthesized audio.
+- `src/main.js`, `src/index.html` and `src/game.css` own the pit, controls, HUD and results.
+- `tests/` contains repeatable match-rules checks. `scripts/` contains the Windows launcher and build process.

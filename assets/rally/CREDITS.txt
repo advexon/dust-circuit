@@ -1,0 +1,95 @@
+DUST CIRCUIT / ENVIRONMENT ART
+
+Photographed skies, surface scans and boulder scans from Poly Haven.
+CC0 1.0 Universal. https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The game includes optimized geometry, tone-mapped panoramas, lighting probes and compressed material maps derived from these assets.
+
+Goegap - Greg Zaal
+https://polyhaven.com/a/goegap
+
+Horn-koppe Snow - Grzegorz Wronkowski
+https://polyhaven.com/a/horn-koppe_snow
+
+Kloofendal 48d Partly Cloudy (Pure Sky) - Greg Zaal, Jarod Guest
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+
+Sunset in the Chalk Quarry - Sergej Majboroda
+https://polyhaven.com/a/sunset_in_the_chalk_quarry
+
+Gravelly Sand - Dario Barresi
+https://polyhaven.com/a/gravelly_sand
+
+Snow 02 - Rob Tuytel
+https://polyhaven.com/a/snow_02
+
+Asphalt 04 - Jenelle van Heerden, Sergej Majboroda
+https://polyhaven.com/a/asphalt_04
+
+Gravel Floor 04 - Charlotte Baglioni
+https://polyhaven.com/a/gravel_floor_04
+
+Rusty Painted Metal - Amal Kumar
+https://polyhaven.com/a/rusty_painted_metal
+
+Boulder 01 - Rico Cilliers
+https://polyhaven.com/a/boulder_01
+
+Namaqualand Boulder 02 - Greg Zaal, Rico Cilliers
+https://polyhaven.com/a/namaqualand_boulder_02
+
+Dry Riverbed Rock - Amal Kumar
+https://polyhaven.com/a/dry_riverbed_rock
+
+Rock Face 03 - Dario Barresi, Rico Cilliers
+https://polyhaven.com/a/rock_face_03
+
+Distant relief geometry was adapted from USGS 3D Elevation Program data for Canyonlands, Mount Rainier and Mount St. Helens. The fictional arenas rescale these elevations.
+Source: USGS National Map, 3DEP Elevation ImageServer, accessed 18 November 2026.
+https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
+https://www.usgs.gov/3d-elevation-program
+
+Field equipment and landscape models, Poly Haven (CC0)
+https://polyhaven.com/license
+Portable Generator - James Ray Cock
+https://polyhaven.com/a/portable_generator
+Wooden Crate 02 - James Ray Cock and Jurita Burger
+https://polyhaven.com/a/wooden_crate_02
+Concrete Road Barrier - Amal Kumar
+https://polyhaven.com/a/concrete_road_barrier
+Barrel 03 - Serhii Khromov
+https://polyhaven.com/a/barrel_03
+Dead Tree Trunk - Rob Tuytel
+https://polyhaven.com/a/dead_tree_trunk
+Namaqualand Boulder 04 - Poly Haven, Namaqualand collection
+https://polyhaven.com/a/namaqualand_boulder_04
+Rock 09 - Jenelle van Heerden
+https://polyhaven.com/a/rock_09
+Shrub 02 - Rico Cilliers
+https://polyhaven.com/a/shrub_02
+Propane Tank - Slinc
+https://polyhaven.com/a/propane_tank
+Metal Jerrycan - Sean Buckley
+https://polyhaven.com/a/metal_jerrycan
+
+Namaqualand Environment and Asset Pack - Poly Haven (CC0)
+Cinder Basin and Ember Caldera adapt placed environment compositions from the Showcase map. Granite Pass and Slate Highlands use the rock and scrub scans. Osmic Rally uses the scanned quiver tree.
+Source Unreal scene archive SHA-1 dc59037f0afedd2012a03f862d0e7bfc75efa21d
+https://www.fab.com/listings/295ed897-fe78-4711-a583-d9b80fde554a
+https://polyhaven.com/collections/namaqualand
+
+Granite Pass and Slate Highlands
+Terrain 001 and Terrain 002 by ambientCG, CC0. Scaled relief and added trail networks for Dust Circuit.
+https://ambientcg.com/a/Terrain001
+https://ambientcg.com/a/Terrain002
+
+Osmic Rally
+Race Track by Ville Seppanen (Osmic), licensed under Creative Commons Attribution 3.0.
+Adapted the scale, materials, lighting and match layout for Dust Circuit.
+https://opengameart.org/content/race-track
+https://creativecommons.org/licenses/by/3.0/
+
+Pavel Circuit
+Small Race Track by Lucian Pavel, CC0. Adapted the scale and match layout for Dust Circuit.
+https://opengameart.org/content/small-race-track

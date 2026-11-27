@@ -1,0 +1,62 @@
+[
+  {
+    "creator": "PolynestLab Studio",
+    "title": "Low Poly Sci-Fi Blasters – Alpha Demo",
+    "listing": "https://www.fab.com/listings/647fbc14-d532-4acf-aedc-db22e12d7eaf",
+    "listingUid": "647fbc14-d532-4acf-aedc-db22e12d7eaf",
+    "listingUpdated": "2026-11-13",
+    "acquired": "2026-11-27",
+    "distribution": "Original GLB download from the free Fab listing",
+    "license": "Fab Standard License",
+    "licenseUrl": "https://www.fab.com/eula",
+    "archiveName": "glb.zip",
+    "archiveBytes": 411678,
+    "archiveSha256": "dfb728e407746c0a0a2e554ef4d52be3bc018a7a496dad48b934bcf0eebc4d0f",
+    "usedInGame": true,
+    "authoringSource": "unreal/DustCircuit/Saved/MarketplaceSource/PolynestLab-Alpha",
+    "reacquire": "Download the original GLB format from the Fab listing. Extract the contents of the GLB directory into the local authoringSource folder. The Unreal-format pack targets UE 5.7–5.8, while the original GLBs work with the Dust Circuit conversion for UE 5.5.",
+    "sourceFiles": {
+      "Cosmic_Retro_Blaster_1.glb": "3b42c62ce62cacb676db6a52975f9747938e959b14ac6a6f55e0b7fab604a1bf",
+      "Cosmic_Retro_Blaster_10.glb": "354e93af60386bc3912122e9c7f263ebc9de3b891b0f2308cebae0c595c0feb5",
+      "Cosmic_Retro_Blaster_11.glb": "8b3642e50c57f93869a2fb4a033b7d11701d1914e9cb953b829a67412f513208"
+    },
+    "playerBuild": "Player builds contain cooked game art. Keep the original Fab archive, raw meshes, and authoring textures in a private authoring location."
+  },
+  {
+    "creator": "Kenney",
+    "title": "Tower Defense Kit",
+    "versionInArchiveLicense": "2.1",
+    "listing": "https://kenney-assets.itch.io/tower-defense-kit",
+    "acquired": "2026-11-27",
+    "distribution": "Itch.io author download at no charge",
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "archiveName": "kenney_tower-defense-kit.zip",
+    "archiveBytes": 5404433,
+    "archiveSha256": "d4c887680b709218315e4e1c17ae18c160635dcdfc4199763eeba97c02c77f00",
+    "licenseFile": "kenney-tower-defense/License.txt",
+    "usedInGame": true,
+    "authoringSource": "assets/weapon-art/kenney-tower-defense",
+    "sourceFiles": {
+      "License.txt": "9f08295a8b8245eb9b82ace4226176a9bddb677638cdd564d21c554c4651720a",
+      "Textures/colormap.png": "cbd2f95976ed3f18070769ce32a819527d9bc00d74253844e3882f747b5d76b6",
+      "weapon-cannon.glb": "bf28e5593118cc27ebc45788e586c3bfcfbfb1686a86eb1a3cefd5c9edd6ae5f",
+      "weapon-turret.glb": "a8687fd1386295bd2f13dd9c0a6f9efd600f296aea438aed30faa380e0a2d256"
+    }
+  },
+  {
+    "creator": "Kenney",
+    "title": "Blaster Kit",
+    "versionInArchiveLicense": "1.0",
+    "listing": "https://kenney-assets.itch.io/blaster-kit",
+    "acquired": "2026-11-27",
+    "distribution": "Itch.io author download at no charge",
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "archiveName": "kenney_blasterKit.zip",
+    "archiveBytes": 1220830,
+    "archiveSha256": "1bb0bde2822ed3451764a98ca9304bf0d85618bd223e15c62a7ea46dab26eae6",
+    "usedInGame": false,
+    "use": "Evaluated before the Fab pack was acquired. The original download remains in the workstation Downloads folder."
+  }
+]

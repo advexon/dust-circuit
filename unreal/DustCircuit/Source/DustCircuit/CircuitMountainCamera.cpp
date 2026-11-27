@@ -1,0 +1,121 @@
+#include "CircuitMountainCamera.h"
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/World.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "WheeledVehiclePawn.h"
+
+bool ACircuitMountainCamera::SurveyHeight(const FVector& Point,double& Height) const
+{
+    auto* Surface=Terrain.Get();
+    if(!Surface) return false;
+    const auto& Bounds=Surface->Bounds;
+    FHitResult Hit;
+    const FVector Start(Point.X,Point.Y,Bounds.Origin.Z+Bounds.BoxExtent.Z+100.);
+    const FVector End(Point.X,Point.Y,Bounds.Origin.Z-Bounds.BoxExtent.Z-100.);
+    if(!Surface->LineTraceComponent(Hit,Start,End,FCollisionQueryParams(SCENE_QUERY_STAT(ChaseGround),true))) return false;
+    Height=Hit.ImpactPoint.Z;
+    return true;
+}
+
+void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float Dt)
+{
+    Super::UpdateViewTargetInternal(Target,Dt);
+    auto* Car=Cast<AWheeledVehiclePawn>(Target.Target);
+    if(!Car) return;
+    if(!CheckedLevel) {
+        CheckedLevel=true;
+        FString MapTestName;
+        MeasureCamera=FParse::Param(FCommandLine::Get(),TEXT("CircuitGuestCheck")) ||
+            FParse::Value(FCommandLine::Get(),TEXT("CircuitPlaytest="),MapTestName);
+        const FString Map=GetWorld()->GetMapName();
+        MountainLevel=Map.EndsWith(TEXT("Terrain001")) || Map.EndsWith(TEXT("Terrain002"));
+        if(MountainLevel) {
+            TArray<AActor*> Ground;
+            UGameplayStatics::GetAllActorsWithTag(this,TEXT("PrimaryRoad"),Ground);
+            if(!Ground.IsEmpty()) Terrain=Ground[0]->FindComponentByClass<UStaticMeshComponent>();
+        }
+    }
+    if(!MountainLevel || !Terrain.IsValid()) return;
+    if(Followed.Get()!=Car) {
+        Followed=Car;
+        Rear.Reset();
+        LastRise=0.;
+        TInlineComponentArray<UCameraComponent*> Cameras(Car);
+        for(auto* Camera:Cameras)
+            if(Camera->GetName().StartsWith(TEXT("BackCamera"))) { Rear=Camera;break; }
+    }
+    if(!Rear.IsValid()) return;
+    if(!Rear->IsActive()) { ++HoodSamples; LastRise=0.;return; }
+    auto* Boom=Cast<USpringArmComponent>(Rear->GetAttachParent());
+    if(!Boom) return;
+
+    // Use the Blueprint's orbit heading, independent of chassis pitch and roll.
+    const FRotator Facing(0.,Target.POV.Rotation.Yaw,0.);
+    const FVector Forward=Facing.Vector();
+    FVector Focus=Car->GetActorLocation()+FVector::UpVector*106.;
+    double GroundZ;
+    if(SurveyHeight(Focus,GroundZ)) Focus.Z=FMath::Max(Focus.Z,GroundZ+120.);
+    const double Distance=FMath::Clamp(double(Boom->TargetArmLength),470.,740.);
+    const FVector Behind=-Forward*Distance;
+    double Rise=155.;
+    // A ridge can intersect the sightline even when the camera endpoint clears the hillside.
+    for(double T:{.33,.67,1.}) {
+        const FVector Sample=Focus+Behind*T;
+        if(SurveyHeight(Sample,GroundZ))
+            Rise=FMath::Max(Rise,(GroundZ+64.+32.*T-Focus.Z)/T);
+    }
+    // Clear a rising crest immediately, then settle smoothly as the road falls away.
+    Rise+=FMath::Max(0.,LastRise-Rise)*FMath::Exp(-5.*double(Dt));
+    LastRise=Rise;
+    FCollisionQueryParams Blockers(SCENE_QUERY_STAT(ChaseOcclusion),true,Car);
+    const FCollisionObjectQueryParams StaticObjects(ECC_WorldStatic);
+    const auto Probe=FCollisionShape::MakeSphere(22.f);
+    auto Reach=[&](const FVector& End) {
+        FHitResult Hit;
+        if(!GetWorld()->SweepSingleByObjectType(Hit,Focus,End,FQuat::Identity,StaticObjects,Probe,Blockers)) return End;
+        if(Hit.bStartPenetrating) return Focus;
+        return Hit.Location+(Focus-End).GetSafeNormal()*7.;
+    };
+    FVector CameraPos=Reach(Focus+Behind+FVector::UpVector*Rise);
+    if(FVector::Dist(CameraPos,Focus)<310.) {
+        // A wall behind the chassis can consume the whole arm. Lift over the car
+        // from its roof line, keeping a clear sightline through either escape.
+        const FVector Raised=Reach(Focus+Behind*.30+FVector::UpVector*FMath::Max(Rise,415.));
+        if(FVector::DistSquared(Raised,Focus)>FVector::DistSquared(CameraPos,Focus)) CameraPos=Raised;
+        if(FVector::Dist(CameraPos,Focus)<275.) {
+            const FVector Above=Reach(Focus+FVector::UpVector*370.);
+            if(FVector::DistSquared(Above,Focus)>FVector::DistSquared(CameraPos,Focus)) CameraPos=Above;
+        }
+    }
+    Target.POV.Location=CameraPos;
+    const FVector Aim=Focus+Forward*90.;
+    Target.POV.Rotation=(Aim-CameraPos).Rotation();
+    Target.POV.Rotation.Roll=0.;
+
+    if(!MeasureCamera) return;
+    if(SurveyHeight(CameraPos,GroundZ)) {
+        const double LastGroundClearance=CameraPos.Z-GroundZ;
+        MinClearance=FMath::Min(MinClearance,LastGroundClearance);
+        if(LastGroundClearance<22.) ++LowSamples;
+    }
+    ++ChaseSamples;
+    if(PCOwner && PCOwner->GetPawn()!=Car) ++SpectatorSamples;
+    MinBodyRange=FMath::Min(MinBodyRange,FVector::Dist(Car->GetActorLocation(),CameraPos));
+    FHitResult Occlusion;
+    if(GetWorld()->LineTraceSingleByObjectType(Occlusion,CameraPos,Focus,StaticObjects,Blockers)) ++OccludedSamples;
+}
+
+void ACircuitMountainCamera::Report(FJsonObject& Output) const
+{
+    Output.SetNumberField(TEXT("mountainChaseFrames"),ChaseSamples);
+    Output.SetNumberField(TEXT("mountainSpectateFrames"),SpectatorSamples);
+    Output.SetNumberField(TEXT("mountainHoodFrames"),HoodSamples);
+    Output.SetNumberField(TEXT("cameraBelowClearance"),LowSamples);
+    Output.SetNumberField(TEXT("cameraSightlineBlocked"),OccludedSamples);
+    Output.SetNumberField(TEXT("cameraMinGroundCm"),ChaseSamples?MinClearance:0.);
+    Output.SetNumberField(TEXT("cameraMinBodyDistanceCm"),ChaseSamples?MinBodyRange:0.);
+}

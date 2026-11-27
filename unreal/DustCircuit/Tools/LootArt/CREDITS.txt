@@ -1,0 +1,18 @@
+Dust Circuit | Buggy equipment
+
+See Credits/Armory.txt for the current mounted weapons and their creators.
+
+An earlier roof repeater adapted Kenney's blaster-repeater.glb and colormap.png
+from Starter Kit FPS. The model used a vertex-color palette on a buggy roof mount.
+Source revision 185fd2326d74a5cf858cffc616f87cf9696f9cc0
+https://github.com/KenneyNL/Starter-Kit-FPS/tree/185fd2326d74a5cf858cffc616f87cf9696f9cc0
+Kenney publishes those assets under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The arcade missile projectile and equipment sounds were authored for Dust Circuit.
+
+Game-Ready Wooden Crate by Scary Monkey Incorporated, licensed under CC BY 4.0.
+https://www.fab.com/listings/f756d4f5-857a-43dc-acc5-f0c173023ba5
+Publisher download: https://scarymonkeygames.itch.io/low-poly-wooden-crate-asset
+License: https://creativecommons.org/licenses/by/4.0/
+Dust Circuit rescales the mesh, triangulates it, reduces the textures to 1K and reuses it for temporary break fragments.

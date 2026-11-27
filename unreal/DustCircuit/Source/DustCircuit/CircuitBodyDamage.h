@@ -1,0 +1,35 @@
+#pragma once
+#include "Components/ActorComponent.h"
+#include "CircuitBodyDamage.generated.h"
+
+USTRUCT()
+struct FCircuitBodyWear
+{
+    GENERATED_BODY()
+    UPROPERTY() FVector_NetQuantize Front;
+    UPROPERTY() FVector_NetQuantize Rear;
+    UPROPERTY() uint8 FrontRadius=0;
+    UPROPERTY() uint8 RearRadius=0;
+    UPROPERTY() uint8 Smoke=0;
+};
+
+UCLASS()
+class UCircuitBodyDamage : public UActorComponent
+{
+    GENERATED_BODY()
+public:
+    UCircuitBodyDamage();
+    void Mark(const FVector& Point,float Damage);
+    void SetHull(float Hull,float Repaired=0.f);
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+    virtual void TickComponent(float Dt,ELevelTick Kind,FActorComponentTickFunction* Tick) override;
+    UPROPERTY(ReplicatedUsing=Refresh) FCircuitBodyWear Wear;
+    bool HasVisibleWear() const;
+    static class UStaticMeshComponent* FindChassis(const class AWheeledVehiclePawn* Car);
+private:
+    UFUNCTION() void Refresh();
+    UPROPERTY() TObjectPtr<UMaterialInterface> WearMaterial;
+    UPROPERTY() TArray<TObjectPtr<UStaticMesh>> BodyShapes;
+    TWeakObjectPtr<class UStaticMeshComponent> ChassisBody;
+    TWeakObjectPtr<class ACircuitField> Field;
+};

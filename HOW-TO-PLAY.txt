@@ -1,0 +1,50 @@
+DUST CIRCUIT   /   CIRCUIT EDITION 1.2.0
+
+Extract the entire ZIP. Double-click Dust Circuit.exe to open the game in
+a desktop window. You can also open index.html in a WebGL 2 browser.
+The x64 desktop game uses the Windows WebView2 runtime. Your desktop
+profile lives under %LOCALAPPDATA%\Dust Circuit\Profile and follows
+the game when you move the extracted folder. If the runtime is missing,
+the launcher opens the local game in a browser with its own profile.
+
+In Play, choose a battleground and select Deploy to arena. Garage changes
+your livery. Settings changes opponent difficulty, audio and graphics.
+A 1.8 km opening circle spans seven landmarks in each district. Use M to
+find roads to repair and charge stops. Outlast eleven autonomous buggies. Your grid launches on the final tone.
+
+Circuit Tour takes you through all four venues in order. Bank 1-25 points
+for placement and 2 per elimination. Earn Bronze at 40, Silver at 64 or
+Gold at 90. Completed events save automatically when local storage is
+available. Resume the tour from the same browser profile. Leaving an
+unfinished event returns you to that event's starting grid.
+
+W / Up           Accelerate
+S / Down         Brake, then reverse
+A D / Left Right Steer
+Shift + W        Boost while accelerating
+Space            Handbrake
+F / Left mouse   Fire the forward pulse emitter
+C                Switch between chase and hood cameras
+M                Open or close the tactical map
+Esc              Pause or resume
+
+Point the nose at a rival to aim. Rocks block pulse fire. Drive through
+a green cross for repairs or a teal bolt for charge. Watch the minimap
+and the orange ring. The storm drains hull outside the safe area. The dashed
+circle forecasts the next safe area. Nearby visible rivals and nearby rigs
+that just fired appear on radar. On the tactical map, click a destination,
+or move the cursor with arrow keys and press Enter to set a waypoint.
+
+Loose sand slows the Scout at Cinder Basin. Ice reduces steering grip at
+Whiteout Relay. Flooded lanes slow vehicles at Tidebreak Port. Glowing
+thermal vents drain hull at Ember Caldera. High-speed collisions deal
+damage to both rigs, with the leading impact dealing more damage.
+
+Allow roughly twice the dry braking distance on Whiteout ice. You can
+slide along a rock after a shallow scrape or reverse off a head-on impact.
+Experienced rivals can brake into reverse to keep you in sight. Sport
+and Ace rivals can turn away under fire and come back for another pass.
+
+The fullscreen and audio controls are in the pit header. Leaving the game
+window during a match pauses the simulation. Livery and audio preferences
+are saved locally when browser storage is available.
