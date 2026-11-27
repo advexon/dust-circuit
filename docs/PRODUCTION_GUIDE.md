@@ -4,8 +4,8 @@ Open `unreal/DustCircuit/DustCircuit.uproject` with Unreal Engine 5.5.1. The edi
 
 ```powershell
 $engine = 'D:/Program Files/Epic Games/UE_5.5'
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-010 -Configuration Shipping
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-010-Development -Configuration Development
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-011 -Configuration Shipping
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-011-Development -Configuration Development
 ```
 
 Build the configurations sequentially because UAT uses the same staging directory. The script cooks the eight levels and their runtime content, stages IoStore and the UE prerequisites, includes player instructions and credits, and creates a portable ZIP. The Shipping launcher handles DX12 startup and its DX11 retry. The Development build uses Epic's bootstrap executable. Both run from the extracted Windows directory.
@@ -15,25 +15,25 @@ Build the configurations sequentially because UAT uses the same staging director
 The playtests use private user directories. The regression runner launches the actual Unreal executable, drives the simulation through real controls and validates the completed match reports. It can run multiple matches concurrently for functionality. Use an isolated real-time match for performance. The Python checks use Pillow and the resource sampler requires psutil. On NVIDIA systems the sampler also uses nvidia-smi.
 
 ```powershell
-$game = '../../release/Dust-Circuit-PC-010/Windows/DustCircuit.exe'
-$dev = '../../release/Dust-Circuit-PC-010-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
-python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.10/matches --representative --workers 2
+$game = '../../release/Dust-Circuit-PC-011/Windows/DustCircuit.exe'
+$dev = '../../release/Dust-Circuit-PC-011-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
+python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.11/matches --representative --workers 2
 python Tools/playtest-armory.py --exe $game
 python Tools/playtest-practice.py --exe $game --click-return
-python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.10/quality/tiers.json
-python Tools/Production/benchmark_windows.py $game ../../output/pc-0.10/after
-python Tools/Production/profile_windows.py $dev ../../output/pc-0.10/profiling D:/DustCircuit-Production
-python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.10/media/menu
+python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.11/quality/tiers.json
+python Tools/Production/benchmark_windows.py $game ../../output/pc-0.11/after
+python Tools/Production/profile_windows.py $dev ../../output/pc-0.11/profiling D:/DustCircuit-Production
+python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.11/media/menu
+python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-011/Windows ../../release/Dust-Circuit-PC-011-Windows.zip ../../output/pc-0.11/package.json
 ```
 
-Use a fresh matrix output directory after recompilation. The resume index compares the build signature before accepting stored results. Use the separate `-CircuitTransitCheck` switch with a private Unreal `-UserDir` to exercise the menu, operator, coach and serviced stops. The test writes its route report and stills under `Saved/Playtests/Transit` inside that user directory.
+Use a fresh matrix output directory after recompilation. The resume index compares the build signature before accepting stored results.
 
 ## Art and audio sources
 
 - The depot's editable Blender scene, packed surface sources and export pipeline live in [assets/depot](../assets/depot) and [Tools/DepotArt](../unreal/DustCircuit/Tools/DepotArt). The visual shells and ground overlays use separate render meshes. The original level actors supply the workshop collision. A per-map snapshot checks their transforms and collision profiles.
-- [Coach and adult operator sources](../assets/transit) include editable Blender scenes and a pinned source manifest. [Transit tools](../unreal/DustCircuit/Tools/Transit) fetch and verify CC0 inputs, build the rigged character and mechanical coach assemblies, and import native Unreal assets. Blender 4.5 LTS scripts take the input directory, export directory and editable scene destination after `--`. Use `Saved/Authoring/transit` for intermediate exports. The UE importer resolves those paths relative to the project.
 - [Fleet plate art](../assets/vehicle-art) and [weapon finishes](../assets/weapon-art) use shared materials. The [production tools](../unreal/DustCircuit/Tools/Production) generate the 2048×1024 numbered plate sheet and 512×512 linear detail mask. Unreal imports them through its editor API. The equipped weapon assets retain artist sockets, tint regions and the recoil material path.
-- [Soundscape sources](../assets/soundscape) contain the authored WAVs, loop and foley synthesis, and the original musical score. Run the sound importer through Unreal Editor Python with commandlet audio enabled. Set `DUST_SOUND_ASSETS` to a space-separated list to rebuild selected cues.
+- [Soundscape sources](../assets/soundscape) contain district ambience, UI cues and the original briefing theme. The [gameplay music credit](../assets/soundscape/MUSIC-CREDITS.txt) and [race effects credits](../assets/race-audio/CREDITS.txt) ship with the Windows build. Run the sound importer through Unreal Editor Python with commandlet audio enabled. Set `DUST_SOUND_ASSETS` to a space-separated list to rebuild selected cues.
 - Use [the package index](ASSET_INVENTORY.csv) to find native asset paths and metrics and [the license registry](ASSET_REGISTRY.csv) for acquisition and use conditions. Keep source models, texture masters and licensed marketplace originals in the production tree. The package verifier compares every distributed file and lists the cooked assets inside Unreal's containers.
 
 [Production audit and backup](PROJECT_AUDIT.md) · [Art direction](VISUAL_OVERHAUL_PLAN.md) · [Performance report](PERFORMANCE_BASELINE.md) · [Quality scorecard](QUALITY_SCORECARD.md)

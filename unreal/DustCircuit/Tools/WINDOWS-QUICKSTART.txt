@@ -1,9 +1,6 @@
-DUST CIRCUIT  |  WINDOWS 0.10.0
+DUST CIRCUIT  |  WINDOWS 0.11.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
-
-TRANSIT SHIFT
-Press B in the briefing or choose Bus route to start a separate, local school-bus route. Walk to the open folding door and press F to take the wheel. E operates the door while stopped. Close it before driving. Follow the stop card, brake alongside the marked stop and open the door for service. W accelerates, S or Space brakes and A/D steers. Tab switches between cockpit and chase views. Hold the right mouse button to look around. L toggles headlamps, V toggles wipers, and Z/X operate the turn signals. Park and open the door before pressing F to step out. M returns to the briefing.
 
 FIRST DRIVE
 Choose Driving school in the district briefing (K on keyboard, LB on a controller). Drive down the Cinder Basin lane, break both marked boxes, fire the standard gun, select the missile pack and launch it. The dashboard shows your current slot and remaining charges. Choose Back to briefing when finished or leave early with M / controller B. Your district, format and waypoint selections carry back to the briefing.
@@ -70,7 +67,7 @@ Under Direct connection, enter the host's LAN address or, for internet play, a r
 Each driver can press M to leave. If a guest disconnects, AI takes over that buggy. If the host leaves, the session ends. The host can press Enter at results to open a rematch lobby.
 
 OPTIONS AND RENDERING
-From the briefing or a local match, open options with Escape or Menu. Choose Windowed or Borderless, set windowed resolution, and toggle VSync. When you preview a display change, choose Keep within 15 seconds to save it. Borderless uses the desktop resolution. Graphics preset, frame cap, master volume, impact camera shake and HUD contrast are saved on this PC. Frame caps include 30, 60, 90, 120, 144 FPS and Uncapped. Shake can be Full, Reduced or Off.
+From the briefing or a local match, open options with Escape or Menu. Choose Windowed or Borderless, set windowed resolution, and toggle VSync. When you preview a display change, choose Keep within 15 seconds to save it. Borderless uses the desktop resolution. Graphics preset, frame cap, master volume, music volume, impact camera shake and HUD contrast are saved on this PC. Frame caps include 30, 60, 90, 120, 144 FPS and Uncapped. Shake can be Full, Reduced or Off.
 
 Medium is the initial preset. Medium, High, Ultra and Cinematic draw the scene at native resolution. Low draws the 3D scene at 85% per dimension and reconstructs it to window size. Cinematic increases texture and shadow budgets for capable desktops. The HUD and minimap use display resolution on every preset.
 

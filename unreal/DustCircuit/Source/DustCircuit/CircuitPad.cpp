@@ -33,7 +33,6 @@ bool ACircuitOnlineDriver::HandleControllerKey(const FInputKeyParams& P)
         else if(Key==EKeys::Gamepad_FaceButton_Top)Alias=EKeys::T;
         else if(Key==EKeys::Gamepad_RightShoulder && Match && Match->Format==ECircuitFormat::Solo)Alias=EKeys::F;
         else if(Key==EKeys::Gamepad_LeftShoulder)Alias=EKeys::K;
-        else if(Key==EKeys::Gamepad_FaceButton_Left)Alias=EKeys::B;
         else if(Key==EKeys::Gamepad_FaceButton_Bottom)Alias=EKeys::Enter;
     } else if(Stage==ECircuitStage::Results){
         if(Key==EKeys::Gamepad_FaceButton_Bottom && Match)Alias=EKeys::Enter;

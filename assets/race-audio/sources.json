@@ -1,0 +1,76 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sources": {
+    "sci-fi": {
+      "creator": "Kenney",
+      "title": "Sci-Fi Sounds",
+      "url": "https://opengameart.org/content/sci-fi-sounds",
+      "download": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
+      "download_sha256": "119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04",
+      "files": {
+        "impactMetal_004": {
+          "member": "Audio/impactMetal_004.ogg",
+          "sha256": "0032710d1fc88c217946cd54492f275eb4363bb8025a4bc1b7ce08df7b3c60de"
+        },
+        "impactMetal_001": {
+          "member": "Audio/impactMetal_001.ogg",
+          "sha256": "4a2b76f20052819c6ace57cc5ba55ec58deffcf74e3ed30694d619c582cc8e8e"
+        },
+        "explosionCrunch_000": {
+          "member": "Audio/explosionCrunch_000.ogg",
+          "sha256": "4b597d658d0ae101f0a030fbeea5fc3a4292ab85f017470a8254a8e7959cbd69"
+        },
+        "thrusterFire_001": {
+          "member": "Audio/thrusterFire_001.ogg",
+          "sha256": "924636edc923fe4aab5829b69dc5dc1c5d659dec5739865434dabee752a3bb79"
+        }
+      }
+    },
+    "interface": {
+      "creator": "Kenney",
+      "title": "Interface Sounds",
+      "url": "https://opengameart.org/content/interface-sounds",
+      "download": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+      "download_sha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232",
+      "files": {
+        "confirmation_003": {
+          "member": "Audio/confirmation_003.ogg",
+          "sha256": "3091bf0be0497f825769ee0733ca7bdc3bcd59bd6c6e8f2ba8f93d580ff38022"
+        }
+      }
+    },
+    "wood": {
+      "creator": "frema",
+      "title": "Wood breaking sound",
+      "url": "https://frema.itlibra.com/en/asset/se-wood-break",
+      "download": "https://frema.itlibra.com/f/published/f8ccd995-9a2f-4506-a95c-39f9f05d39e5/fc48cc9f7e0b7c5dbcc07ee06748c683f8204bcefd2a03528fd6487a4d802887/audio.ogg",
+      "download_sha256": "1c1efc971e8fb9d46ef6cce1c65c6e97987d07eb2f574a25f6bf7480820a31b8",
+      "files": {
+        "woodBreak": {
+          "member": "audio.ogg",
+          "sha256": "1c1efc971e8fb9d46ef6cce1c65c6e97987d07eb2f574a25f6bf7480820a31b8"
+        }
+      }
+    }
+  },
+  "sounds": {
+    "S_MetalTap": [
+      "impactMetal_004"
+    ],
+    "S_MetalCrash": [
+      "impactMetal_001",
+      "explosionCrunch_000"
+    ],
+    "S_CrateBreak": [
+      "woodBreak"
+    ],
+    "S_LootEquip": [
+      "confirmation_003"
+    ],
+    "S_MissileLaunch": [
+      "thrusterFire_001",
+      "explosionCrunch_000"
+    ]
+  }
+}

@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
+#include "Sound/SoundBase.h"
 
 namespace
 {
@@ -57,6 +58,7 @@ void ACircuitField::CrateImpact_Implementation(FVector_NetQuantize GroundPoint, 
 {
     if (!NearViewer(GroundPoint)) return;
     ++RenderedCrates;
+    PlayImpactSound(CrateCue,GroundPoint,.55f,FMath::FRandRange(.93f,1.06f));
     for (int I=0; I<5 && Chips.Num()<50; ++I)
     {
         const FVector Side = FVector::ForwardVector.RotateAngleAxis(I*72.f+FMath::FRandRange(-18.f,18.f), FVector::UpVector);

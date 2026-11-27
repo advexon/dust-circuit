@@ -1,4 +1,5 @@
 #include "CircuitHUD.h"
+#include "CircuitSoundscape.h"
 #include "CircuitRoyale.h"
 #include "AudioDevice.h"
 #include "Engine/Engine.h"
@@ -10,7 +11,7 @@ namespace
 {
 constexpr TCHAR Section[]=TEXT("DustCircuit.Player");
 constexpr int32 Caps[]={0,30,60,90,120,144};
-const FName SettingsRows[]={TEXT("Resume"),TEXT("Quality"),TEXT("FrameLimit"),TEXT("Volume"),TEXT("Shake"),
+const FName SettingsRows[]={TEXT("Resume"),TEXT("Quality"),TEXT("FrameLimit"),TEXT("Volume"),TEXT("Music"),TEXT("Shake"),
     TEXT("Contrast"),TEXT("WindowMode"),TEXT("Resolution"),TEXT("VSync"),TEXT("ApplyDisplay"),TEXT("Districts"),TEXT("Quit")};
 
 bool InBriefing(const ACircuitDriver& Driver)
@@ -23,6 +24,9 @@ bool InBriefing(const ACircuitDriver& Driver)
 void ACircuitDriver::LoadPreferences()
 {
     GConfig->GetInt(Section,TEXT("MasterVolume"),VolumeLevel,GGameUserSettingsIni);
+    GConfig->GetInt(Section,TEXT("MusicVolume"),MusicLevel,GGameUserSettingsIni);
+    MusicLevel=FMath::Clamp(MusicLevel,0,10);
+    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->SetMusicVolume(MusicLevel*.1f);
     GConfig->GetInt(Section,TEXT("CameraShake"),ShakeLevel,GGameUserSettingsIni);
     GConfig->GetBool(Section,TEXT("HighContrast"),Contrast,GGameUserSettingsIni);
     VolumeLevel=FMath::Clamp(VolumeLevel,0,10);
@@ -47,6 +51,7 @@ FString ACircuitDriver::OptionValue(FName Name) const
     }
     if(Name==TEXT("VSync")) return GEngine->GetGameUserSettings()->IsVSyncEnabled()?TEXT("On"):TEXT("Off");
     if(Name==TEXT("Volume")) return FString::Printf(TEXT("%d%%"),VolumeLevel*10);
+    if(Name==TEXT("Music")) return FString::Printf(TEXT("%d%%"),MusicLevel*10);
     if(Name==TEXT("Shake")) return ShakeLevel==0?TEXT("Off"):ShakeLevel==1?TEXT("Reduced"):TEXT("Full");
     if(Name==TEXT("Contrast")) return Contrast?TEXT("High contrast"):TEXT("Standard");
     if(Name==TEXT("Quality")) return QualityLabel();
@@ -82,6 +87,10 @@ void ACircuitDriver::AdjustOption(FName Name,int32 Direction)
         VolumeLevel=FMath::Clamp(VolumeLevel+Direction,0,10);
         SetMasterVolume();
         GConfig->SetInt(Section,TEXT("MasterVolume"),VolumeLevel,GGameUserSettingsIni);
+    } else if(Name==TEXT("Music")){
+        MusicLevel=FMath::Clamp(MusicLevel+Direction,0,10);
+        if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->SetMusicVolume(MusicLevel*.1f);
+        GConfig->SetInt(Section,TEXT("MusicVolume"),MusicLevel,GGameUserSettingsIni);
     } else if(Name==TEXT("Shake")){
         ShakeLevel=(ShakeLevel+Direction+3)%3;
         GConfig->SetInt(Section,TEXT("CameraShake"),ShakeLevel,GGameUserSettingsIni);

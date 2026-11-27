@@ -42,7 +42,7 @@ ACircuitField::ACircuitField()
     static ConstructorHelpers::FObjectFinder<USoundBase> Standard(TEXT("/Game/DustCircuit/Art/S_BuggyGun"));
     static ConstructorHelpers::FObjectFinder<USoundBase> Repeater(TEXT("/Game/DustCircuit/Art/S_RackGun"));
     static ConstructorHelpers::FObjectFinder<USoundBase> Scatter(TEXT("/Game/DustCircuit/Art/S_ScatterGun"));
-    static ConstructorHelpers::FObjectFinder<USoundBase> Launch(TEXT("/Game/DustCircuit/Loot/S_PodLaunch"));
+    static ConstructorHelpers::FObjectFinder<USoundBase> Launch(TEXT("/Game/DustCircuit/RaceAudio/S_MissileLaunch"));
     ShotSounds={Standard.Object,Repeater.Object,Scatter.Object,Launch.Object};
     ShotAttenuation=CreateDefaultSubobject<USoundAttenuation>(TEXT("WeaponAttenuation"));
     auto& Sound=ShotAttenuation->Attenuation;
@@ -76,7 +76,11 @@ ACircuitField::ACircuitField()
         BlastLights.Add(Light);
     }
     static ConstructorHelpers::FObjectFinder<USoundBase> Wall(TEXT("/Game/DustCircuit/Art/S_WallThud"));
-    static ConstructorHelpers::FObjectFinder<USoundBase> Ram(TEXT("/Game/DustCircuit/Art/S_RamCrunch"));
+    static ConstructorHelpers::FObjectFinder<USoundBase> Tap(TEXT("/Game/DustCircuit/RaceAudio/S_MetalTap"));
+    static ConstructorHelpers::FObjectFinder<USoundBase> Ram(TEXT("/Game/DustCircuit/RaceAudio/S_MetalCrash"));
+    static ConstructorHelpers::FObjectFinder<USoundBase> CrateBreak(TEXT("/Game/DustCircuit/RaceAudio/S_CrateBreak"));
+    TapCue=Tap.Object;
+    CrateCue=CrateBreak.Object;
     static ConstructorHelpers::FObjectFinder<USoundBase> Wreck(TEXT("/Game/DustCircuit/Art/S_WreckBlast"));
     WallCue=Wall.Object; RamCue=Ram.Object; WreckCue=Wreck.Object;
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Crate(TEXT("/Game/DustCircuit/Loot/SM_MysteryCrate"));

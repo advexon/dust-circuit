@@ -16,7 +16,7 @@ from PIL import Image
 PROJECT = Path(__file__).resolve().parents[1]
 GAME = PROJECT.parents[1]
 RACE_ARENAS = {"cinder":"CinderBasin","relay":"WhiteoutRelay","granite":"Terrain001","armory":"CinderBasin"}
-TAKES = {"menu": 4., "cinder": 7., "relay": 8., "granite": 16., "armory": 8.5, "transit": 32.}
+TAKES = {"menu": 4., "cinder": 7., "relay": 8., "granite": 16., "armory": 8.5}
 
 
 def listen(path):
@@ -103,7 +103,6 @@ def main():
             seed={"granite":9421,"armory":2812}.get(args.take,70391)
             if args.take=="armory": cmd.append("-CircuitArmoryCheck")
             cmd += [f"-CircuitPlaytest={profile.name}",f"-CircuitArena={RACE_ARENAS[args.take]}",f"-CircuitSeed={seed}",f"-CircuitQuality={args.quality}","-CircuitTestRate=1"]
-        if args.take=="transit": cmd += ["-CircuitTransitCheck","-CircuitTransitFilm"]
         print(profile,flush=True)
         with (profile/"capture.log").open("w") as log:
             subprocess.run(cmd,cwd=exe.parent,stdout=log,stderr=subprocess.STDOUT,timeout=155,check=True)

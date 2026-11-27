@@ -1,0 +1,42 @@
+{
+  "case": "loot",
+  "capture": "unreal/DustCircuit/Saved/QAProfiles/Audio-loot-711a4134/Saved/Playtests/Take/master-encoder.wav",
+  "source": "Unreal stereo master submix from Windows Shipping binary",
+  "masterSha256": "fbf5832144656f48db85a5307a88945ddfe15f95d3a82cd5d16ebe9777e0af53",
+  "binarySha256": "a3f2ed63b52e97e9449b77921fe355e06b78d7be9e5dee56d7153d7320ce7398",
+  "durationSeconds": 6.059,
+  "clippedSamplesPerChannel": [
+    0,
+    0
+  ],
+  "peakDbfsPerChannel": [
+    -12.51,
+    -12.57
+  ],
+  "oneShots": {
+    "S_CrateBreak": {
+      "detected": true,
+      "referenceSeconds": 0.1029,
+      "correlation": 0.6004,
+      "captureSeconds": 1.0441,
+      "pitchRatio": 1.034,
+      "energyThirdsCorrelation": [
+        0.6013,
+        0.6534,
+        0.5509
+      ]
+    },
+    "S_LootEquip": {
+      "detected": true,
+      "referenceSeconds": 0.1227,
+      "correlation": 0.7134,
+      "captureSeconds": 1.0475,
+      "pitchRatio": 1.0,
+      "energyThirdsCorrelation": [
+        0.7818,
+        0.75,
+        0.638
+      ]
+    }
+  }
+}

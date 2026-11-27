@@ -288,6 +288,7 @@ private:
     void Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamageCause Cause,const FVector& Incoming=FVector::ZeroVector);
     void Spectate(APlayerController* PC, bool Advance);
     void EndRound();
+    void PlayRackCue(int32 Id, float Pitch=1.f) const;
     void PlayCue(USoundBase* Cue, const FVector& Source, float Volume, float Pitch = 1) const;
     bool CapturedRally=false;
     TArray<FString> PendingCaptures;

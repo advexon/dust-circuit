@@ -54,7 +54,7 @@ private:
     EWindowMode::Type DisplayMode=EWindowMode::Windowed, OriginalMode=EWindowMode::Windowed;
     TArray<FIntPoint> WindowSizes;
     double DisplayDeadline=0;
-    int32 VolumeLevel=10, ShakeLevel=2, OptionCursor=0;
+    int32 VolumeLevel=10, MusicLevel=7, ShakeLevel=2, OptionCursor=0;
     bool Contrast=false, LastDeviceWasPad=false;
     UPROPERTY() TObjectPtr<UInputMappingContext> DrivingKeys;
 };

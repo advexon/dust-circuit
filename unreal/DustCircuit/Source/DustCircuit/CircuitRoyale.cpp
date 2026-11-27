@@ -1,8 +1,7 @@
 #include "CircuitRoyale.h"
 #include "CircuitField.h"
 #include "CircuitPractice.h"
-#include "CircuitTransit.h"
-#include "CircuitTransitSound.h"
+#include "CircuitSoundscape.h"
 #include "CircuitBodyDamage.h"
 #include "CircuitHUD.h"
 #include "CircuitOnline.h"
@@ -199,7 +198,7 @@ ACircuitRoyale::ACircuitRoyale()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Pod(TEXT("/Game/DustCircuit/Armory/SM_Launcher"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Rocket(TEXT("/Game/DustCircuit/Loot/SM_ArcMissile"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> MysteryBox(TEXT("/Game/DustCircuit/Loot/SM_MysteryCrate"));
-    static ConstructorHelpers::FObjectFinder<USoundBase> Pickup(TEXT("/Game/DustCircuit/Loot/S_Salvage"));
+    static ConstructorHelpers::FObjectFinder<USoundBase> Pickup(TEXT("/Game/DustCircuit/RaceAudio/S_LootEquip"));
     StandardModel=Standard.Object; ScatterModel=Scatter.Object;
     RackModel=Rack.Object; GunModel=Gun.Object; PodModel=Pod.Object; RocketModel=Rocket.Object;
     CrateModel=MysteryBox.Object;
@@ -498,6 +497,12 @@ void ACircuitRoyale::PlayCue(USoundBase* Cue,const FVector& Source,float Volume,
     if(Gain>.025f) UGameplayStatics::PlaySound2D(this,Cue,Gain,Pitch);
 }
 
+void ACircuitRoyale::PlayRackCue(int32 Id,float Pitch) const
+{
+    APlayerController* Driver=Id==0 ? GetWorld()->GetFirstPlayerController() : RemoteSeats.FindRef(Id).Get();
+    if(Driver && LootSound) Driver->ClientPlaySound(LootSound,.50f,Pitch);
+}
+
 void ACircuitRoyale::Fire(int32 Id,int32 Aim,ECacheGear Gear,bool Loaded)
 {
     auto& R=Rigs[Id];
@@ -666,14 +671,12 @@ void ACircuitRoyale::Tick(float Dt)
         if(Driver && PC->WasInputKeyJustPressed(EKeys::H)){Driver->Host();return;}
         if(Driver && PC->WasInputKeyJustPressed(EKeys::J)){Driver->AskAddress();return;}
         MenuAge+=Dt;
-        if(ACircuitTransit::CheckMenu(*this)) return;
         const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
         for(int32 I=0;I<UE_ARRAY_COUNT(Keys);++I) if(PC->WasInputKeyJustPressed(Keys[I])) SelectVenue(I);
         if(PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Left)) SelectVenue((SelectedVenue+VenueCount()-1)%VenueCount());
         if(PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::Right)) SelectVenue((SelectedVenue+1)%VenueCount());
-        if(PC->WasInputKeyJustPressed(EKeys::B) || PC->WasInputKeyJustPressed(EKeys::K) || PC->WasInputKeyJustPressed(EKeys::Enter))
+        if(PC->WasInputKeyJustPressed(EKeys::K) || PC->WasInputKeyJustPressed(EKeys::Enter))
             if(auto* Soundscape=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Soundscape->Panel(true);
-        if(PC->WasInputKeyJustPressed(EKeys::B)){ ACircuitTransit::Open(*this); return; }
         if(PC->WasInputKeyJustPressed(EKeys::K)){ ACircuitPractice::Open(*this); return; }
         if(PC->WasInputKeyJustPressed(EKeys::T)) Format=ECircuitFormat((int(Format)+1)%3);
         if(Format==ECircuitFormat::Solo && PC->WasInputKeyJustPressed(EKeys::F))

@@ -1,4 +1,4 @@
-"""Compose the original 8-bar depot theme and make two boot steps from resonators and seeded noise."""
+"""Compose the original eight-bar district briefing theme."""
 from pathlib import Path
 import wave
 
@@ -50,17 +50,5 @@ def theme():
     save("S_DispatchTheme", track, .68)
 
 
-def foot(name, pitch):
-    t = np.arange(round(.29 * RATE)) / RATE
-    noise = RNG.normal(size=len(t))
-    grit = sosfilt(butter(2, [800, 3800], fs=RATE, btype="bandpass", output="sos"), noise)
-    contact = np.maximum(0, t-.055)
-    heel = np.sin(2*np.pi*(pitch*t + .22*(1-np.exp(-t*35)))) * np.exp(-t*38)
-    sole = np.exp(-contact*24) * (1-np.exp(-contact*140))
-    save(name, (1-np.exp(-t*320)) * (heel + grit*(.47*np.exp(-t*72) + .55*sole)), .68)
-
-
 if __name__ == "__main__":
     theme()
-    foot("S_BootLeft", 87)
-    foot("S_BootRight", 100)

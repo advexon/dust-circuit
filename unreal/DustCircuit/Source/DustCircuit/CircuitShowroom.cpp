@@ -1,6 +1,5 @@
 #include "CircuitShowroom.h"
 #include "Components/RectLightComponent.h"
-#include "Animation/AnimSequence.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -46,7 +45,11 @@ ACircuitShowroom::ACircuitShowroom()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Plate(TEXT("/Game/DustCircuit/Grid/SM_Plate07"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Primary(TEXT("/Game/DustCircuit/Armory/SM_Standard"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Repeater(TEXT("/Game/DustCircuit/Armory/SM_Repeater"));
-    AddPart(TEXT("FleetNumber"),Plate.Object,NAME_None,0);
+    // The static display shell extends beyond the in-game suspension pose at the rear fenders.
+    auto* NumberPanel=AddPart(TEXT("GridNumber"),Plate.Object,NAME_None,0);
+    NumberPanel->SetRelativeScale3D({1,1.11f,1});
+    // The portrait camera is isolated far outside the match world's normal texture streaming views.
+    NumberPanel->bForceMipStreaming=true;
     AddPart(TEXT("RoofMount"),Primary.Object,NAME_None,0)->SetRelativeLocation({50,0,151});
     AddPart(TEXT("RepeaterMount"),Repeater.Object,NAME_None,0)->SetRelativeLocation({0,-43,160});
     AddPart(TEXT("FrontLeft"),Rubber.Object,TEXT("VisWheel_FL"),0);
@@ -54,20 +57,12 @@ ACircuitShowroom::ACircuitShowroom()
     AddPart(TEXT("FrontRight"),Rubber.Object,TEXT("VisWheel_FR"),180);
     AddPart(TEXT("RearRight"),Rubber.Object,TEXT("VisWheel_BR"),180);
 
-    Operator=CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Operator"));
-    Operator->SetupAttachment(RootComponent);
-    Operator->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Operator->SetGenerateOverlapEvents(false);
-    Operator->SetComponentTickEnabled(false);
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> OperatorBody(TEXT("/Game/DustCircuit/Transit/SK_Operator"));
-    Operator->SetSkeletalMesh(OperatorBody.Object);
-    Operator->SetLightingChannels(false,true,false);
     Floor=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StudioFloor"));
     Floor->SetupAttachment(RootComponent);
     Floor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Floor->SetGenerateOverlapEvents(false);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> FloorMesh(TEXT("/Engine/BasicShapes/Plane"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> FloorMat(TEXT("/Game/DustCircuit/Transit/M_CV_RubberSeal"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> FloorMat(TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
     Floor->SetStaticMesh(FloorMesh.Object);
     Floor->SetMaterial(0,FloorMat.Object);
     Floor->SetRelativeScale3D({260,260,1});
@@ -87,9 +82,9 @@ ACircuitShowroom::ACircuitShowroom()
         Light->SetIntensity(Flux);
         Light->SetCastShadows(FCString::Strcmp(Name,TEXT("WarmKey"))==0);
     };
-    Softbox(TEXT("WarmKey"),{230,-290,340},FLinearColor(1.f,.81f,.61f),15000,420,190);
-    Softbox(TEXT("SkylightFill"),{410,65,190},FLinearColor(.72f,.83f,1.f),19000,580,350);
-    Softbox(TEXT("RoofRim"),{-270,-25,260},FLinearColor(1.f,.93f,.79f),23000,350,95);
+    Softbox(TEXT("WarmKey"),{230,-290,340},FLinearColor(1.f,.81f,.61f),15000,260,140);
+    Softbox(TEXT("SkylightFill"),{410,65,190},FLinearColor(.72f,.83f,1.f),13800,580,350);
+    Softbox(TEXT("RoofRim"),{-270,-25,260},FLinearColor(1.f,.93f,.79f),18500,350,95);
     Capture=CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("PortraitCamera"));
     Capture->SetupAttachment(RootComponent);
     Capture->bCaptureEveryFrame=false;
@@ -123,27 +118,17 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused)
         Capture->ShowOnlyComponent(Rig);
         Capture->ShowOnlyComponent(Floor);
         for(UStaticMeshComponent* Part:BodyPanels) Capture->ShowOnlyComponent(Part);
-        const float Ground=-.4f;
-        Floor->SetRelativeLocation({0,0,Ground});
-        Idle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/DustCircuit/Transit/A_FleetIdleLook.A_FleetIdleLook"));
-        if(const auto* Body=Operator->GetSkeletalMeshAsset();Body && Idle){
-            const auto Figure=Body->GetBounds();
-            const float Scale=100.f;
-            Operator->SetRelativeScale3D(FVector(Scale));
-            Operator->SetRelativeLocation({-118,-174,Ground-(Figure.Origin.Z-Figure.BoxExtent.Z)*Scale});
-            float Face=-107.f;
-            const auto& Ref=Body->GetRefSkeleton();
-            if(Ref.FindBoneIndex(TEXT("foot_l"))>=0 && Ref.FindBoneIndex(TEXT("ball_l"))>=0){
-                const FVector Foot=Body->GetComposedRefPoseMatrix(TEXT("foot_l")).GetOrigin();
-                const FVector Toe=Body->GetComposedRefPoseMatrix(TEXT("ball_l")).GetOrigin();
-                Face=-47.f-(Toe-Foot).Rotation().Yaw;
-            }
-            Operator->SetRelativeRotation({0,Face,0});
-            Operator->PlayAnimation(Idle,true);
-            Operator->TickAnimation(0.f,false);
-            Operator->RefreshBoneTransforms();
-            Capture->ShowOnlyComponent(Operator);
+        double ContactZ=TNumericLimits<double>::Max();
+        for(const UStaticMeshComponent* Part:BodyPanels){
+            if(Part->GetAttachSocketName().IsNone() || !Part->GetStaticMesh()) continue;
+            const FTransform WheelPose=Part->GetComponentTransform().GetRelativeTransform(GetActorTransform());
+            const FBoxSphereBounds WheelBounds=Part->CalcBounds(WheelPose);
+            ContactZ=FMath::Min(ContactZ,WheelBounds.Origin.Z-WheelBounds.BoxExtent.Z);
         }
+        if(ContactZ!=TNumericLimits<double>::Max())
+            Floor->SetRelativeLocation({0,0,ContactZ+.35});
+        if(auto* FloorSurface=Floor->CreateDynamicMaterialInstance(0))
+            FloorSurface->SetVectorParameterValue(TEXT("Color"),FLinearColor(.026f,.033f,.035f));
         Start=Now;
     }
     if(Checked && !Lit) return nullptr;
@@ -170,14 +155,10 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused)
         }
     }
     if(LastFrame<0 || (!Paused && Now-LastFrame>=.12)){
-        const double Angle=FMath::DegreesToRadians(-41.+9.*FMath::Sin((Now-Start)*.11));
-        const FVector LookAt(0,-26,85);
-        const double Radius=990;
+        const double Angle=FMath::DegreesToRadians(-47.+6.*FMath::Sin((Now-Start)*.11));
+        const FVector LookAt(0,8,78);
+        const double Radius=1000;
         const FVector Eye=LookAt+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Radius*.25);
-        if(Idle && LastFrame>=0){
-            Operator->TickAnimation(FMath::Min(.15f,float(Now-LastFrame)),false);
-            Operator->RefreshBoneTransforms();
-        }
         Capture->SetRelativeLocationAndRotation(Eye,(LookAt-Eye).Rotation());
         Capture->CaptureScene();
         LastFrame=Now;

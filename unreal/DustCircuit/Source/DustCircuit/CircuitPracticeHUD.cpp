@@ -1,5 +1,5 @@
 #include "CircuitPractice.h"
-#include "CircuitTransitSound.h"
+#include "CircuitSoundscape.h"
 #include "CircuitInterface.h"
 #include "CircuitRaceView.h"
 #include "WheeledVehiclePawn.h"

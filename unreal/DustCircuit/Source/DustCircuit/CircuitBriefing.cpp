@@ -2,8 +2,7 @@
 #include "CircuitInterface.h"
 #include "CircuitRoyale.h"
 #include "CircuitPractice.h"
-#include "CircuitTransit.h"
-#include "CircuitTransitSound.h"
+#include "CircuitSoundscape.h"
 #include "CircuitShowroom.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "GameFramework/GameUserSettings.h"
@@ -148,7 +147,7 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         const float Left=X+338,Top=Y+82,Width=459,Height=252;
         DrawTexture(Portrait,Left*S,Top*S,Width*S,Height*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
         Box(Left,Top+Height,Width,24,Carbon);
-        Text(TEXT("RIG 07   /   DRIVER AND BUGGY"),Left+9,Top+Height+3,13,Muted,TEXT("Bold"));
+        Text(TEXT("RIG 07   /   OFF-ROAD BUGGY"),Left+9,Top+Height+3,13,Muted,TEXT("Bold"));
     }
     const int32 ChoiceCode=(Selected*3+int32(Game.Format))*3+int32(Game.GetSelectedBotDifficulty());
     if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
@@ -204,10 +203,16 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         const TCHAR* Description=Difficulty==ECircuitBotDifficulty::Easy?TEXT("Slower reactions and shorter firing range"):
             Difficulty==ECircuitBotDifficulty::Hard?TEXT("Reacts quickly and cuts off moving rivals"):TEXT("Balanced pursuit and reaction time");
         Text(Description,OptionsX,Y+433,16,Paper);
+    }else{
+        const float RallyX=X+338;
+        Text(TEXT("SQUAD RALLY"),RallyX,Y+369,15,Muted,TEXT("Bold"));
+        Text(Pad?TEXT("D-pad down  /  Call squad"):TEXT("G  /  Call squad"),RallyX,Y+399,21,Mint,TEXT("Bold"));
+        Text(TEXT("Pin a landmark to choose where to regroup."),RallyX,Y+433,16,Paper);
     }
-    PanelButton(TEXT("Deploy"),TEXT("Deploy"),Pad?TEXT("A"):TEXT("ENTER"),{X,Y+463},{296,52},S,true,Interactive);
-    PanelButton(TEXT("Practice"),TEXT("Driving school"),Pad?TEXT("LB"):TEXT("K"),{X+309,Y+463},{209,52},S,false,Interactive);
-    PanelButton(TEXT("TransitShift"),TEXT("Bus route"),Pad?TEXT("X"):TEXT("B"),{X+530,Y+463},{194,52},S,false,Interactive);
+    const FString DeployCaption=FString::Printf(TEXT("Deploy %s"),Game.FormatName(Game.Format));
+    PanelButton(TEXT("Deploy"),DeployCaption,Pad?TEXT("A"):TEXT("ENTER"),{X,Y+463},{296,52},S,true,Interactive);
+    PanelButton(TEXT("Practice"),TEXT("Driving school"),Pad?TEXT("LB"):TEXT("K"),{X+338,Y+463},{459,52},S,false,Interactive);
+    Text(TEXT("Handling and weapons practice"),X+491,Y+482,15,Muted);
 
     constexpr float ChartW=370,Side=328;
     const float RX=X+822,MapX=RX+(ChartW-Side)*.5f,MapY=Y+124;
@@ -290,14 +295,13 @@ void ACircuitHUD::NotifyHitBoxClick(FName Name)
     }
     const bool Menu=Game->Stage==ECircuitStage::Selection;
     if (Menu) {
-        if(Name==TEXT("TransitShift") || Name==TEXT("Practice") || Name==TEXT("Deploy"))
+        if(Name==TEXT("Practice") || Name==TEXT("Deploy"))
             if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->Panel(true);
         for(int I=0;I<3;++I) if(Name==FName(*FString::Printf(TEXT("Format_%d"),I))){Game->Format=ECircuitFormat(I);return;}
         if(Game->Format==ECircuitFormat::Solo)
             for(int32 I=0;I<3;++I) if(Name==BotDifficultyButton(I)){Game->SetBotDifficulty(ECircuitBotDifficulty(I));return;}
         for (int32 I=0; I<Game->VenueCount(); ++I) if (Name==DistrictButton(I)) { Game->SelectVenue(I); return; }
         if (Name==TEXT("ClearPin")) { Game->Waypoint=INDEX_NONE; return; }
-        if (Name==TEXT("TransitShift")) { ACircuitTransit::Open(*Game); return; }
         if (Name==TEXT("Practice")) { ACircuitPractice::Open(*Game); return; }
         if (Name==TEXT("Deploy")) { Game->OpenDistrict(Game->SelectedVenue,true); return; }
         if (Name==TEXT("Options")) { Driver->TogglePauseMenu(); return; }

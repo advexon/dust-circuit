@@ -64,6 +64,8 @@ private:
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Embers;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> WreckTires;
     UPROPERTY() TArray<TObjectPtr<class UPointLightComponent>> BlastLights;
+    UPROPERTY() TObjectPtr<class USoundBase> TapCue;
+    UPROPERTY() TObjectPtr<class USoundBase> CrateCue;
     UPROPERTY() TObjectPtr<class USoundBase> WallCue;
     UPROPERTY() TObjectPtr<class USoundBase> RamCue;
     UPROPERTY() TObjectPtr<class USoundBase> WreckCue;

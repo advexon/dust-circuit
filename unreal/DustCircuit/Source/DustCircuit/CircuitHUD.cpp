@@ -1,6 +1,6 @@
 #include "CircuitHUD.h"
 #include "CircuitMountainCamera.h"
-#include "CircuitTransitSound.h"
+#include "CircuitSoundscape.h"
 #include "CircuitInterface.h"
 #include "CircuitRoyale.h"
 #include "CircuitOnline.h"
@@ -151,7 +151,13 @@ void ACircuitHUD::DrawHUD()
     Super::DrawHUD();
     auto* Server=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
     if(!Canvas) return;
-    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->BriefingMusic(Server && Server->Stage==ECircuitStage::Selection);
+    auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>();
+    const auto Stage=Server ? Server->Stage : Net ? ECircuitStage(Net->Stage) : ECircuitStage::Assembly;
+    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
+        const auto Music=Stage==ECircuitStage::Selection ? ECircuitMusic::Briefing :
+            Stage==ECircuitStage::Racing ? ECircuitMusic::Race : ECircuitMusic::Silent;
+        Audio->SetMusic(Music);
+    }
     const float S=FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f);
     const float W=Canvas->SizeX/S,H=Canvas->SizeY/S;
     const FLinearColor Ink(.022,.031,.039,.9), White(.98,.97,.91,1), Faint(.64,.71,.72,1), Teal(.23,.91,.86,1), Gold(1,.64,.22,1), Red(1,.30,.17,1);
@@ -178,10 +184,8 @@ void ACircuitHUD::DrawHUD()
     }
     if(Server && Server->Stage==ECircuitStage::Selection) { DrawBriefing(*Server,S); return; }
     auto* Guest=Cast<ACircuitOnlineDriver>(Driver);
-    auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>();
     if(!Server && (!Guest || !Net))return;
     const bool Waiting=Server ? Server->WaitingForGrid : Net->Lobby;
-    const auto Stage=Server ? Server->Stage : ECircuitStage(Net->Stage);
     bool Cover=Stage==ECircuitStage::PreparingGrid || Stage==ECircuitStage::Assembly;
     if(!Server){
         const bool Seated=Net->Drivers.IsValidIndex(Guest->Seat);

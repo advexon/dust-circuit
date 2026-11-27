@@ -9,7 +9,7 @@ SKIP_DIRS = {
     '.git','.playwright-cli','node_modules','output','release','Binaries','Intermediate',
     'DerivedDataCache','Saved','__pycache__','.vs','Platforms','StagedBuilds','Cooked','dist',
 }
-MEDIA = set('.fbx .obj .mtl .gltf .glb .blend .mesh .bin .dem .r16 .hdr .exr .svg .ico .jpg .jpeg .png .webp .tga .dds .wav .ogg .mp3 .ttf .otf .zip'.split())
+MEDIA = set('.fbx .obj .mtl .gltf .glb .blend .mesh .bin .dem .r16 .hdr .exr .svg .ico .jpg .jpeg .png .webp .tga .dds .wav .flac .ogg .mp3 .ttf .otf .zip'.split())
 
 
 def write_source_index(game, docs):
@@ -27,7 +27,7 @@ def write_source_index(game, docs):
                 continue
             group = path_rel.parts[1] if source_bank else '/'.join(path_rel.parts[:-1])
             if source_bank and group == 'weapon-art':
-                action, reason = 'IMPROVE', 'Editable legacy equipment reference. Coordinate silhouette and finish with the adult competition fleet.'
+                action, reason = 'IMPROVE', 'Editable legacy equipment reference. Coordinate silhouette and finish with the competition fleet.'
             elif source_bank and group == 'briefing':
                 action, reason = 'IMPROVE', 'Briefing reference. Recheck terrain and landmarks against the cooked district.'
             else:

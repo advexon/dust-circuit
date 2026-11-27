@@ -1,0 +1,98 @@
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\Crash-00722b26\Saved\Playtests\Crash-00722b26
+{
+  "trials": [
+    {
+      "case": "wall_nudge",
+      "contacts": 1,
+      "closingKmh": 9,
+      "cueCause": 0,
+      "cueBearing": 255,
+      "cueFired": false,
+      "driverLoss": 0,
+      "targetLoss": 0,
+      "wear": false
+    },
+    {
+      "case": "wall_square",
+      "contacts": 1,
+      "closingKmh": 64.79999542236328,
+      "cueCause": 4,
+      "cueBearing": 0,
+      "cueFired": true,
+      "driverLoss": 35.458526611328125,
+      "targetLoss": 0,
+      "wear": true,
+      "repairedHull": 100,
+      "repairedWearRadius": 0
+    },
+    {
+      "case": "wall_glance",
+      "contacts": 1,
+      "closingKmh": 17.279998779296875,
+      "cueCause": 4,
+      "cueBearing": 0,
+      "cueFired": true,
+      "driverLoss": 0.15982818603515625,
+      "targetLoss": 0,
+      "wear": false
+    },
+    {
+      "case": "ram_nudge",
+      "contacts": 1,
+      "closingKmh": 8.999994277954102,
+      "cueCause": 0,
+      "cueBearing": 255,
+      "cueFired": false,
+      "driverLoss": 0,
+      "targetLoss": 0,
+      "wear": false
+    },
+    {
+      "case": "ram_square",
+      "contacts": 1,
+      "closingKmh": 64.79994201660156,
+      "cueCause": 3,
+      "cueBearing": 0,
+      "cueFired": true,
+      "driverLoss": 16.901657104492188,
+      "targetLoss": 29.54871368408203,
+      "wear": true
+    },
+    {
+      "case": "ram_convoy",
+      "contacts": 1,
+      "closingKmh": 8.99999713897705,
+      "cueCause": 0,
+      "cueBearing": 255,
+      "cueFired": false,
+      "driverLoss": 0,
+      "targetLoss": 0,
+      "wear": false
+    },
+    {
+      "case": "teammate",
+      "contacts": 1,
+      "closingKmh": 64.79994201660156,
+      "cueCause": 0,
+      "cueBearing": 255,
+      "cueFired": false,
+      "driverLoss": 0,
+      "targetLoss": 0,
+      "wear": false
+    },
+    {
+      "case": "ram_wreck",
+      "contacts": 1,
+      "closingKmh": 64.79994201660156,
+      "cueCause": 3,
+      "cueBearing": 0,
+      "cueFired": true,
+      "driverLoss": 16.901229858398438,
+      "targetLoss": 8,
+      "wear": true
+    }
+  ],
+  "wreckBlasts": 1,
+  "ramKills": 1
+}
+Visible body pixels changed by repair: 10719

@@ -147,8 +147,8 @@ void ACircuitRoyale::CheckPickups(int32 Id)
         if(C.IsSalvage) ++R.Salvaged;
         R.LootFlashUntil=Clock+2.f;
         R.LootMessage=FString::Printf(TEXT("Slot %d    %s   ×%d"),Slot+1,ItemName(Kind),Amount);
-        Field->CrateImpact(C.Position,R.Car->GetVelocity());
-        if(!Id || RemoteSeats.Contains(Id)) PlayCue(LootSound,Here,.58f);
+        if(!C.IsSalvage) Field->CrateImpact(C.Position,R.Car->GetVelocity());
+        PlayRackCue(Id);
         C.Available=false;
         if(C.IsSalvage) C.Model->DestroyComponent();
         else {C.ReadyAt=Clock+30;C.Model->SetVisibility(false);}

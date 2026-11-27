@@ -1,0 +1,22 @@
+Dust Circuit race sound effects
+
+Kenney, Sci-Fi Sounds (1.0)
+https://opengameart.org/content/sci-fi-sounds
+impactMetal_004 supplies the light metal tap. The heavy crash layers
+impactMetal_001 and explosionCrunch_000. The missile ignition layers a short
+burst of explosionCrunch_000 with a tapered excerpt of thrusterFire_001.
+
+Kenney, Interface Sounds (1.0)
+https://opengameart.org/content/interface-sounds
+confirmation_003 supplies the inventory pickup tone.
+
+frema, Wood breaking sound
+https://frema.itlibra.com/en/asset/se-wood-break
+The wood break supplies the crate fracture.
+
+These sound effects are published under Creative Commons CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Dust Circuit edits include mono conversion, gain adjustment, fades, and the
+layers described above. Original clips, source URLs and SHA-256 checksums
+are recorded in the project's assets/race-audio/sources.json.

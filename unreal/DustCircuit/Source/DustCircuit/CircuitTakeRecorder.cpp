@@ -19,8 +19,7 @@
 void FCircuitTakeRecorder::Startup()
 {
     if(!FParse::Value(FCommandLine::Get(),TEXT("CircuitRecord="),Mode) ||
-       (!Mode.Equals(TEXT("race"),ESearchCase::IgnoreCase) && !Mode.Equals(TEXT("menu"),ESearchCase::IgnoreCase)
-          && !Mode.Equals(TEXT("transit"),ESearchCase::IgnoreCase))) return;
+       (!Mode.Equals(TEXT("race"),ESearchCase::IgnoreCase) && !Mode.Equals(TEXT("menu"),ESearchCase::IgnoreCase))) return;
     // Offscreen captures use a private profile and should have the same mix as a focused game.
     FApp::SetUnfocusedVolumeMultiplier(1.f);
     FParse::Value(FCommandLine::Get(),TEXT("CircuitRecordSeconds="),Duration);
@@ -45,13 +44,10 @@ bool FCircuitTakeRecorder::Sample(float)
     }
     if(StartedAt<0){
         auto* World=GEngine && GEngine->GameViewport?GEngine->GameViewport->GetWorld():nullptr;
-        auto* Authority=World?World->GetAuthGameMode():nullptr;
-        if(!Authority) return true;
-        const bool Transit=Authority->GetClass()->GetName().Contains(TEXT("CircuitTransit"));
-        const auto* Game=Cast<ACircuitRoyale>(Authority);
-        const bool Ready=Mode.Equals(TEXT("menu"),ESearchCase::IgnoreCase)?Game && Game->Stage==ECircuitStage::Selection:
-            Mode.Equals(TEXT("transit"),ESearchCase::IgnoreCase)?Transit:
-            !Transit && Game && Game->Stage==ECircuitStage::Racing && Game->Clock>=.25f;
+        const auto* Game=World?World->GetAuthGameMode<ACircuitRoyale>():nullptr;
+        if(!Game) return true;
+        const bool Ready=Mode.Equals(TEXT("menu"),ESearchCase::IgnoreCase)?Game->Stage==ECircuitStage::Selection:
+            Game->Stage==ECircuitStage::Racing && Game->Clock>=.25f;
         if(!Ready) return true;
         if(ReadyAt<0) ReadyAt=Now;
         if(Mode.Equals(TEXT("menu"),ESearchCase::IgnoreCase)){

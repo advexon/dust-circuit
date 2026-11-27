@@ -39,6 +39,8 @@ void ACircuitDriver::RunPreferencesCheck()
                 Tap(EKeys::Gamepad_DPad_Right);
                 Tap(EKeys::Gamepad_DPad_Down); // Volume
                 Tap(EKeys::Gamepad_DPad_Left);
+                Tap(EKeys::Gamepad_DPad_Down); // Music
+                Tap(EKeys::Gamepad_DPad_Left);
                 Tap(EKeys::Gamepad_DPad_Down); // Shake
                 Tap(EKeys::Gamepad_DPad_Left);
                 Tap(EKeys::Gamepad_DPad_Down); // Contrast
@@ -53,6 +55,7 @@ void ACircuitDriver::RunPreferencesCheck()
             Report->SetBoolField(TEXT("menuControls"),UI);
             Report->SetBoolField(TEXT("openedWithController"),Started);
             Report->SetBoolField(TEXT("resumed"),!IsPaused());
+            Report->SetStringField(TEXT("music"),OptionValue(TEXT("Music")));
             Report->SetStringField(TEXT("volume"),OptionValue(TEXT("Volume")));
             Report->SetStringField(TEXT("frameLimit"),OptionValue(TEXT("FrameLimit")));
             Report->SetStringField(TEXT("shake"),OptionValue(TEXT("Shake")));

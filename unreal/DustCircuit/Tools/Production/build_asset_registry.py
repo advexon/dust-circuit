@@ -48,7 +48,16 @@ add("Starter Kit FPS","Kenney","https://github.com/KenneyNL/Starter-Kit-FPS/tree
 add("Chaos vehicle template assets, off-road buggy, sports car, demonstration level, controls and example content","Epic Games","https://dev.epicgames.com/documentation/en-us/unreal-engine/vehicle-template-in-unreal-engine","Epic Unreal Engine EULA, Examples/engine content as applicable","/vehicles/|/vehicletemplate/",status="Buggy rig/materials in use. Other template packages retained for authoring.",credit="Epic branding/copyright obligations per Unreal Engine EULA. Use as part of licensed project.")
 add("Roboto font, bundled engine version","Christian Robertson / Google","https://github.com/googlefonts/roboto","Apache License 2.0",date=known,texture="Vector font; grid print baked into 2048 x 1024 atlas",status="Existing engine UI font and rasterized fleet graphics",credit="Credits/Fleet.txt and Roboto-LICENSE.txt")
 rows.extend(new_env)
-rows.extend(table(docs/"transit-sources.csv"))
+add("Darkness Road (165 BPM)", "MintoDog", "https://opengameart.org/content/darkness-roadremake", cc0,
+    "/raceaudio/s_darknessroad", date="2026-11-28", status="In-match music on the Windows build",
+    credit="CC0. Source, license and SHA-256 retained in Credits/GameplayMusic.txt.",
+    texture="Audio recording", poly="Not applicable", lod="Not applicable")
+race_effects = json.loads((game / "assets/race-audio/sources.json").read_text(encoding="utf-8"))
+for source in race_effects["sources"].values():
+    add(source["title"], source["creator"], source["url"], race_effects["license"], date="2026-11-28",
+        status="Race effects in /Game/DustCircuit/RaceAudio. Original samples: " + ", ".join(source["files"]),
+        credit="CC0. Artist, source, license and adaptations recorded in Credits/RaceAudio.txt.",
+        texture="Audio samples", poly="Not applicable", lod="Not applicable")
 if (docs/"presentation-sources.csv").exists():rows.extend(table(docs/"presentation-sources.csv"))
 out=docs/"ASSET_REGISTRY.csv"
 with out.open("w",encoding="utf-8-sig",newline="") as file:

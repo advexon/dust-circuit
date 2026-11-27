@@ -10,17 +10,22 @@ import zipfile
 
 PROJECT = Path(__file__).resolve().parents[2]
 GAME = PROJECT.parents[1]
-BLOCKED = {".blend", ".glb", ".gltf", ".fbx", ".obj", ".dae", ".stl", ".usd", ".usdz", ".zip", ".7z"}
+BLOCKED = {".blend", ".glb", ".gltf", ".fbx", ".obj", ".dae", ".stl", ".usd", ".usdz", ".zip", ".7z", ".wav", ".flac", ".ogg", ".mp3"}
 CREDITS = {
     "Armory.txt": GAME / "assets/weapon-art/CREDITS.txt",
     "CREDITS.txt": PROJECT / "Tools/LootArt/CREDITS.txt",
     "Kenney-LICENSE.md": PROJECT / "Tools/LootArt/Kenney-LICENSE.md",
     "Environment.txt": GAME / "assets/rally/CREDITS.txt",
     "Depot.txt": GAME / "assets/depot/CREDITS.txt",
-    "Transit.txt": GAME / "assets/transit/CREDITS.txt",
+    "RaceAudio.txt": GAME / "assets/race-audio/CREDITS.txt",
+    "GameplayMusic.txt": GAME / "assets/soundscape/MUSIC-CREDITS.txt",
     "Fleet.txt": GAME / "assets/vehicle-art/CREDITS.txt",
     "Roboto-LICENSE.txt": GAME / "assets/vehicle-art/Roboto-LICENSE.txt",
 }
+
+RACE_AUDIO = {"s_metaltap", "s_metalcrash", "s_cratebreak", "s_lootequip", "s_missilelaunch", "s_darknessroad"}
+DISTRICT_AUDIO = {"s_cinderair", "s_relaywind", "s_portair", "s_select", "s_confirm", "s_dispatchtheme"}
+RETIRED_CUES = {"s_coachengine", "s_dooropen", "s_doorclose", "s_bootleft", "s_bootright"}
 
 
 def hash_file(path):
@@ -44,6 +49,7 @@ def verify(folder, archive, paktool):
     assert set(manifest) == set(files)
     assert len(set(k.casefold() for k in files)) == len(files)
     assert all(Path(name).suffix.lower() not in BLOCKED for name in files)
+    assert "credits/transit.txt" not in {name.casefold() for name in files}, "Obsolete coach credits in release"
     for name, original in CREDITS.items():
         assert files["Credits/" + name].read_bytes() == original.read_bytes(), name
 
@@ -66,9 +72,15 @@ def verify(folder, archive, paktool):
                            if " offset:" in line.lower() and '"' in line)
     assert len(entries) > 500
     assert all(Path(name).suffix.lower() not in BLOCKED and "marketplacesource" not in name.lower() for name in entries)
+    paths = {"/" + entry.replace(chr(92), "/").casefold().lstrip("/") for entry in entries}
+    retired = sorted(path for path in paths if "/dustcircuit/transit/" in path or Path(path).stem in RETIRED_CUES)
+    assert not retired, ("Retired content in cook", retired)
+    for area, cues in (("raceaudio", RACE_AUDIO), ("soundscape", DISTRICT_AUDIO)):
+        found = {Path(path).stem for path in paths if "/dustcircuit/" + area + "/" in path}
+        assert cues <= found, (area, sorted(cues - found))
     present = {Path(entry).stem.lower() for entry in entries}
     assets = PROJECT / "Content/DustCircuit"
-    areas = ["Grid", "Transit", "Armory", "Soundscape", "Depot", "Districts/Royale"]
+    areas = ["Grid", "RaceAudio", "Armory", "Soundscape", "Depot", "Districts/Royale"]
     assert "t_garageportrait" in present, "The briefing portrait was omitted from the cook"
     counts = {"Briefing portrait": 1}
     for area in areas:
@@ -94,6 +106,7 @@ def main():
                   sha256=hash_file(archive), shipping=shipping, binarySha256=binary, files=len(files),
                   allArchivePathsAndFileHashesMatchWindowsFolder=True, creditsMatchSources=True,
                   verifiedEngineContainerEntries=entries, matchedSourcePackages=groups,
+                  retiredTransitContentAbsent=True, raceAudioCuesVerified=sorted(RACE_AUDIO),
                   looseOrUncookedMarketplaceFilesIncluded=False, archiveContents=files)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2), encoding="utf-8")

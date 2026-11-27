@@ -1,4 +1,4 @@
-"""Build Dust Circuit's original mechanical and atmosphere sounds. No source recordings are used."""
+"""Build Dust Circuit's original interface and atmosphere sounds. No source recordings are used."""
 from pathlib import Path
 import wave
 
@@ -27,50 +27,6 @@ def filtered(noise, low, high):
 def burst(t, at, rise, release):
     age = np.maximum(0, t - at)
     return (1 - np.exp(-age / rise)) * np.exp(-age / release) * (t >= at)
-
-
-def door(opening):
-    t = np.arange(round(RATE * 1.55)) / RATE
-    n = np.random.default_rng(9051 if opening else 1724).standard_normal(len(t))
-    vent = filtered(n, 620 if opening else 340, 6000 if opening else 4100)
-    panel = filtered(n, 90, 730)
-    valve = burst(t, .014, .006, .14) + .43 * burst(t, .20, .09, .23)
-    end = .73 if opening else .60
-    body = .72 * panel * burst(t, end, .002, .052)
-    contact = np.zeros_like(t)
-    for start, force in [(end, .64), (end + .043, .35), (.026, .2)]:
-        age = t - start
-        for freq, decay, gain in [(83, .064, .62),(193, .043, .24),(568, .036, .14)]:
-            contact += gain * force * np.sin(TAU * freq * age) * burst(t, start, .0017, decay)
-    signal = vent * valve * .6 + body + contact
-    write("S_DoorOpen" if opening else "S_DoorClose", signal, .80)
-
-
-def diesel():
-    # Six firing impulses per two crank revolutions. The resonators model the
-    # low exhaust voice and upper casting vibration independently.
-    rate_hz = 12.5
-    seconds = 8
-    overlap = round(.16*RATE)
-    t = np.arange(seconds * RATE + overlap) / RATE
-    rng = np.random.default_rng(6354)
-    engine = np.zeros(len(t))
-    rng_cylinder = [.99,.91,1.025,.96,.94,1.04]
-    for i in range(-12,int((seconds+.16)*rate_hz*3)+1):
-        at = i/(rate_hz*3) + .00039*np.sin(TAU*(i%6)/6)
-        start = max(0, int(np.floor(at*RATE)))
-        end = min(len(t), start+int(.14*RATE))
-        a = t[start:end]-at
-        env = np.where(a>0, (1-np.exp(-np.maximum(0,a)*960))*np.exp(-np.maximum(0,a)*65),0)
-        pulse = np.sin(TAU*(83*a+1.9*(1-np.exp(-np.maximum(0,a)*78))))
-        pulse += .36*np.sin(TAU*166*a) + .17*np.sin(TAU*305*a)
-        engine[start:end] += rng_cylinder[i%6]*env*pulse
-    n = rng.standard_normal(len(t))
-    engine += .055*filtered(n,380,1950)*(.7+.3*np.sin(TAU*37.5*t)**4)
-    engine += .035*filtered(n,49,165)
-    blend = np.linspace(0,1,overlap)
-    engine[:overlap] = engine[seconds*RATE:]*(1-blend)+engine[:overlap]*blend
-    write("S_CoachEngine", engine[:seconds*RATE], .72)
 
 
 def interface(name, deploy):
@@ -116,9 +72,6 @@ def atmosphere(name, seed, weather):
 
 
 if __name__ == "__main__":
-    diesel()
-    door(True)
-    door(False)
     interface("S_Select", False)
     interface("S_Confirm", True)
     for name, seed, area in [("S_CinderAir", 55, "yard"),("S_RelayWind", 887, "snow"),("S_PortAir", 330, "harbor")]:

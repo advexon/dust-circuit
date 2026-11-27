@@ -17,9 +17,9 @@ def classify(path,cls,cooked):
     n=path.split('/')[-1]
     if '/Developers/' in path:return 'REMOVE','Personal developer workspace package; exclude from distribution.'
     if '/Depot/' in path:return 'KEEP','Fleet depot architecture, physical coatings or service-apron artwork from the current pass.'
-    if '/Grid/' in path:return 'KEEP','Separated mesh-number plates and the shared enamel atlas identify the adult competition entrants in chase view.'
-    if '/Transit/' in path:return 'KEEP','Dedicated non-combat fleet module. Verify trim, seat visibility and door articulation on shipping runs.'
-    if '/Soundscape/' in path:return 'KEEP','Original district ambience or short interface and mechanical cue.'
+    if '/Grid/' in path:return 'KEEP','Separated mesh-number plates and the shared enamel atlas identify the ten competition entrants in chase view.'
+    if '/RaceAudio/' in path:return 'KEEP','Licensed gameplay music or material, crate, inventory and launcher effect used during vehicle combat.'
+    if '/Soundscape/' in path:return 'KEEP','District ambience, original briefing music or interface cue.'
     if cls=='World':
         return ('IMPROVE','Playable district has authored routes and collision. Landscape scale, vegetation diversity and exterior set combinations still differ across the fleet.') if '/Royale/' in path else ('KEEP','Source or legacy authoring level. Only the Royale district copies are player destinations.')
     if '/SportsCar/' in path:return ('KEEP','Epic template support dependency; preserve working references.') if cooked else ('REMOVE','Unused sports-car template source, eligible for future reference-checked pruning.')
@@ -91,7 +91,7 @@ static=[r for r in rows if r['class']=='StaticMesh']
 single=[r for r in static if int(r['lod_count'])==1]
 high_images=[r for r in rows if r['class'] in ('Texture2D','TextureCube') and int(r.get('texture_width') or 0)>=4096]
 mesh_examples=sorted(static,key=lambda r:int(r['triangles_lod0']),reverse=True)[:8]
-lines=['# Dust Circuit asset inventory','',f'Unreal Engine resolved all {len(rows)} source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. The transit operator has 1.676 local cm of mesh height and uses component scale 100 for 167.6 cm in the game. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.','',
+lines=['# Dust Circuit asset inventory','',f'Unreal Engine resolved all {len(rows)} source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.','',
 f'The [source-media index](ASSET_SOURCE_FILES.csv) covers {loose_count} authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.','',
 '## Disposition','', '| Action | Source packages |','| --- | ---: |',*[f"| {k} | {counts[k]} |" for k in ['KEEP','IMPROVE','REPLACE','REMOVE']],'',
 'CREATE applies to missing assets and has no source package count. REMOVE flags a candidate for a dependency-checked cleanup. The source set is preserved.','',
@@ -102,7 +102,6 @@ f'The [source-media index](ASSET_SOURCE_FILES.csv) covers {loose_count} authorin
 '| Conifer silhouettes and simple scrub | REPLACE | Repeated polygonal crowns are visible against the snow skyline. Sampled shrub and rock assets already suit Cinder and can serve as scale references. Use a licensed conifer with graded crown density and verified LODs. |',
 '| Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. Stock shell and simplified cockpit remain recognizable. Verify wheel contact and roof clearances on every new shell. |',
 '| Roof equipment | IMPROVE | The primary and special weapons have readable individual silhouettes. Bright faceted blasters have a different finish from photographic industrial assets. |',
-'| Characters and buses | IMPROVE | The transit slice introduces a separate asset family. Full roster, animation breadth, cabin wear, and crowd variation need character- and vehicle-specific review. |',
 '| Briefing, navigation and effects | KEEP / IMPROVE | Preserve surveyed minimap and HUD contrast. Compare illustrated district key art and photographic gameplay, and record spatial audio across cockpit and exterior cameras. |',
 '| Weather, foliage succession and interior props | CREATE | Rain exposure, layered local flora and crew-specific interiors require separately authored sets and lighting tests. |',
 '| Source maps, sports-car template and historic atlases | KEEP / REMOVE | Legacy authoring maps underpin imports. Check referencers before pruning unused template and navigation data. |','',

@@ -1,7 +1,11 @@
 param([Parameter(Mandatory)][string]$EngineRoot,
-    [ValidatePattern('^[A-Za-z0-9-]+$')][string]$ReleaseName = 'Dust-Circuit-Online',
+    [ValidatePattern('^[A-Za-z0-9-]+$')][string]$ReleaseName,
     [ValidateSet('Shipping','Development')][string]$Configuration = 'Shipping')
 $ErrorActionPreference = 'Stop'
+if (!$ReleaseName) {
+    $ReleaseName = 'Dust-Circuit-PC-011'
+    if ($Configuration -eq 'Development') { $ReleaseName += '-Development' }
+}
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $gameRoot = (Resolve-Path (Join-Path $projectRoot '../..')).Path
 $projectFile = Join-Path $projectRoot 'DustCircuit.uproject'
@@ -38,11 +42,14 @@ if ($Configuration -eq 'Shipping') {
 }
 $credits = Join-Path $archive 'Windows/Credits'
 New-Item -ItemType Directory -Force -Path $credits | Out-Null
+$obsoleteCredit = Join-Path $credits 'Transit.txt'
+if (Test-Path -LiteralPath $obsoleteCredit) { Remove-Item -LiteralPath $obsoleteCredit -Force }
 Copy-Item -Force -LiteralPath (Join-Path $PSScriptRoot 'LootArt/CREDITS.txt'),(Join-Path $PSScriptRoot 'LootArt/Kenney-LICENSE.md') -Destination $credits
 Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/weapon-art/CREDITS.txt') -Destination (Join-Path $credits 'Armory.txt')
 Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/rally/CREDITS.txt') -Destination (Join-Path $credits 'Environment.txt')
 Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/depot/CREDITS.txt') -Destination (Join-Path $credits 'Depot.txt')
-Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/transit/CREDITS.txt') -Destination (Join-Path $credits 'Transit.txt')
+Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/race-audio/CREDITS.txt') -Destination (Join-Path $credits 'RaceAudio.txt')
+Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/soundscape/MUSIC-CREDITS.txt') -Destination (Join-Path $credits 'GameplayMusic.txt')
 Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/vehicle-art/CREDITS.txt') -Destination (Join-Path $credits 'Fleet.txt')
 Copy-Item -Force -LiteralPath (Join-Path $gameRoot 'assets/vehicle-art/Roboto-LICENSE.txt') -Destination $credits
 Copy-Item -Force -LiteralPath (Join-Path $PSScriptRoot 'WINDOWS-QUICKSTART.txt') -Destination (Join-Path $archive 'Windows/QUICKSTART.txt')

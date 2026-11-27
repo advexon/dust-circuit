@@ -26,4 +26,4 @@ The unweighted internal score is **6.8/10**, rounded to one decimal. This build 
 3. Capture hand placements, boarding transitions, foot placement and vehicle body motion in slow playback. Improve close-up material variation before adding more character actions.
 4. Run new-player sessions covering the first crate, three-slot selection, spotting rivals, squad rally, boarding, and return to briefing. Use observed missed actions to revise the HUD and onboarding.
 
-[Production audit](PROJECT_AUDIT.md) · [Art bible](VISUAL_OVERHAUL_PLAN.md) · [Asset dispositions](ASSET_INVENTORY.md) · [License registry](ASSET_REGISTRY.csv) · [Bus slice](TRANSIT_SLICE.md) · [Performance measurements](PERFORMANCE_BASELINE.md) · [Windows QA and captures](../output/pc-0.10/PLAYTEST.md)
+[Production audit](PROJECT_AUDIT.md) · [Art bible](VISUAL_OVERHAUL_PLAN.md) · [Asset dispositions](ASSET_INVENTORY.md) · [License registry](ASSET_REGISTRY.csv) · [Archived 0.10 route test](../output/pc-0.10/transit/transit.json) · [Performance measurements](PERFORMANCE_BASELINE.md) · [Windows QA and captures](../output/pc-0.10/PLAYTEST.md)

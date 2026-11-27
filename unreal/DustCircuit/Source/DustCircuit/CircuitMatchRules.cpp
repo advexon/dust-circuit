@@ -90,7 +90,7 @@ void ACircuitRoyale::UseItem(int32 Id,int32 Aim)
         R.Hull=FMath::Min(100.f,R.Hull+38.f);R.FireReady=Clock+.6f;
         if(R.BodyDamage.IsValid()) R.BodyDamage->SetHull(R.Hull,R.Hull-Before);
         R.LootMessage=TEXT("Repair kit used");R.LootFlashUntil=Clock+1.4f;
-        if(!Id) PlayCue(LootSound,R.Position(),.6f,.86f);
+        PlayRackCue(Id,.86f);
     } else if(Slot.Gear==ECacheGear::MissilePod) {
         if(R.MissileReady>Clock || !R.PodMount.IsValid()) return;
         LaunchMissile(Id,Aim);

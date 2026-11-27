@@ -33,10 +33,8 @@ bool UCircuitImpactCamera::ModifyCamera(float Dt,FMinimalViewInfo& View)
 
 void ACircuitField::PlayImpactSound(USoundBase* Cue,FVector P,float Gain,float Pitch)
 {
-    auto* PC=GetWorld()->GetFirstPlayerController();
-    if(!Cue || !PC || !PC->PlayerCameraManager) return;
-    const float Falloff=FMath::Max(0.f,1.f-float(FVector::Distance(P,PC->PlayerCameraManager->GetCameraLocation()))/14000.f);
-    if(Falloff>.01f) UGameplayStatics::PlaySound2D(this,Cue,Gain*Falloff*Falloff,Pitch);
+    if(!Cue || GetNetMode()==NM_DedicatedServer) return;
+    UGameplayStatics::PlaySoundAtLocation(this,Cue,P,FRotator::ZeroRotator,Gain,Pitch,0.f,ShotAttenuation);
 }
 void ACircuitField::EngineSmoke(FVector Source,FVector Velocity,bool Critical)
 {
@@ -60,7 +58,8 @@ void ACircuitField::CrashImpact_Implementation(FVector_NetQuantize Point,FVector
     if(!NearViewer(Point)) return;
     ++SeenCrashes;
     const bool Ram=Second!=nullptr;
-    PlayImpactSound(Ram?RamCue:WallCue,Point,.20f+.8f*Strength,1.12f-.28f*Strength);
+    USoundBase* Impact=Strength<.23f ? TapCue.Get() : Ram ? RamCue.Get() : WallCue.Get();
+    PlayImpactSound(Impact,Point,.18f+.67f*Strength,1.12f-.28f*Strength);
     if(Strength>.23f)
     {
         ThrowEmbers(Point,Normal,Ram?3+int(Strength*10):2+int(Strength*6),210+Strength*470);

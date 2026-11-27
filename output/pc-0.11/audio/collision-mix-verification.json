@@ -1,0 +1,42 @@
+{
+  "case": "collision",
+  "capture": "unreal/DustCircuit/Saved/QAProfiles/Audio-collision-cd356832/Saved/Playtests/Take/master-encoder.wav",
+  "source": "Unreal stereo master submix from Windows Shipping binary",
+  "masterSha256": "0d26eaa434fe15317d4adea4c683f250312a50ffdd28c181564049bdc755ba21",
+  "binarySha256": "a3f2ed63b52e97e9449b77921fe355e06b78d7be9e5dee56d7153d7320ce7398",
+  "durationSeconds": 8.981,
+  "clippedSamplesPerChannel": [
+    0,
+    0
+  ],
+  "peakDbfsPerChannel": [
+    -12.0,
+    -10.31
+  ],
+  "oneShots": {
+    "S_MetalTap": {
+      "detected": true,
+      "referenceSeconds": 0.1035,
+      "correlation": 0.5215,
+      "captureSeconds": 1.0815,
+      "pitchRatio": 1.082,
+      "energyThirdsCorrelation": [
+        0.9306,
+        0.7716,
+        0.3281
+      ]
+    },
+    "S_MetalCrash": {
+      "detected": true,
+      "referenceSeconds": 0.5381,
+      "correlation": 0.5942,
+      "captureSeconds": 6.5706,
+      "pitchRatio": 0.88,
+      "energyThirdsCorrelation": [
+        0.6938,
+        0.6532,
+        0.492
+      ]
+    }
+  }
+}

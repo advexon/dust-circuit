@@ -19,7 +19,7 @@ for file,extra in [("apply",[]),("reload",["-CircuitPreferencesReload"])]:
     subprocess.run([str(exe),*flags,"-CircuitPreferencesCheck",*extra],cwd=exe.parent,check=True,timeout=90)
     result=json.loads((out/(file+".json")).read_text(encoding="utf8"))
     assert all(result[k] for k in ("menuControls","openedWithController","resumed","contrast")),result
-    assert result["volume"]=="90%" and result["shake"]=="Reduced" and result["impactScale"]==.5,result
+    assert result["music"]=="60%" and result["volume"]=="90%" and result["shake"]=="Reduced" and result["impactScale"]==.5,result
     assert result["frameLimit"]=="30 FPS",result
     print(file,result,flush=True)
 

@@ -1,5 +1,7 @@
 # Dust Circuit • Visual development and art direction
 
+The Windows 0.11 production target is the ten-buggy competition. Review the briefing, the first crate pickup, impacts against scenery and rivals, and the return to results on the playable districts. The following research and priorities document the earlier 0.10 art pass.
+
 ## Creative target
 
 A driver should recognize a district by its working infrastructure, understand the road surface before a turn, and read the buggy and its loadout at chase-camera distance. The Cinder Basin depot joins a competitive quarry course with a separate civilian driving shift. Warm quarry earth, painted service steel, safety-yellow fleet bodywork and cool reflected sky connect both experiences. The transit operator is an adult. Civilian routes have their own rules and interface.

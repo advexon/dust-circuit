@@ -1,0 +1,83 @@
+{
+  "testedExecutableSha256": "a3f2ed63b52e97e9449b77921fe355e06b78d7be9e5dee56d7153d7320ce7398",
+  "masterSha256": "1f59a19d3c3e35fe4f412430618fdfc581fb36363db732e571c9695538ec0184",
+  "trackSha256": "a21aa50eb1c8c4a6ab8345b95151685d4071b5e1d133202bea473f2a8e5cac57",
+  "sampleRate": 48000,
+  "framesPerChannel": 204800,
+  "clippedSamplesPerChannel": [
+    0,
+    0
+  ],
+  "peakDbfsPerChannel": [
+    -5.09,
+    -3.76
+  ],
+  "music": {
+    "matchingWindows": 3,
+    "windows": [
+      {
+        "captureSeconds": 0,
+        "referenceOffset": 5.7329,
+        "correlation": 0.4827,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 1,
+        "referenceOffset": -0.0854,
+        "correlation": 0.892,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 2,
+        "referenceOffset": -0.0854,
+        "correlation": 0.8576,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 3,
+        "referenceOffset": -0.0854,
+        "correlation": 0.8558,
+        "channel": "side"
+      }
+    ],
+    "referenceSecondsChecked": 36.0
+  },
+  "oneShotMatches": {
+    "S_CrateBreak": {
+      "detected": false,
+      "referenceSeconds": 0.1029,
+      "correlation": 0.4617,
+      "captureSeconds": 1.1889,
+      "pitchRatio": 0.93,
+      "energyThirdsCorrelation": [
+        0.683,
+        0.7614,
+        0.059
+      ]
+    },
+    "S_MissileLaunch": {
+      "detected": true,
+      "referenceSeconds": 0.5844,
+      "correlation": 0.5775,
+      "captureSeconds": 3.3066,
+      "pitchRatio": 1.002,
+      "energyThirdsCorrelation": [
+        0.4239,
+        0.8637,
+        0.6236
+      ]
+    },
+    "S_LootEquip": {
+      "detected": true,
+      "referenceSeconds": 0.1227,
+      "correlation": 0.8243,
+      "captureSeconds": 0.0836,
+      "pitchRatio": 1.0,
+      "energyThirdsCorrelation": [
+        0.8548,
+        0.8965,
+        0.758
+      ]
+    }
+  }
+}

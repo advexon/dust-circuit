@@ -2,11 +2,11 @@
 
 Dust Circuit is a PC vehicle battle royale with offline play and direct-connect online multiplayer. The native Windows edition runs on Unreal Engine 5.5 and fields ten buggies across eight battlegrounds. Choose Solo, five Duos, or two teams of five. The WebView2 companion edition adds a garage and a four-event Circuit Tour.
 
-## Windows 0.10.0
+## Windows 0.11.0
 
-The district briefing opens onto a live vehicle bay. Choose **Bus route** or press **B** for Transit Shift, a separate school-bus route with an adult operator, working folding doors and cockpit and chase cameras. Choose **Deploy** to enter a buggy match. The eight competitive districts now share an industrial art kit, and the ten entrants have individual race numbers. Desktop graphics settings range from Low to Cinematic.
+Choose a district and match format in the briefing, then deploy your buggy. Driving School teaches crate pickups, inventory selection and firing a mounted weapon. During a match, the sound of a glancing hit, a heavy impact or a breaking crate helps identify what your buggy has struck. Adjust music and master volume separately in Options.
 
-[Windows player build](release/Dust-Circuit-PC-010-Windows.zip) · [Unreal project](unreal/DustCircuit/DustCircuit.uproject) · [Controls](unreal/DustCircuit/Tools/WINDOWS-QUICKSTART.txt) · [Production and QA scorecard](docs/QUALITY_SCORECARD.md)
+[Windows player build](release/Dust-Circuit-PC-011-Windows.zip) · [Unreal project](unreal/DustCircuit/DustCircuit.uproject) · [Controls](unreal/DustCircuit/Tools/WINDOWS-QUICKSTART.txt) · [Gameplay audio preview](output/pc-0.11/audio/Cinder-Basin-mix.ogg) · [Windows playtest](output/pc-0.11/PLAYTEST.md)
 
 | Arena | Driving conditions |
 | --- | --- |
@@ -29,7 +29,7 @@ The pit includes a garage, driver records, three opponent difficulties, volume c
 
 ## Play on Windows
 
-Open the [Unreal Windows game](release/Dust-Circuit-PC/Windows/DustCircuit.exe) on the build PC. On another Windows PC, extract the full [Windows 0.9.0 ZIP](release/Dust-Circuit-PC-Windows.zip) and run `DustCircuit.exe`. Choose **Deploy** for offline play, **Host** to open a grid for friends, or **Join** to enter a host address. Choose from eight districts, including the 4 km mountain maps Granite Pass and Slate Highlands. Ten buggies compete using Chaos vehicle physics. In Solo, choose Easy, Medium or Hard opponents before deploying. The briefing remembers your last selection. Ram wooden supply crates to collect a random item, select one of three slots with keys 1 through 3 and right-click to use it. The left mouse button fires the standard gun and the scroll wheel selects stocked slots. Wreck crates carry the eliminated driver's remaining packs. Press V for the terrain chart. [Unreal project and controls](unreal/DustCircuit/README.md)
+Open the [Unreal Windows game](release/Dust-Circuit-PC-011/Windows/DustCircuit.exe) on the build PC. On another Windows PC, extract the full [Windows 0.11.0 ZIP](release/Dust-Circuit-PC-011-Windows.zip) and run `DustCircuit.exe`. Choose **Deploy** for offline play, **Host** to open a grid for friends, or **Join** to enter a host address. Choose from eight districts, including the 4 km mountain maps Granite Pass and Slate Highlands. Ten buggies compete using Chaos vehicle physics. In Solo, choose Easy, Medium or Hard opponents before deploying. The briefing remembers your last selection. Ram wooden supply crates to collect a random item, select one of three slots with keys 1 through 3 and right-click to use it. The left mouse button fires the standard gun and the scroll wheel selects stocked slots. Wreck crates carry the eliminated driver's remaining packs. Press V for the terrain chart. [Unreal project and controls](unreal/DustCircuit/README.md)
 
 Extract `release/Dust-Circuit-Windows.zip` and open `Dust Circuit.exe` inside the extracted folder. The x64 Windows executable opens a dedicated WebView2 game window and keeps its profile under `%LOCALAPPDATA%\Dust Circuit\Profile`. Moving the game folder preserves that profile. If the WebView2 runtime is unavailable, the launcher tries a local browser. You can also open `index.html` directly in a desktop browser with WebGL 2. The entire game runs locally. The Field Guide and `HOW-TO-PLAY.txt` cover the controls.
 

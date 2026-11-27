@@ -129,16 +129,16 @@ void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
     }
     Box(0,0,900,628,Carbon);Box(0,0,900,3,Amber);
     Label(InMenu?TEXT("Options"):TEXT("Match paused"),26,14,40,Paper,TEXT("Bold Italic"));
-    Label(TEXT("DISPLAY & COMFORT"),28,81,16,Mint,TEXT("Bold"));
+    Label(TEXT("DISPLAY, AUDIO & COMFORT"),28,81,16,Mint,TEXT("Bold"));
     Label(Pad?TEXT("CONTROLLER"):TEXT("DRIVING CONTROLS"),567,81,16,Mint,TEXT("Bold"));
     Box(26,65,848,1,Rail);Box(540,81,1,423,Rail);
-    const FName Ids[]={TEXT("Quality"),TEXT("FrameLimit"),TEXT("Volume"),TEXT("Shake"),TEXT("Contrast"),TEXT("WindowMode"),TEXT("Resolution"),TEXT("VSync")};
-    const TCHAR* Captions[]={TEXT("Graphics quality"),TEXT("Frame limit"),TEXT("Master volume"),TEXT("Impact camera shake"),TEXT("HUD text"),TEXT("Window mode"),TEXT("Resolution"),TEXT("Vertical sync")};
+    const FName Ids[]={TEXT("Quality"),TEXT("FrameLimit"),TEXT("Volume"),TEXT("Music"),TEXT("Shake"),TEXT("Contrast"),TEXT("WindowMode"),TEXT("Resolution"),TEXT("VSync")};
+    const TCHAR* Captions[]={TEXT("Graphics quality"),TEXT("Frame limit"),TEXT("Master volume"),TEXT("Music volume"),TEXT("Impact camera shake"),TEXT("HUD text"),TEXT("Window mode"),TEXT("Resolution"),TEXT("Vertical sync")};
     for(int I=0;I<UE_ARRAY_COUNT(Ids);++I){
-        const float Y=108+I*48;
+        const float Y=104+I*43;
         const bool Focus=Driver.FocusedOption()==Ids[I];
-        Box(26,Y,487,44,Focus?Color(0x31423e):Panel);
-        if(Focus) Box(26,Y,3,44,Amber);
+        Box(26,Y,487,40,Focus?Color(0x31423e):Panel);
+        if(Focus) Box(26,Y,3,40,Amber);
         const bool Editable=!(Ids[I]==TEXT("Resolution") && !Driver.WindowSizeEditable()) &&
             !(Ids[I]==TEXT("WindowMode") && !Driver.DisplayAvailable());
         Label(Captions[I],40,Y+11,18,Editable?Paper:Muted,TEXT("Bold"));
@@ -151,7 +151,7 @@ void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
             Label(Side?TEXT("+"):TEXT("−"),X+23,Y+8,23,Paper,TEXT("Bold"),.5f);
             AddHitBox({(L+X)*S,(T+Y+4)*S},{46*S,36*S},Id,true,11);
         }
-        AddHitBox({(L+26)*S,(T+Y)*S},{379*S,44*S},Ids[I],true,10);
+        AddHitBox({(L+26)*S,(T+Y)*S},{379*S,40*S},Ids[I],true,10);
     }
     const TCHAR* KeyboardKeys[]={TEXT("W A S D"),TEXT("Space"),TEXT("LMB / RMB"),TEXT("Wheel / 1–3"),TEXT("V / Z"),TEXT("Backspace"),TEXT("E")};
     const TCHAR* ControllerKeys[]={TEXT("RT / LT"),TEXT("Left stick"),TEXT("A"),TEXT("RB / LB"),TEXT("D-pad  ← →"),TEXT("View / Y"),TEXT("B")};
