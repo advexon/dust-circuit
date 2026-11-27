@@ -1,4 +1,5 @@
 #include "CircuitPractice.h"
+#include "CircuitTransitSound.h"
 #include "CircuitInterface.h"
 #include "CircuitRaceView.h"
 #include "WheeledVehiclePawn.h"
@@ -12,6 +13,7 @@ void ACircuitPracticeHUD::DrawHUD()
     auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
     if(!Canvas || !Course || !Driver) return;
     using namespace CircuitInterface;
+    if(auto* Soundscape=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Soundscape->SetDistrict(0);
     const float S=FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f);
     const float W=Canvas->SizeX/S,H=Canvas->SizeY/S;
     if(Driver->IsPaused()) {DrawPausePanel(*Driver,false,S);return;}

@@ -8,6 +8,7 @@ import subprocess
 from uuid import uuid4
 
 FORMATS = {"solo":0, "duos":1, "5v5":2}
+GRAPHICS = {"low":"performance", "medium":"balanced", "ultra":"epic"}
 
 def run(seed, width, height, executable=None, verify_player_loadout=False, arena="CinderBasin", offscreen=False, renderer=None, simulation_rate=1, verify_minimap=False, graphics=None, mode="solo", verify_surface=False, verify_combat=False, verify_damage=False, verify_squad=False, bot_difficulty=None):
     root = Path(__file__).resolve().parents[1]
@@ -15,11 +16,12 @@ def run(seed, width, height, executable=None, verify_player_loadout=False, arena
     run_name = f"{arena}-{seed}-{uuid4().hex[:6]}"
     profile = root / "Saved/QAProfiles" / run_name
     profile.mkdir(parents=True)
+    graphics = GRAPHICS.get(graphics, graphics)
     graphics_args = []
     if graphics:
         graphics_args.append("-CircuitProfileResolution")
         if graphics != "default":
-            graphics_args.append(f"-CircuitQuality={['performance','balanced','high','epic'].index(graphics)}")
+            graphics_args.append(f"-CircuitQuality={['performance','balanced','high','epic','cinematic'].index(graphics)}")
     bot_args = [f"-CircuitBotDifficulty={bot_difficulty}"] if bot_difficulty else []
     subprocess.run([
         str(binary), *bot_args, *(["-CircuitSquadCheck"] if verify_squad else []), *(["-CircuitDamageCheck"] if verify_damage else []), *(["-CircuitMouseCheck"] if verify_combat else []), f"-CircuitTestFormat={FORMATS[mode]}", *(["-CircuitBriefingCheck"] if verify_minimap else []), *graphics_args, f"-CircuitTestRate={simulation_rate}", *(["-"+renderer] if renderer else []), *(["-RenderOffScreen"] if offscreen else []), "-windowed", "-ForceRes", f"-ResX={width}", f"-ResY={height}",
@@ -197,7 +199,7 @@ if __name__ == "__main__":
     parser.add_argument("--offscreen",action="store_true",help="Render the match with the hardware RHI without opening a desktop window")
     parser.add_argument("--verify-minimap",action="store_true",help="Require captures after pressing Z to zoom out and back in")
     parser.add_argument("--verify-surface",action="store_true",help="Check wheel grip, tire spray and crate effects in the packaged race")
-    parser.add_argument("--graphics",choices=["default","performance","balanced","high","epic"],help="Measure the preset at its actual scene resolution. Default uses fresh install settings.")
+    parser.add_argument("--graphics",choices=["default","low","medium","high","ultra","cinematic","performance","balanced","epic"],help="Measure the preset at its actual scene resolution. Default uses fresh install settings.")
     parser.add_argument("--renderer",choices=["d3d11","d3d12"],help="Select a Windows graphics API explicitly")
     parser.add_argument("--simulation-rate",type=int,choices=[1,2,3],default=1,help="Speed up a regression match; use 1 for a performance benchmark")
     parser.add_argument("--verify-combat",action="store_true",help="Check both mouse triggers, wheel selection, shot effects and camera-visible contacts")

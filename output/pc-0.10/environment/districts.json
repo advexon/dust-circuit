@@ -1,0 +1,74 @@
+{
+  "CinderBasin": {
+    "workshops": 7,
+    "aprons": 7,
+    "tanks": 22,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 5050
+  },
+  "WhiteoutRelay": {
+    "workshops": 7,
+    "aprons": 7,
+    "tanks": 22,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 6100
+  },
+  "TidebreakPort": {
+    "workshops": 7,
+    "aprons": 7,
+    "tanks": 56,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 5620
+  },
+  "EmberCaldera": {
+    "workshops": 7,
+    "aprons": 7,
+    "tanks": 22,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 4680
+  },
+  "Terrain001": {
+    "workshops": 2,
+    "aprons": 2,
+    "tanks": 2,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 5260
+  },
+  "Terrain002": {
+    "workshops": 2,
+    "aprons": 2,
+    "tanks": 2,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 5680
+  },
+  "OsmicRally": {
+    "workshops": 7,
+    "aprons": 7,
+    "tanks": 0,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 5550
+  },
+  "SmallCircuit": {
+    "workshops": 7,
+    "aprons": 7,
+    "tanks": 0,
+    "directional": 1,
+    "sky": 1,
+    "fog": 1,
+    "temperature": 5350
+  }
+}

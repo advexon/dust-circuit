@@ -1,0 +1,54 @@
+{
+  "source": "Windows Shipping, 1080p, DirectX 11, same stopped coach and preset",
+  "sourceSize": [
+    1920,
+    1080
+  ],
+  "measurementSize": [
+    900,
+    506
+  ],
+  "units": "mean 8-bit RGB channel value",
+  "samples": {
+    "frontTire": {
+      "box": [
+        620,
+        396,
+        669,
+        403
+      ],
+      "before": 110.01,
+      "after": 93.26
+    },
+    "rearTire": {
+      "box": [
+        310,
+        329,
+        339,
+        337
+      ],
+      "before": 91.96,
+      "after": 84.29
+    },
+    "underbody": {
+      "box": [
+        365,
+        338,
+        550,
+        357
+      ],
+      "before": 139.57,
+      "after": 133.28
+    },
+    "nearbyGround": {
+      "box": [
+        808,
+        310,
+        850,
+        367
+      ],
+      "before": 156.04,
+      "after": 156.19
+    }
+  }
+}

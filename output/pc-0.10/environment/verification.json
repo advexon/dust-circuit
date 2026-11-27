@@ -1,0 +1,107 @@
+{
+  "mesh_lods": [
+    37399,
+    16456,
+    5610,
+    1683
+  ],
+  "districts": {
+    "CinderBasin": {
+      "workshops": 7,
+      "aprons": 7,
+      "tanks": 22,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 5050,
+      "matching_transforms_and_colliders": 7,
+      "aprons_reopened": 7,
+      "process_vessels_reopened": 22
+    },
+    "WhiteoutRelay": {
+      "workshops": 7,
+      "aprons": 7,
+      "tanks": 22,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 6100,
+      "matching_transforms_and_colliders": 7,
+      "aprons_reopened": 7,
+      "process_vessels_reopened": 22
+    },
+    "TidebreakPort": {
+      "workshops": 7,
+      "aprons": 7,
+      "tanks": 56,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 5620,
+      "matching_transforms_and_colliders": 7,
+      "aprons_reopened": 7,
+      "process_vessels_reopened": 56
+    },
+    "EmberCaldera": {
+      "workshops": 7,
+      "aprons": 7,
+      "tanks": 22,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 4680,
+      "matching_transforms_and_colliders": 7,
+      "aprons_reopened": 7,
+      "process_vessels_reopened": 22
+    },
+    "Terrain001": {
+      "workshops": 2,
+      "aprons": 2,
+      "tanks": 2,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 5260,
+      "matching_transforms_and_colliders": 2,
+      "aprons_reopened": 2,
+      "process_vessels_reopened": 2
+    },
+    "Terrain002": {
+      "workshops": 2,
+      "aprons": 2,
+      "tanks": 2,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 5680,
+      "matching_transforms_and_colliders": 2,
+      "aprons_reopened": 2,
+      "process_vessels_reopened": 2
+    },
+    "OsmicRally": {
+      "workshops": 7,
+      "aprons": 7,
+      "tanks": 0,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 5550,
+      "matching_transforms_and_colliders": 7,
+      "aprons_reopened": 7,
+      "process_vessels_reopened": 0
+    },
+    "SmallCircuit": {
+      "workshops": 7,
+      "aprons": 7,
+      "tanks": 0,
+      "directional": 1,
+      "sky": 1,
+      "fog": 1,
+      "temperature": 5350,
+      "matching_transforms_and_colliders": 7,
+      "aprons_reopened": 7,
+      "process_vessels_reopened": 0
+    }
+  },
+  "native_material_slots": 12
+}

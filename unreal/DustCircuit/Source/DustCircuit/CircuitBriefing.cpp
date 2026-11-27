@@ -2,6 +2,11 @@
 #include "CircuitInterface.h"
 #include "CircuitRoyale.h"
 #include "CircuitPractice.h"
+#include "CircuitTransit.h"
+#include "CircuitTransitSound.h"
+#include "CircuitShowroom.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "GameFramework/GameUserSettings.h"
 #include "CircuitOnline.h"
 #include "CanvasItem.h"
 #include "GlobalRenderResources.h"
@@ -126,16 +131,51 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     PanelButton(TEXT("JoinOnline"),TEXT("Join game"),TEXT("J"),{X+855,Y+14},{147,40},S,false,Interactive);
     PanelButton(TEXT("Options"),TEXT("Options"),TEXT("ESC"),{X+1020,Y+14},{172,40},S,false,Interactive);
 
+    const auto* Settings=GEngine?GEngine->GetGameUserSettings():nullptr;
+    const bool LiveStudio=!Settings || Settings->GetOverallScalabilityLevel()>=2 || FParse::Param(FCommandLine::Get(),TEXT("CircuitBakePortrait"));
+    if(!Showroom && LiveStudio && FApp::CanEverRender()){
+        FActorSpawnParameters Params;
+        Params.Owner=this;
+        Params.ObjectFlags|=RF_Transient;
+        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        Showroom=GetWorld()->SpawnActor<ACircuitShowroom>(FVector(400000,330000,-150000),FRotator::ZeroRotator,Params);
+    }
+    const double Now=FPlatformTime::Seconds();
+    UTexture* Portrait=GaragePlate.Get();
+    if(LiveStudio && Showroom)
+        if(auto* LivePortrait=Showroom->Portrait(Now,!Interactive)) Portrait=LivePortrait;
+    if(Portrait){
+        const float Left=X+338,Top=Y+82,Width=459,Height=252;
+        DrawTexture(Portrait,Left*S,Top*S,Width*S,Height*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
+        Box(Left,Top+Height,Width,24,Carbon);
+        Text(TEXT("RIG 07   /   DRIVER AND BUGGY"),Left+9,Top+Height+3,13,Muted,TEXT("Bold"));
+    }
+    const int32 ChoiceCode=(Selected*3+int32(Game.Format))*3+int32(Game.GetSelectedBotDifficulty());
+    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
+        Audio->SetDistrict(Selected);
+        if(PreviousBriefingChoice!=INDEX_NONE && PreviousBriefingChoice!=ChoiceCode) Audio->Panel(false);
+    }
+    PreviousBriefingChoice=ChoiceCode;
+    DrawScrim({X-24,Y+82},{360,273},S,Color(0x091315,.89f),Color(0x091315,.58f),true);
+    Text(TEXT("SELECTED DISTRICT"),X+4,Y+115,15,Amber,TEXT("Bold"));
+    FString Head,Tail,Name=Game.VenueName(Selected);
+    if(!Name.Split(TEXT(" "),&Head,&Tail)){Head=Name;Tail.Reset();}
+    Text(Head.ToUpper(),X+1,Y+148,49,Paper,TEXT("Bold Italic"));
+    if(!Tail.IsEmpty()) Text(Tail.ToUpper(),X+1,Y+200,49,Paper,TEXT("Bold Italic"));
+    FString Caption=Game.VenueDescription(Selected),Line1,Line2;
+    int32 LastSpace=INDEX_NONE;
+    if(Caption.Len()>31 && Caption.Left(32).FindLastChar(' ',LastSpace)){
+        Line1=Caption.Left(LastSpace);Line2=Caption.Mid(LastSpace+1);
+    }else Line1=Caption;
+    Text(Line1,X+4,Y+272,20,Paper);
+    if(!Line2.IsEmpty())Text(Line2,X+4,Y+297,20,Paper);
+    if(Selected==6) Text(TEXT("Race Track by Ville Seppanen"),X+2,Y+339,15,Muted);
+    else if(Selected==7) Text(TEXT("Small Race Track by Lucian Pavel"),X+2,Y+339,15,Muted);
+    else if(Selected>=4) Text(TEXT("Terrain by ambientCG"),X+2,Y+339,15,Muted);
     if(const auto* Session=GetGameInstance<UCircuitSession>();Session && !Session->Message.IsEmpty()){
         Box(X,Y+82,760,30,Panel);
         Text(Session->Message.Left(90),X+10,Y+87,15,Amber);
     }
-    Box(X,Y+213,37,4,Amber);
-    Text(FString(Game.VenueName(Selected)).ToUpper(),X-3,Y+226,73,Paper,TEXT("Bold Italic"));
-    Text(Game.VenueDescription(Selected),X+2,Y+310,22,Paper);
-    if(Selected==6) Text(TEXT("Race Track by Ville Seppanen"),X+2,Y+339,15,Muted);
-    else if(Selected==7) Text(TEXT("Small Race Track by Lucian Pavel"),X+2,Y+339,15,Muted);
-    else if(Selected>=4) Text(TEXT("Terrain by ambientCG"),X+2,Y+339,15,Muted);
     const auto* PlayerDriver=Cast<ACircuitDriver>(PlayerOwner);
     const bool Pad=PlayerDriver && PlayerDriver->UsingGamepad();
     auto Choice=[&](FName Id,const TCHAR* Label,float L,bool Active,FLinearColor SelectedColor){
@@ -166,7 +206,8 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         Text(Description,OptionsX,Y+433,16,Paper);
     }
     PanelButton(TEXT("Deploy"),TEXT("Deploy"),Pad?TEXT("A"):TEXT("ENTER"),{X,Y+463},{296,52},S,true,Interactive);
-    PanelButton(TEXT("Practice"),TEXT("Driving school"),Pad?TEXT("LB"):TEXT("K"),{X+309,Y+463},{224,52},S,false,Interactive);
+    PanelButton(TEXT("Practice"),TEXT("Driving school"),Pad?TEXT("LB"):TEXT("K"),{X+309,Y+463},{209,52},S,false,Interactive);
+    PanelButton(TEXT("TransitShift"),TEXT("Bus route"),Pad?TEXT("X"):TEXT("B"),{X+530,Y+463},{194,52},S,false,Interactive);
 
     constexpr float ChartW=370,Side=328;
     const float RX=X+822,MapX=RX+(ChartW-Side)*.5f,MapY=Y+124;
@@ -249,11 +290,14 @@ void ACircuitHUD::NotifyHitBoxClick(FName Name)
     }
     const bool Menu=Game->Stage==ECircuitStage::Selection;
     if (Menu) {
+        if(Name==TEXT("TransitShift") || Name==TEXT("Practice") || Name==TEXT("Deploy"))
+            if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->Panel(true);
         for(int I=0;I<3;++I) if(Name==FName(*FString::Printf(TEXT("Format_%d"),I))){Game->Format=ECircuitFormat(I);return;}
         if(Game->Format==ECircuitFormat::Solo)
             for(int32 I=0;I<3;++I) if(Name==BotDifficultyButton(I)){Game->SetBotDifficulty(ECircuitBotDifficulty(I));return;}
         for (int32 I=0; I<Game->VenueCount(); ++I) if (Name==DistrictButton(I)) { Game->SelectVenue(I); return; }
         if (Name==TEXT("ClearPin")) { Game->Waypoint=INDEX_NONE; return; }
+        if (Name==TEXT("TransitShift")) { ACircuitTransit::Open(*Game); return; }
         if (Name==TEXT("Practice")) { ACircuitPractice::Open(*Game); return; }
         if (Name==TEXT("Deploy")) { Game->OpenDistrict(Game->SelectedVenue,true); return; }
         if (Name==TEXT("Options")) { Driver->TogglePauseMenu(); return; }

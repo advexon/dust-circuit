@@ -1,0 +1,8 @@
+[2026.11.27-18.56.48:605][647]LogTemp: Display: TRANSIT_TIRE stage=parked mesh=WheelFL centreAbove=50.75105 nx=-0.05625394 ny=-0.00441862 nz=0.99840672 contact=0 simulationZ=0.000 groundZ=350.650
+[2026.11.27-18.56.48:605][647]LogTemp: Display: TRANSIT_TIRE stage=parked mesh=WheelFR centreAbove=50.00206 nx=-0.01479497 ny=-0.00441862 nz=0.99988079 contact=1 simulationZ=350.330 groundZ=350.265
+[2026.11.27-18.56.48:605][647]LogTemp: Display: TRANSIT_TIRE stage=parked mesh=WheelRL centreAbove=50.00287 nx=0.02839377 ny=0.00064921 nz=0.99959660 contact=1 simulationZ=374.020 groundZ=373.957
+[2026.11.27-18.56.48:605][647]LogTemp: Display: TRANSIT_TIRE stage=parked mesh=WheelRR centreAbove=50.00353 nx=0.06221763 ny=0.00064921 nz=0.99806240 contact=1 simulationZ=372.768 groundZ=372.705
+[2026.11.27-18.57.21:990][989]LogTemp: Display: TRANSIT_TIRE stage=terminus mesh=WheelFL centreAbove=50.40865 nx=-0.10229637 ny=-0.00302912 nz=0.99474935 contact=0 simulationZ=0.000 groundZ=366.159
+[2026.11.27-18.57.21:990][989]LogTemp: Display: TRANSIT_TIRE stage=terminus mesh=WheelFR centreAbove=50.00139 nx=0.25902005 ny=0.00021141 nz=0.96587192 contact=1 simulationZ=375.043 groundZ=374.938
+[2026.11.27-18.57.21:990][989]LogTemp: Display: TRANSIT_TIRE stage=terminus mesh=WheelRL centreAbove=49.99982 nx=0.40275707 ny=0.00065415 nz=0.91530668 contact=1 simulationZ=353.880 groundZ=353.770
+[2026.11.27-18.57.21:990][989]LogTemp: Display: TRANSIT_TIRE stage=terminus mesh=WheelRR centreAbove=50.00380 nx=0.96110212 ny=0.00065415 nz=-0.27619250 contact=1 simulationZ=361.261 groundZ=361.151

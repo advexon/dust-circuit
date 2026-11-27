@@ -65,8 +65,10 @@ void ACircuitDriver::AdjustOption(FName Name,int32 Direction)
         Settings->ApplyNonResolutionSettings();Settings->SaveSettings();return;
     }
     if(Name==TEXT("Quality")){
-        int32 Tier=Settings->GetOverallScalabilityLevel();
-        Settings->SetOverallScalabilityLevel((Tier+Direction+4)%4);
+        constexpr int32 Count=PLATFORM_DESKTOP ? 5 : 4;
+        const int32 Tier=Settings->GetOverallScalabilityLevel();
+        const int32 Next=Tier==INDEX_NONE ? (Direction>0 ? 0 : Count-1) : (Tier+Direction+Count)%Count;
+        Settings->SetOverallScalabilityLevel(Next);
         Settings->ApplyNonResolutionSettings();Settings->SaveSettings();return;
     }
     if(Name==TEXT("FrameLimit")){

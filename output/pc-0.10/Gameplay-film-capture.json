@@ -1,0 +1,161 @@
+{
+  "render": "Windows Unreal game viewport with HUD, DX12, private user profiles, real-time simulated controls. FFmpeg encoded original timestamped frames and master submix audio.",
+  "segments": [
+    "District briefing",
+    "Cinder Basin driving",
+    "Mounted equipment live firing via the normal pickup, selection and trigger paths",
+    "Cinder Valley boarding, door service and driving"
+  ],
+  "sources": {
+    "menu": {
+      "master": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "duration": 3.968,
+        "peakDbfs": -18.78,
+        "rmsDbfs": -31.31
+      },
+      "frames": 116,
+      "sourceSize": [
+        1280,
+        720
+      ],
+      "medianCaptureInterval": 0.0342,
+      "captureP95Interval": 0.0476,
+      "duration": 4.035,
+      "videoBytes": 319875,
+      "binarySha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+      "take": "menu",
+      "editor": false,
+      "quality": 1
+    },
+    "cinder": {
+      "master": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "duration": 6.976,
+        "peakDbfs": -12.33,
+        "rmsDbfs": -34.95
+      },
+      "frames": 160,
+      "sourceSize": [
+        1280,
+        720
+      ],
+      "medianCaptureInterval": 0.0357,
+      "captureP95Interval": 0.0635,
+      "duration": 7.052,
+      "videoBytes": 6121408,
+      "binarySha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+      "take": "cinder",
+      "editor": false,
+      "quality": 1
+    },
+    "armory": {
+      "master": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "duration": 8.341,
+        "peakDbfs": -9.18,
+        "rmsDbfs": -29.85
+      },
+      "frames": 176,
+      "sourceSize": [
+        1280,
+        720
+      ],
+      "medianCaptureInterval": 0.0392,
+      "captureP95Interval": 0.0919,
+      "duration": 8.523,
+      "videoBytes": 3271747,
+      "binarySha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+      "take": "armory",
+      "editor": false,
+      "quality": 1
+    },
+    "transit": {
+      "master": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "duration": 31.936,
+        "peakDbfs": -10.56,
+        "rmsDbfs": -26.28
+      },
+      "frames": 895,
+      "sourceSize": [
+        1280,
+        720
+      ],
+      "medianCaptureInterval": 0.0344,
+      "captureP95Interval": 0.0558,
+      "duration": 32.02,
+      "videoBytes": 24595237,
+      "binarySha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+      "take": "transit",
+      "editor": false,
+      "quality": 1
+    }
+  },
+  "masterDryWaveSearch": {
+    "briefing/S_CinderAir": {
+      "time": 2.944,
+      "normalizedCorrelation": 0.5365
+    },
+    "briefing/S_DispatchTheme": {
+      "time": 2.944,
+      "normalizedCorrelation": 0.8356
+    },
+    "briefing/S_RelayWind": {
+      "time": 29.181,
+      "normalizedCorrelation": 0.0715
+    },
+    "briefing/S_PortAir": {
+      "time": 13.073,
+      "normalizedCorrelation": 0.0868
+    },
+    "transit/S_DoorOpen": {
+      "time": 0.109,
+      "normalizedCorrelation": 0.5475
+    },
+    "transit/S_DoorClose": {
+      "time": 31.019,
+      "normalizedCorrelation": 0.6312
+    },
+    "transit/S_CoachEngine": {
+      "time": 4.748,
+      "normalizedCorrelation": 0.9738
+    },
+    "transit/S_BootLeft": {
+      "time": 2.837,
+      "normalizedCorrelation": 0.2314
+    },
+    "transit/S_BootRight": {
+      "time": 2.834,
+      "normalizedCorrelation": 0.1064
+    },
+    "transit/S_Select": {
+      "time": 0.045,
+      "normalizedCorrelation": 0.288
+    },
+    "footstepOnApproach800to3300Hz": {
+      "time": 2.837,
+      "normalizedCorrelation": 0.4416
+    },
+    "footstepInCabinNegativeControl800to3300Hz": {
+      "time": 5.674,
+      "normalizedCorrelation": 0.1186
+    }
+  },
+  "videoSha256": "a8f47c0e90c72310a9c0812f6041057f026bbb0c72909139e0d49459e4ac7f65",
+  "videoBytes": 34304559,
+  "decoderVerified": true,
+  "streamSummary": [
+    "Duration: 00:00:51.24, start: 0.000000, bitrate: 5355 kb/s",
+    "Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuvj420p(pc, bt470bg/unknown/unknown, progressive), 1280x720 [SAR 1:1 DAR 16:9], 5156 kb/s, 29.99 fps, 30 tbr, 15360 tbn (default)",
+    "Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 193 kb/s (default)"
+  ],
+  "archiveContent": "The district briefing was recorded after the final portrait recook. Cinder driving and equipment close-ups use the corrected weapon meshes and surfaces. The coach route was recorded before those cosmetic armory and menu updates. All excerpts use the same Shipping executable.",
+  "archiveSha256": "d57aa2d82375ce72d9d4c43ca94a3eaa3b451f66b5538c2dae59a4442366581f",
+  "capturedFrames": 1347,
+  "audioVerification": "The Cinder bed and briefing theme were matched independently from the same master. The coach and both pneumatic door actions were matched to their dry waves. Left boot texture was detected during approach at 2.84 s, with higher similarity than the cabin negative control. A separate right boot could not be isolated in this clip."
+}

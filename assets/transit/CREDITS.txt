@@ -1,0 +1,27 @@
+DUST CIRCUIT  |  CINDER VALLEY TRANSIT
+
+School Bus, Grab3D. Grab3D released the geometry and textures under Creative
+Commons CC0 1.0 Universal. The source model was produced through Blender
+scripts. Grab3D discloses use of AI-assisted code for its tooling.
+https://grab3d.com/models/vehicles/school-bus/
+https://grab3d.com/dl/school-bus/LICENSE.txt
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Dust Circuit adapted the exterior for a playable Cinder Valley fleet coach
+and authored the connected passenger cabin, glazing apertures, aisle, entry
+stairs, seat frames, seat belts, cockpit, moving door leaves, wheel controls,
+instrument pointers and fleet markings. The coach runs on four Chaos vehicle
+wheel stations. All stops and the route identity are fictional.
+
+Adult operator. The body, skin, eyes, eyebrows, hair, work shirt, jeans, boots,
+rig and source animation clips are from the MakeHuman Community / MPFB and
+kblood's CharacterCreator generated asset library. The selected output assets
+are released under Creative Commons CC0 1.0 Universal.
+https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md
+https://github.com/kblood/CharacterCreator/tree/852e48f316b90a0937234886630e4fb4cdfd1f78/output
+https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md
+
+Dust Circuit assembled the operator, fitted the work clothes, adapted the skin
+and hair materials for Unreal, and authored the seated operating pose. The
+GlTF, FBX and Blender tools used during production are separate from the
+character data incorporated into the game.

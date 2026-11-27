@@ -1,0 +1,74 @@
+{
+  "medium": {
+    "preset": 1,
+    "resolution": [
+      1280,
+      720
+    ],
+    "renderer": "D3D12",
+    "requestedScenePercentage": 100,
+    "plateSource": "assets/vehicle-art/GaragePortrait.png",
+    "luminanceCorrelation": 0.9962,
+    "weaponPatchErrorCorrected": 7.826,
+    "weaponPatchErrorPrevious": 50.85,
+    "visibleFraction": 0.5503,
+    "runtimeSettingsDiff": [
+      "sg.ResolutionQuality=100",
+      "sg.ViewDistanceQuality=1",
+      "sg.AntiAliasingQuality=1",
+      "sg.ShadowQuality=1",
+      "sg.GlobalIlluminationQuality=1",
+      "sg.ReflectionQuality=1",
+      "sg.PostProcessQuality=1",
+      "sg.TextureQuality=1",
+      "sg.EffectsQuality=1",
+      "sg.FoliageQuality=1",
+      "sg.ShadingQuality=1",
+      "sg.LandscapeQuality=1"
+    ],
+    "binarySha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+    "master": {
+      "sampleRate": 48000,
+      "channels": 2,
+      "duration": 3.968,
+      "peakDbfs": -18.78,
+      "rmsDbfs": -31.31
+    }
+  },
+  "low": {
+    "preset": 0,
+    "resolution": [
+      1280,
+      720
+    ],
+    "renderer": "D3D12",
+    "requestedScenePercentage": 85,
+    "plateSource": "assets/vehicle-art/GaragePortrait.png",
+    "luminanceCorrelation": 0.9962,
+    "weaponPatchErrorCorrected": 7.826,
+    "weaponPatchErrorPrevious": 50.85,
+    "visibleFraction": 0.5503,
+    "runtimeSettingsDiff": [
+      "sg.ResolutionQuality=85",
+      "sg.ViewDistanceQuality=0",
+      "sg.AntiAliasingQuality=0",
+      "sg.ShadowQuality=0",
+      "sg.GlobalIlluminationQuality=0",
+      "sg.ReflectionQuality=0",
+      "sg.PostProcessQuality=0",
+      "sg.TextureQuality=0",
+      "sg.EffectsQuality=0",
+      "sg.FoliageQuality=0",
+      "sg.ShadingQuality=0",
+      "sg.LandscapeQuality=0"
+    ],
+    "binarySha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+    "master": {
+      "sampleRate": 48000,
+      "channels": 2,
+      "duration": 3.968,
+      "peakDbfs": -18.78,
+      "rmsDbfs": -31.31
+    }
+  }
+}

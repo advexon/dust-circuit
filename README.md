@@ -2,6 +2,12 @@
 
 Dust Circuit is a PC vehicle battle royale with offline play and direct-connect online multiplayer. The native Windows edition runs on Unreal Engine 5.5 and fields ten buggies across eight battlegrounds. Choose Solo, five Duos, or two teams of five. The WebView2 companion edition adds a garage and a four-event Circuit Tour.
 
+## Windows 0.10.0
+
+The district briefing opens onto a live vehicle bay. Choose **Bus route** or press **B** for Transit Shift, a separate school-bus route with an adult operator, working folding doors and cockpit and chase cameras. Choose **Deploy** to enter a buggy match. The eight competitive districts now share an industrial art kit, and the ten entrants have individual race numbers. Desktop graphics settings range from Low to Cinematic.
+
+[Windows player build](release/Dust-Circuit-PC-010-Windows.zip) · [Unreal project](unreal/DustCircuit/DustCircuit.uproject) · [Controls](unreal/DustCircuit/Tools/WINDOWS-QUICKSTART.txt) · [Production and QA scorecard](docs/QUALITY_SCORECARD.md)
+
 | Arena | Driving conditions |
 | --- | --- |
 | Cinder Basin | Sandstone cover and loose sand |

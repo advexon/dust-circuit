@@ -1,4 +1,5 @@
 #include "Modules/ModuleManager.h"
+#include "CircuitTakeRecorder.h"
 
 #if WITH_EDITOR
 #include "Engine/GameViewportClient.h"
@@ -14,6 +15,7 @@ class FDustCircuitEditorModule : public FDefaultGameModuleImpl
 public:
     void StartupModule() override
     {
+        Recorder.Startup();
         if (FParse::Param(FCommandLine::Get(), TEXT("DUMPMOVIE")) &&
             FParse::Value(FCommandLine::Get(), TEXT("CircuitFootage="), OutputDirectory) &&
             IFileManager::Get().MakeDirectory(*OutputDirectory, true))
@@ -24,6 +26,7 @@ public:
 
     void ShutdownModule() override
     {
+        Recorder.Shutdown();
         if (CaptureHandle.IsValid())
             UGameViewportClient::OnScreenshotCaptured().Remove(CaptureHandle);
     }
@@ -41,6 +44,7 @@ private:
             FPlatformMisc::RequestExitWithStatus(false, 1);
         }
     }
+    FCircuitTakeRecorder Recorder;
     FString OutputDirectory;
     FDelegateHandle CaptureHandle;
     int32 Frame = 0;
@@ -48,5 +52,11 @@ private:
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FDustCircuitEditorModule, DustCircuit, "DustCircuit");
 #else
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, DustCircuit, "DustCircuit");
+class FDustCircuitGameModule : public FDefaultGameModuleImpl
+{
+    FCircuitTakeRecorder Recorder;
+    void StartupModule() override { Recorder.Startup(); }
+    void ShutdownModule() override { Recorder.Shutdown(); }
+};
+IMPLEMENT_PRIMARY_GAME_MODULE(FDustCircuitGameModule, DustCircuit, "DustCircuit");
 #endif

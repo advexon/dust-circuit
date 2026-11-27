@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerInput.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
+#include "GameFramework/GameUserSettings.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "UnrealClient.h"
@@ -384,7 +385,13 @@ void ACircuitRoyale::WriteReport() const
     J->SetNumberField(TEXT("endZoneRadiusM"),LastActiveRadius/100);
     J->SetNumberField(TEXT("simulationRate"),UGameplayStatics::GetGlobalTimeDilation(this)); J->SetStringField(TEXT("renderer"),GDynamicRHI->GetName()); J->SetStringField(TEXT("gpu"),GRHIAdapterName); J->SetStringField(TEXT("cpu"),FPlatformMisc::GetCPUBrand());
     if(auto* V=GEngine->GameViewport->Viewport) J->SetStringField(TEXT("viewport"),V->GetSizeXY().ToString());
-    if(auto* Driver=Cast<ACircuitDriver>(GetWorld()->GetFirstPlayerController())) J->SetStringField(TEXT("graphicsPreset"),Driver->QualityLabel());
+    if(auto* Driver=Cast<ACircuitDriver>(GetWorld()->GetFirstPlayerController())){
+        J->SetStringField(TEXT("graphicsPresetLabel"),Driver->QualityLabel());
+        // Historical benchmark reports identify the numeric scalability tiers by these names.
+        const TCHAR* Presets[]={TEXT("Performance"),TEXT("Balanced"),TEXT("High"),TEXT("Epic"),TEXT("Cinematic")};
+        const int32 Tier=GEngine->GetGameUserSettings()->GetOverallScalabilityLevel();
+        J->SetStringField(TEXT("graphicsPreset"),Tier>=0 && Tier<UE_ARRAY_COUNT(Presets) ? Presets[Tier] : TEXT("Custom"));
+    }
     if(auto* C=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Lumen.DiffuseIndirect.Allow"))) J->SetBoolField(TEXT("lumenDiffuseAllowed"),C->GetInt()!=0);
     J->SetNumberField(TEXT("scalabilityResolutionQuality"),Scalability::GetQualityLevels().ResolutionQuality);
     J->SetNumberField(TEXT("globalIlluminationQuality"),Scalability::GetQualityLevels().GlobalIlluminationQuality);
@@ -397,6 +404,20 @@ void ACircuitRoyale::WriteReport() const
             {TEXT("sharpen"),TEXT("r.Tonemapper.Sharpen")}})
         if (auto* C=IConsoleManager::Get().FindConsoleVariable(Entry.Value)) J->SetNumberField(Entry.Key,C->GetFloat());
     if(auto* C=IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"))) J->SetBoolField(TEXT("vsync"),C->GetInt()!=0);
+    // The frame timer above measures wall time. Sample hardware/engine counters separately.
+    auto AddWorkSamples=[&](const TCHAR* Key,const TArray<double>& Samples){
+        if(Samples.IsEmpty())return;
+        TArray<double> Sorted=Samples;
+        Sorted.Sort();
+        auto Stats=MakeShared<FJsonObject>();
+        Stats->SetNumberField(TEXT("samples"),Sorted.Num());
+        Stats->SetNumberField(TEXT("medianMs"),Sorted[Sorted.Num()/2]);
+        Stats->SetNumberField(TEXT("p95Ms"),Sorted[FMath::CeilToInt(.95*Sorted.Num())-1]);
+        J->SetObjectField(Key,Stats);
+    };
+    AddWorkSamples(TEXT("gameThreadWork"),GameThreadMs);
+    AddWorkSamples(TEXT("renderThreadWork"),RenderThreadMs);
+    AddWorkSamples(TEXT("gpuFrameTime"),GpuFrameMs);
     J->SetObjectField(TEXT("frameTiming"),Timing(FrameMs)); J->SetObjectField(TEXT("openingGridFrameTiming"),Timing(OpeningMs));
     TArray<TSharedPtr<FJsonValue>> Cars,Events;
     for(auto& R:Rigs)
@@ -448,6 +469,36 @@ void ACircuitRoyale::WriteReport() const
 // Exercise the shipping player input stack without taking keyboard focus from the desktop.
 void ACircuitDriver::RunMenuCheck()
 {
+    if(FParse::Param(FCommandLine::Get(),TEXT("CircuitAllTiersCheck"))){
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,
+            [this,Step=0,Levels=TArray<TSharedPtr<FJsonValue>>()](float) mutable {
+                auto* Game=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
+                if(!Game || Game->Stage!=ECircuitStage::Selection)return true;
+                auto Key=[this](FKey K,bool Down){InputKey(FInputKeyParams(K,Down?IE_Pressed:IE_Released,Down?1.:0.,false));};
+                if(Step==0)Key(EKeys::Escape,true);
+                else if(Step==1)Key(EKeys::Escape,false);
+                else if((Step%2)==0){
+                    auto Row=MakeShared<FJsonObject>();
+                    Row->SetStringField(TEXT("preset"),QualityLabel());
+                    Row->SetBoolField(TEXT("inOptions"),IsPaused());
+                    auto* S=GEngine->GetGameUserSettings();
+                    Row->SetNumberField(TEXT("effects"),S->GetVisualEffectQuality());
+                    Row->SetNumberField(TEXT("viewDistance"),S->GetViewDistanceQuality());
+                    Row->SetNumberField(TEXT("foliage"),S->GetFoliageQuality());
+                    Row->SetNumberField(TEXT("shadows"),S->GetShadowQuality());
+                    Levels.Add(MakeShared<FJsonValueObject>(Row));
+                    if(Levels.Num()==6){
+                        auto Report=MakeShared<FJsonObject>();Report->SetArrayField(TEXT("cycle"),Levels);
+                        FString Json;auto W=TJsonWriterFactory<>::Create(&Json);FJsonSerializer::Serialize(Report,W);
+                        FFileHelper::SaveStringToFile(Json,*FPaths::Combine(ReportFolder(TEXT("MenuCheck")),TEXT("tiers.json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+                        FPlatformMisc::RequestExit(false);return false;
+                    }
+                    Key(EKeys::G,true);
+                }else Key(EKeys::G,false);
+                ++Step;return true;
+            }),.45f);
+        return;
+    }
     FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,
         [this,Step=0,Initial=FString(),Changed=FString(),Paused=false,Resumed=false](float) mutable {
         auto* Mode=GetWorld()->GetAuthGameMode<ACircuitRoyale>();

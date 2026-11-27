@@ -1,0 +1,148 @@
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\TidebreakPort-28902-ad3ada\Saved\Playtests\TidebreakPort-28902-ad3ada
+{
+  "winner": "Scorch",
+  "playerPlace": 7,
+  "matchSeconds": 144.48931884765625,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 10580,
+    "wallSeconds": 48.16308259963989,
+    "meanFps": 219.6703248408586,
+    "medianFrameMs": 3.2401010394096375,
+    "p95FrameMs": 7.945198565721512,
+    "p99FrameMs": 15.857096761465073
+  },
+  "openingGridFrameTiming": {
+    "frames": 4540,
+    "wallSeconds": 27.49080789834261,
+    "meanFps": 165.14611053950551,
+    "medianFrameMs": 5.48810139298439,
+    "p95FrameMs": 8.086998015642166,
+    "p99FrameMs": 8.706200867891312
+  }
+}
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\WhiteoutRelay-28801-84e55e\Saved\Playtests\WhiteoutRelay-28801-84e55e
+{
+  "winner": "Copperhead",
+  "playerPlace": 6,
+  "matchSeconds": 157.1343536376953,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 9282,
+    "wallSeconds": 52.37822800129652,
+    "meanFps": 177.2110350844676,
+    "medianFrameMs": 3.8917995989322662,
+    "p95FrameMs": 8.136898279190063,
+    "p99FrameMs": 34.40890088677406
+  },
+  "openingGridFrameTiming": {
+    "frames": 2853,
+    "wallSeconds": 20.965372998267412,
+    "meanFps": 136.08152834847124,
+    "medianFrameMs": 6.906300783157349,
+    "p95FrameMs": 8.357200771570206,
+    "p99FrameMs": 11.015400290489197
+  }
+}
+RESULT WhiteoutRelay-duos-28801 True 
+RESULT TidebreakPort-5v5-28902 True 
+START EmberCaldera-solo-29000
+START OsmicRally-duos-29301
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\OsmicRally-29301-8533ea\Saved\Playtests\OsmicRally-29301-8533ea
+{
+  "winner": "Rig 07",
+  "playerPlace": 1,
+  "matchSeconds": 117.07584381103516,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 5923,
+    "wallSeconds": 39.025375101715326,
+    "meanFps": 151.77304470648534,
+    "medianFrameMs": 6.379500031471252,
+    "p95FrameMs": 7.622700184583664,
+    "p99FrameMs": 10.90170070528984
+  },
+  "openingGridFrameTiming": {
+    "frames": 2302,
+    "wallSeconds": 16.66026319935918,
+    "meanFps": 138.17308721080374,
+    "medianFrameMs": 5.67290186882019,
+    "p95FrameMs": 9.02010127902031,
+    "p99FrameMs": 17.415598034858704
+  }
+}
+START SmallCircuit-5v5-29402
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\EmberCaldera-29000-124c55\Saved\Playtests\EmberCaldera-29000-124c55
+{
+  "winner": "Jackal",
+  "playerPlace": 2,
+  "matchSeconds": 200.04710388183594,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 13671,
+    "wallSeconds": 66.68984919786453,
+    "meanFps": 204.99371590178612,
+    "medianFrameMs": 4.2261965572834015,
+    "p95FrameMs": 7.064398378133774,
+    "p99FrameMs": 11.552203446626663
+  },
+  "openingGridFrameTiming": {
+    "frames": 3131,
+    "wallSeconds": 21.847688999027014,
+    "meanFps": 143.31035196168523,
+    "medianFrameMs": 5.685601383447647,
+    "p95FrameMs": 10.170500725507736,
+    "p99FrameMs": 17.611801624298096
+  }
+}
+RESULT EmberCaldera-solo-29000 True 
+RESULT OsmicRally-duos-29301 True 
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\SmallCircuit-29402-12c7fc\Saved\Playtests\SmallCircuit-29402-12c7fc
+{
+  "winner": "Sidewinder",
+  "playerPlace": 9,
+  "matchSeconds": 81.1797866821289,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 11360,
+    "wallSeconds": 27.05987050011754,
+    "meanFps": 419.8098435079597,
+    "medianFrameMs": 1.6776993870735168,
+    "p95FrameMs": 3.9759017527103424,
+    "p99FrameMs": 6.367098540067673
+  },
+  "openingGridFrameTiming": {
+    "frames": 1986,
+    "wallSeconds": 9.90363359823823,
+    "meanFps": 200.53245915249653,
+    "medianFrameMs": 3.784697502851486,
+    "p95FrameMs": 4.297800362110138,
+    "p99FrameMs": 6.2475986778736115
+  }
+}
+RESULT SmallCircuit-5v5-29402 True 
+START CinderBasin-solo-28700
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\CinderBasin-28700-475a94\Saved\Playtests\CinderBasin-28700-475a94
+{
+  "winner": "Sidewinder",
+  "playerPlace": 10,
+  "matchSeconds": 208.4022216796875,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 14786,
+    "wallSeconds": 69.46740699931979,
+    "meanFps": 212.8480195056767,
+    "medianFrameMs": 3.9614997804164886,
+    "p95FrameMs": 8.462898433208466,
+    "p99FrameMs": 11.586200445890427
+  },
+  "openingGridFrameTiming": {
+    "frames": 5088,
+    "wallSeconds": 18.27850430086255,
+    "meanFps": 278.35975615137727,
+    "medianFrameMs": 2.842899411916733,
+    "p95FrameMs": 5.651500076055527,
+    "p99FrameMs": 7.4122026562690735
+  }
+}
+RESULT CinderBasin-solo-28700 True 

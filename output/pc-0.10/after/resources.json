@@ -1,0 +1,642 @@
+{
+  "shippingSha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+  "renderer": "d3d12",
+  "quality": "performance",
+  "width": 1920,
+  "height": 1080,
+  "simulationRate": 1,
+  "seed": 79741,
+  "source": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\CinderBasin-79741-6b155c\\Saved\\Playtests\\CinderBasin-79741-6b155c",
+  "samples": [
+    {
+      "wallTime": 1795818218.4113266,
+      "workingSetMiB": 1606.8,
+      "privateMiB": 2941.5,
+      "adapterUsedMiB": 2205,
+      "adapterUtilPercent": 25
+    },
+    {
+      "wallTime": 1795818220.4775782,
+      "workingSetMiB": 1677.4,
+      "privateMiB": 3286.4,
+      "adapterUsedMiB": 2607,
+      "adapterUtilPercent": 97
+    },
+    {
+      "wallTime": 1795818222.5638282,
+      "workingSetMiB": 1615.6,
+      "privateMiB": 3111.2,
+      "adapterUsedMiB": 2600,
+      "adapterUtilPercent": 96
+    },
+    {
+      "wallTime": 1795818224.6641364,
+      "workingSetMiB": 1629.6,
+      "privateMiB": 3124.1,
+      "adapterUsedMiB": 2607,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818226.7622862,
+      "workingSetMiB": 1618.7,
+      "privateMiB": 3111.4,
+      "adapterUsedMiB": 2612,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818228.8396058,
+      "workingSetMiB": 1612.8,
+      "privateMiB": 3111.9,
+      "adapterUsedMiB": 2593,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818230.9373806,
+      "workingSetMiB": 1644.5,
+      "privateMiB": 3210.6,
+      "adapterUsedMiB": 2672,
+      "adapterUtilPercent": 96
+    },
+    {
+      "wallTime": 1795818233.015035,
+      "workingSetMiB": 1682.4,
+      "privateMiB": 3244.5,
+      "adapterUsedMiB": 2704,
+      "adapterUtilPercent": 0
+    },
+    {
+      "wallTime": 1795818235.076274,
+      "workingSetMiB": 1680.1,
+      "privateMiB": 3299.6,
+      "adapterUsedMiB": 2735,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818237.1489577,
+      "workingSetMiB": 1714.0,
+      "privateMiB": 3405.5,
+      "adapterUsedMiB": 2768,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818239.23009,
+      "workingSetMiB": 1723.9,
+      "privateMiB": 3413.2,
+      "adapterUsedMiB": 2798,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818241.3129368,
+      "workingSetMiB": 1731.4,
+      "privateMiB": 3417.2,
+      "adapterUsedMiB": 2768,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818243.3969092,
+      "workingSetMiB": 1690.1,
+      "privateMiB": 3372.9,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818245.4793084,
+      "workingSetMiB": 1709.4,
+      "privateMiB": 3405.1,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818247.5546148,
+      "workingSetMiB": 1669.8,
+      "privateMiB": 3372.5,
+      "adapterUsedMiB": 2797,
+      "adapterUtilPercent": 95
+    },
+    {
+      "wallTime": 1795818249.6549387,
+      "workingSetMiB": 1673.4,
+      "privateMiB": 3375.2,
+      "adapterUsedMiB": 2801,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818251.741398,
+      "workingSetMiB": 1661.3,
+      "privateMiB": 3360.8,
+      "adapterUsedMiB": 2802,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818253.8230572,
+      "workingSetMiB": 1668.3,
+      "privateMiB": 3362.1,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818255.904483,
+      "workingSetMiB": 1712.6,
+      "privateMiB": 3423.0,
+      "adapterUsedMiB": 2801,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818257.9846656,
+      "workingSetMiB": 1710.3,
+      "privateMiB": 3419.2,
+      "adapterUsedMiB": 2798,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818260.0659773,
+      "workingSetMiB": 1702.4,
+      "privateMiB": 3412.6,
+      "adapterUsedMiB": 2790,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818262.1520925,
+      "workingSetMiB": 1709.0,
+      "privateMiB": 3414.9,
+      "adapterUsedMiB": 2801,
+      "adapterUtilPercent": 96
+    },
+    {
+      "wallTime": 1795818264.23714,
+      "workingSetMiB": 1708.0,
+      "privateMiB": 3411.4,
+      "adapterUsedMiB": 2769,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818266.3161583,
+      "workingSetMiB": 1714.8,
+      "privateMiB": 3414.6,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818268.4022775,
+      "workingSetMiB": 1717.6,
+      "privateMiB": 3412.4,
+      "adapterUsedMiB": 2802,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818270.4800513,
+      "workingSetMiB": 1726.0,
+      "privateMiB": 3415.7,
+      "adapterUsedMiB": 2769,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818272.5607443,
+      "workingSetMiB": 1731.2,
+      "privateMiB": 3449.4,
+      "adapterUsedMiB": 2802,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818274.6427073,
+      "workingSetMiB": 1737.1,
+      "privateMiB": 3452.9,
+      "adapterUsedMiB": 2802,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818276.7217908,
+      "workingSetMiB": 1750.0,
+      "privateMiB": 3464.7,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818278.8076637,
+      "workingSetMiB": 1788.2,
+      "privateMiB": 3501.8,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 17
+    },
+    {
+      "wallTime": 1795818280.8668537,
+      "workingSetMiB": 1781.3,
+      "privateMiB": 3493.3,
+      "adapterUsedMiB": 2801,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818282.9506626,
+      "workingSetMiB": 1802.1,
+      "privateMiB": 3514.8,
+      "adapterUsedMiB": 2769,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818285.0242238,
+      "workingSetMiB": 1818.7,
+      "privateMiB": 3531.7,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818287.1058397,
+      "workingSetMiB": 1821.6,
+      "privateMiB": 3536.0,
+      "adapterUsedMiB": 2801,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818289.1884885,
+      "workingSetMiB": 1828.1,
+      "privateMiB": 3539.1,
+      "adapterUsedMiB": 2787,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818291.2705426,
+      "workingSetMiB": 1831.5,
+      "privateMiB": 3545.1,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818293.3547473,
+      "workingSetMiB": 1838.8,
+      "privateMiB": 3548.9,
+      "adapterUsedMiB": 2799,
+      "adapterUtilPercent": 94
+    },
+    {
+      "wallTime": 1795818295.4514976,
+      "workingSetMiB": 1847.9,
+      "privateMiB": 3563.2,
+      "adapterUsedMiB": 2789,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818297.5327592,
+      "workingSetMiB": 1854.6,
+      "privateMiB": 3566.7,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818299.617098,
+      "workingSetMiB": 1852.1,
+      "privateMiB": 3575.8,
+      "adapterUsedMiB": 2786,
+      "adapterUtilPercent": 91
+    },
+    {
+      "wallTime": 1795818301.7174034,
+      "workingSetMiB": 1855.6,
+      "privateMiB": 3580.3,
+      "adapterUsedMiB": 2801,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818303.7961955,
+      "workingSetMiB": 1862.3,
+      "privateMiB": 3583.6,
+      "adapterUsedMiB": 2769,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818305.8755386,
+      "workingSetMiB": 1871.6,
+      "privateMiB": 3590.6,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818307.959684,
+      "workingSetMiB": 1878.2,
+      "privateMiB": 3610.9,
+      "adapterUsedMiB": 2768,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818310.038886,
+      "workingSetMiB": 1885.8,
+      "privateMiB": 3615.8,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818312.1224325,
+      "workingSetMiB": 1892.4,
+      "privateMiB": 3619.1,
+      "adapterUsedMiB": 2776,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818314.2085574,
+      "workingSetMiB": 1899.0,
+      "privateMiB": 3622.4,
+      "adapterUsedMiB": 2799,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818316.2884912,
+      "workingSetMiB": 1905.9,
+      "privateMiB": 3625.9,
+      "adapterUsedMiB": 2768,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818318.3775527,
+      "workingSetMiB": 1913.6,
+      "privateMiB": 3630.1,
+      "adapterUsedMiB": 2799,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818320.4774988,
+      "workingSetMiB": 1910.0,
+      "privateMiB": 3656.4,
+      "adapterUsedMiB": 2798,
+      "adapterUtilPercent": 97
+    },
+    {
+      "wallTime": 1795818322.5787659,
+      "workingSetMiB": 1859.2,
+      "privateMiB": 3622.7,
+      "adapterUsedMiB": 2793,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818324.6628478,
+      "workingSetMiB": 1865.4,
+      "privateMiB": 3626.9,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818326.7445092,
+      "workingSetMiB": 1870.9,
+      "privateMiB": 3629.9,
+      "adapterUsedMiB": 2801,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818328.8156347,
+      "workingSetMiB": 1876.4,
+      "privateMiB": 3632.4,
+      "adapterUsedMiB": 2803,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818330.8994648,
+      "workingSetMiB": 1882.8,
+      "privateMiB": 3635.8,
+      "adapterUsedMiB": 2800,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818333.0021708,
+      "workingSetMiB": 1888.7,
+      "privateMiB": 3637.6,
+      "adapterUsedMiB": 2799,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818335.0798714,
+      "workingSetMiB": 1908.1,
+      "privateMiB": 3655.8,
+      "adapterUsedMiB": 2797,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818337.164022,
+      "workingSetMiB": 1914.0,
+      "privateMiB": 3689.4,
+      "adapterUsedMiB": 2785,
+      "adapterUtilPercent": 84
+    },
+    {
+      "wallTime": 1795818339.2499309,
+      "workingSetMiB": 1796.0,
+      "privateMiB": 3545.9,
+      "adapterUsedMiB": 2798,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818341.332787,
+      "workingSetMiB": 1780.8,
+      "privateMiB": 3530.8,
+      "adapterUsedMiB": 2798,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818343.417507,
+      "workingSetMiB": 1789.7,
+      "privateMiB": 3540.4,
+      "adapterUsedMiB": 2798,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818345.492184,
+      "workingSetMiB": 1789.7,
+      "privateMiB": 3546.8,
+      "adapterUsedMiB": 2776,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818347.5722892,
+      "workingSetMiB": 1860.7,
+      "privateMiB": 3749.7,
+      "adapterUsedMiB": 2926,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818349.6560726,
+      "workingSetMiB": 1865.2,
+      "privateMiB": 3754.7,
+      "adapterUsedMiB": 2896,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818351.735752,
+      "workingSetMiB": 1877.2,
+      "privateMiB": 3768.3,
+      "adapterUsedMiB": 2926,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818353.8184354,
+      "workingSetMiB": 1815.7,
+      "privateMiB": 3706.3,
+      "adapterUsedMiB": 2928,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818355.904291,
+      "workingSetMiB": 1795.1,
+      "privateMiB": 3684.3,
+      "adapterUsedMiB": 2928,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818357.9880996,
+      "workingSetMiB": 1809.6,
+      "privateMiB": 3701.6,
+      "adapterUsedMiB": 2927,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818360.0745542,
+      "workingSetMiB": 1813.7,
+      "privateMiB": 3704.0,
+      "adapterUsedMiB": 2896,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818362.146812,
+      "workingSetMiB": 1817.8,
+      "privateMiB": 3706.4,
+      "adapterUsedMiB": 2926,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818364.222249,
+      "workingSetMiB": 1837.9,
+      "privateMiB": 3730.8,
+      "adapterUsedMiB": 2896,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818366.305584,
+      "workingSetMiB": 1837.8,
+      "privateMiB": 3733.3,
+      "adapterUsedMiB": 2926,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818368.382926,
+      "workingSetMiB": 1838.9,
+      "privateMiB": 3736.0,
+      "adapterUsedMiB": 2896,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818370.4607294,
+      "workingSetMiB": 1842.6,
+      "privateMiB": 3746.2,
+      "adapterUsedMiB": 2926,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818372.5351105,
+      "workingSetMiB": 1846.6,
+      "privateMiB": 3748.7,
+      "adapterUsedMiB": 2911,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818374.6095917,
+      "workingSetMiB": 1850.9,
+      "privateMiB": 3751.2,
+      "adapterUsedMiB": 2927,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818376.7103238,
+      "workingSetMiB": 1855.2,
+      "privateMiB": 3753.6,
+      "adapterUsedMiB": 2927,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818378.7920141,
+      "workingSetMiB": 1860.0,
+      "privateMiB": 3756.7,
+      "adapterUsedMiB": 2926,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818380.875997,
+      "workingSetMiB": 1864.3,
+      "privateMiB": 3770.7,
+      "adapterUsedMiB": 2903,
+      "adapterUtilPercent": 93
+    },
+    {
+      "wallTime": 1795818382.9600737,
+      "workingSetMiB": 1868.6,
+      "privateMiB": 3773.6,
+      "adapterUsedMiB": 2925,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818385.0448236,
+      "workingSetMiB": 1873.5,
+      "privateMiB": 3776.7,
+      "adapterUsedMiB": 2896,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818387.1278853,
+      "workingSetMiB": 1878.7,
+      "privateMiB": 3779.9,
+      "adapterUsedMiB": 2925,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818389.2003095,
+      "workingSetMiB": 1883.6,
+      "privateMiB": 3783.0,
+      "adapterUsedMiB": 2896,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818391.284545,
+      "workingSetMiB": 1888.7,
+      "privateMiB": 3786.2,
+      "adapterUsedMiB": 2926,
+      "adapterUtilPercent": 98
+    },
+    {
+      "wallTime": 1795818393.3664696,
+      "workingSetMiB": 1893.6,
+      "privateMiB": 3789.4,
+      "adapterUsedMiB": 2925,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818395.4705553,
+      "workingSetMiB": 1898.6,
+      "privateMiB": 3807.8,
+      "adapterUsedMiB": 2928,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818397.5547876,
+      "workingSetMiB": 1903.2,
+      "privateMiB": 3810.7,
+      "adapterUsedMiB": 2930,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818399.6389573,
+      "workingSetMiB": 1778.8,
+      "privateMiB": 3668.9,
+      "adapterUsedMiB": 2922,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818401.7102666,
+      "workingSetMiB": 1812.9,
+      "privateMiB": 3831.0,
+      "adapterUsedMiB": 3026,
+      "adapterUtilPercent": 99
+    },
+    {
+      "wallTime": 1795818403.7908168,
+      "workingSetMiB": 1429.7,
+      "privateMiB": 2944.5,
+      "adapterUsedMiB": 1878,
+      "adapterUtilPercent": 0
+    }
+  ]
+}

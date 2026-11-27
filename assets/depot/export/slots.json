@@ -1,0 +1,62 @@
+{
+  "modular_factory_facade_trim_01": [
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_trim_01_diff_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_trim_01_nor_gl_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_trim_01_arm_1k.jpg"
+  ],
+  "modular_factory_facade_windows": [
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_windows_diff_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_windows_nor_gl_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_windows_arm_1k.jpg"
+  ],
+  "modular_factory_facade_windows_glass": [
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_windows_diff_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_windows_nor_gl_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_windows_arm_1k.jpg"
+  ],
+  "modular_factory_facade_garage": [
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_garage_diff_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_garage_nor_gl_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_garage_arm_1k.jpg"
+  ],
+  "modular_factory_facade_brick": [
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_brick_diff_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_brick_nor_gl_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_brick_arm_1k.jpg"
+  ],
+  "modular_factory_facade_brick_doors": [
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_doors_diff_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_doors_nor_gl_1k.jpg",
+    "source\\modular_factory_facade\\textures\\modular_factory_facade_doors_arm_1k.jpg"
+  ],
+  "modular_electricity_poles_pieces": [
+    "source\\modular_electricity_poles\\textures\\modular_electricity_poles_pieces_diff_1k.jpg",
+    "source\\modular_electricity_poles\\textures\\modular_electricity_poles_pieces_nor_gl_1k.jpg",
+    "source\\modular_electricity_poles\\textures\\modular_electricity_poles_pieces_arm_1k.jpg"
+  ],
+  "modular_electricity_poles": [
+    "source\\modular_electricity_poles\\textures\\modular_electricity_poles_diff_1k.jpg",
+    "source\\modular_electricity_poles\\textures\\modular_electricity_poles_nor_gl_1k.jpg",
+    "source\\modular_electricity_poles\\textures\\modular_electricity_poles_arm_1k.jpg"
+  ],
+  "utility_box_02": [
+    "source\\utility_box_02\\textures\\utility_box_02_diff_1k.jpg",
+    "source\\utility_box_02\\textures\\utility_box_02_nor_gl_1k.jpg",
+    "source\\utility_box_02\\textures\\utility_box_02_arm_1k.jpg"
+  ],
+  "depot_roof": [
+    "source/worn_corrugated_iron/Diffuse.jpg",
+    "source/worn_corrugated_iron/nor_dx.jpg",
+    "source/worn_corrugated_iron/arm.jpg"
+  ],
+  "enamel_sign": [
+    "art/Enamel.jpg",
+    null,
+    null
+  ],
+  "line_jacket": [
+    null,
+    null,
+    null
+  ]
+}

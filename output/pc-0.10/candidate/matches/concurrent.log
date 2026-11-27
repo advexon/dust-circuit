@@ -1,0 +1,67 @@
+START Terrain002-duos-29201
+START Terrain001-duos-29101
+START CinderBasin-solo-28700
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\Terrain002-29201-b51322\Saved\Playtests\Terrain002-29201-b51322
+{
+  "winner": "Sidewinder",
+  "playerPlace": 5,
+  "matchSeconds": 286.2181396484375,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 2483,
+    "wallSeconds": 97.81215859949589,
+    "meanFps": 25.385392118447708,
+    "medianFrameMs": 30.18829971551895,
+    "p95FrameMs": 92.8444005548954,
+    "p99FrameMs": 149.77259933948517
+  },
+  "openingGridFrameTiming": {
+    "frames": 898,
+    "wallSeconds": 55.44510680064559,
+    "meanFps": 16.19619930084694,
+    "medianFrameMs": 45.34659907221794,
+    "p95FrameMs": 110.91749742627144,
+    "p99FrameMs": 457.95129984617233
+  }
+}
+CinderBasin-solo-28700 Traceback (most recent call last):
+  File "Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Tools\playtest-matrix.py", line 89, in one
+    report_dir = playtest.run(seed, 1920, 1080, executable=binary, arena=arena, mode=mode, offscreen=True,
+                              renderer="d3d12", simulation_rate=3, verify_minimap=True, graphics="performance")
+  File "Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Tools\playtest-windows.py", line 32, in run
+    verify_report(output, profile, arena, mode, graphics, verify_minimap, verify_player_loadout, verify_surface, verify_combat, verify_damage, verify_squad)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Tools\playtest-windows.py", line 179, in verify_report
+    assert report["gridChassisDrawn"] and report["gridGroundDrawn"] and not report["gridVisibilityFallback"], "A required starting-grid component was not shown before the countdown"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: A required starting-grid component was not shown before the countdown
+
+MATCH {"arena": "Terrain002", "mode": "duos", "seed": 29201, "passed": true, "winner": "Sidewinder", "seconds": 286.22, "driverEliminations": 7, "stormKnockouts": 2, "rallyVisitors": 7, "rallyBoxesBroken": 0, "rally": "Summit Camp", "contestSeconds": 74.16, "finalDuelStart": 264.48, "finalDuelHit": -1, "lastHit": 264.48, "gridSpan": 963.3, "surgeWarning": 284.02, "surgeStarted": -1, "stormScheduleSeconds": 286.22}
+START WhiteoutRelay-duos-28801
+MATCH {"arena": "CinderBasin", "mode": "solo", "seed": 28700, "passed": false, "winner": "Jackal", "seconds": 165.37, "driverEliminations": 7, "stormKnockouts": 2, "rallyVisitors": 0, "rallyBoxesBroken": 0, "rally": "", "contestSeconds": 0, "finalDuelStart": 148.72, "finalDuelHit": 165.37, "lastHit": 165.37, "gridSpan": 1556.0, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 165.37}
+START TidebreakPort-5v5-28902
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\Terrain001-29101-bac91a\Saved\Playtests\Terrain001-29101-bac91a
+{
+  "winner": "Dust Devil",
+  "playerPlace": 4,
+  "matchSeconds": 312.8284912109375,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 6945,
+    "wallSeconds": 106.91233709827065,
+    "meanFps": 64.95976225471867,
+    "medianFrameMs": 11.604201048612595,
+    "p95FrameMs": 40.2722992002964,
+    "p99FrameMs": 56.613996624946594
+  },
+  "openingGridFrameTiming": {
+    "frames": 896,
+    "wallSeconds": 40.705557599663734,
+    "meanFps": 22.011736304219102,
+    "medianFrameMs": 36.24739870429039,
+    "p95FrameMs": 63.941799104213715,
+    "p99FrameMs": 528.8095995783806
+  }
+}
+MATCH {"arena": "Terrain001", "mode": "duos", "seed": 29101, "passed": true, "winner": "Dust Devil", "seconds": 312.83, "driverEliminations": 5, "stormKnockouts": 3, "rallyVisitors": 9, "rallyBoxesBroken": 0, "rally": "Ridge Camp", "contestSeconds": 200.73, "finalDuelStart": 307.33, "finalDuelHit": -1, "lastHit": 246.62, "gridSpan": 1002.8, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 312.83}
+START EmberCaldera-solo-29000

@@ -1,5 +1,6 @@
 #include "CircuitHUD.h"
 #include "CircuitMountainCamera.h"
+#include "CircuitTransitSound.h"
 #include "CircuitInterface.h"
 #include "CircuitRoyale.h"
 #include "CircuitOnline.h"
@@ -117,7 +118,7 @@ void ACircuitDriver::ExitToDesktop()
 }
 FString ACircuitDriver::QualityLabel() const
 {
-    const TCHAR* Names[]={TEXT("Performance"),TEXT("Balanced"),TEXT("High"),TEXT("Epic"),TEXT("Cinematic")};
+    const TCHAR* Names[]={TEXT("Low"),TEXT("Medium"),TEXT("High"),TEXT("Ultra"),TEXT("Cinematic")};
     const int32 Q=GEngine->GetGameUserSettings()->GetOverallScalabilityLevel();
     return Q>=0 && Q<5?Names[Q]:TEXT("Custom");
 }
@@ -129,6 +130,8 @@ void ACircuitDriver::CycleQuality()
 
 ACircuitHUD::ACircuitHUD()
 {
+    static ConstructorHelpers::FObjectFinderOptional<UTexture2D> Plate(TEXT("/Game/DustCircuit/Art/T_GaragePortrait"));
+    GaragePlate=Plate.Get();
     static ConstructorHelpers::FObjectFinder<UFont> Face(TEXT("/Engine/EngineFonts/Roboto"));
     ChartFont=Face.Object;
     static ConstructorHelpers::FObjectFinder<UTexture2D> Icons(TEXT("/Game/DustCircuit/Armory/T_LoadoutAtlas"));
@@ -148,6 +151,7 @@ void ACircuitHUD::DrawHUD()
     Super::DrawHUD();
     auto* Server=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
     if(!Canvas) return;
+    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->BriefingMusic(Server && Server->Stage==ECircuitStage::Selection);
     const float S=FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f);
     const float W=Canvas->SizeX/S,H=Canvas->SizeY/S;
     const FLinearColor Ink(.022,.031,.039,.9), White(.98,.97,.91,1), Faint(.64,.71,.72,1), Teal(.23,.91,.86,1), Gold(1,.64,.22,1), Red(1,.30,.17,1);
@@ -190,19 +194,25 @@ void ACircuitHUD::DrawHUD()
         Box(0,0,W,H,FLinearColor(.012,.017,.02,1));
         const float PhotoW=FMath::Min(W,1280.f),PhotoH=PhotoW*.5625f;
         DrawTexture(VenueArt[Venue],(W-PhotoW)*.5f*S,(H-PhotoH)*.5f*S,PhotoW*S,PhotoH*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-        Box(0,H-112,W,112,FLinearColor(.012,.017,.02,.92));
-        DrawLabel(FString(ACircuitRoyale::VenueName(Venue)).ToUpper(),{(W-PhotoW)*.5f+44,H-92},36,S,White,TEXT("Bold Italic"));
+        DrawScrim({0,H-226},{W,226},S,CircuitInterface::Color(0x0a1111,0),CircuitInterface::Carbon);
+        const float Left=(W-PhotoW)*.5f+44;
+        DrawLabel(Waiting?TEXT("MULTIPLAYER GRID"):TEXT("DISTRICT DEPLOYMENT"),{Left,H-155},15,S,CircuitInterface::Mint,TEXT("Bold"));
+        DrawLabel(FString(ACircuitRoyale::VenueName(Venue)).ToUpper(),{Left-2,H-135},45,S,White,TEXT("Bold Italic"));
+        const FString Format=ACircuitRoyale::FormatName(Server?Server->Format:ECircuitFormat(Net->Format));
+        DrawLabel(Format+TEXT("   /   10 drivers"),{Left,H-78},18,S,White);
+        Box(Left,H-51,PhotoW-88,1,CircuitInterface::Rail);
         FString Status=TEXT("Preparing the starting grid");
         if(Waiting && Server)Status=FString::Printf(TEXT("HOST LOBBY    %s    /    %d of 10 human drivers    /    ENTER  Start    M  Leave"),*Server->LobbyEndpoint,GetWorld()->GetNumPlayerControllers());
         else if(Waiting)Status=FString::Printf(TEXT("ONLINE GRID    %d of 10 human drivers    /    Waiting for host"),Net->Humans);
         else if(Server)Status+=TEXT("    /    M  District selection");
-        DrawLabel(Status,{(W-PhotoW)*.5f+46,H-46},18,S,Faint);
+        DrawLabel(Status,{Left,H-40},17,S,Faint);
         return;
     }
     const FCircuitRaceView Race=Server ? FCircuitRaceView{Server->Rigs,Server->Caches,Server->Sites,Server->Feed,Server->TeamPlace,
         Server->Zone,Server->Stage,Server->Format,Server->Venue,0,Server->Watched,Server->Waypoint,Server->AliveCount,
         Server->TeamsAlive,Server->Winner,Server->Lock,Server->Clock,Server->Countdown,Server->ShowAtlas,Server->WideMinimap,Server->SupplySite,Server->SquadOrderFor(0),Server->GetActiveBotDifficulty()}
         : Net->View(Guest->Seat,Guest->Watched,Guest->Waypoint,Guest->Chart,Guest->Wide,Guest->SquadSite);
+    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->SetDistrict(Race.Venue);
     const auto* G=&Race;
     if(!G->Rigs.IsValidIndex(G->LocalId) || !G->Rigs.IsValidIndex(G->Watched) || !G->Rigs[G->Watched].Car.IsValid())return;
     RefreshEnemyContacts(Race);

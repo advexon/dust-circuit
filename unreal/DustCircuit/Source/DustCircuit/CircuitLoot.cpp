@@ -23,8 +23,13 @@ UStaticMeshComponent* FitMesh(AActor* Owner,UStaticMesh* Mesh,const FVector& Off
 }
 }
 
-void ACircuitRoyale::MountStandardGun(FCircuitRig& Rig)
+void ACircuitRoyale::MountStandardGun(FCircuitRig& Rig,int32 GridSeat)
 {
+    if(GridPlates.IsValidIndex(GridSeat) && GridPlates[GridSeat]){
+        auto* Identity=FitMesh(Rig.Car.Get(),GridPlates[GridSeat],FVector::ZeroVector);
+        Identity->SetCastShadow(false);
+        Identity->SetCullDistance(14500.f);
+    }
     // A compact centre gun leaves the two side positions for looted equipment.
     auto* Mount=FitMesh(Rig.Car.Get(),StandardModel,FVector(50,0,151));
     Rig.PrimaryMount=Mount;

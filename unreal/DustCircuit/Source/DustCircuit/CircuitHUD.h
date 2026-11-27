@@ -91,7 +91,10 @@ private:
                     FName Face=TEXT("Regular"), float Anchor=0, bool Shadow=false);
     void DrawLandmark(FVector2D Point, const FString& Name, int32 Index, bool Pinned, float Scale);
     void DrawFlag(FVector2D Point, float Scale, FLinearColor Color);
+    UPROPERTY(Transient) TObjectPtr<class ACircuitShowroom> Showroom;
+    int32 PreviousBriefingChoice=INDEX_NONE;
     UPROPERTY() TObjectPtr<class UFont> ChartFont;
+    UPROPERTY() TObjectPtr<class UTexture2D> GaragePlate;
     UPROPERTY() TObjectPtr<class UTexture2D> LoadoutAtlas;
     UPROPERTY() TArray<TObjectPtr<class UTexture2D>> VenueArt;
     FCircuitRoadPlanner RoadPlanner;

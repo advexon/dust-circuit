@@ -203,6 +203,7 @@ private:
     UPROPERTY() TObjectPtr<USoundBase> LootSound;
     UPROPERTY() TObjectPtr<UStaticMesh> RackModel;
     UPROPERTY() TObjectPtr<UStaticMesh> StandardModel;
+    UPROPERTY() TArray<TObjectPtr<UStaticMesh>> GridPlates;
     UPROPERTY() TObjectPtr<UStaticMesh> GunModel;
     UPROPERTY() TObjectPtr<UStaticMesh> ScatterModel;
     UPROPERTY() TObjectPtr<UStaticMesh> PodModel;
@@ -223,6 +224,11 @@ private:
     float FieldAt = -1, ResultAge = 0;
     FString RunName;
     TArray<double> FrameMs, OpeningMs;
+    TArray<double> GameThreadMs, RenderThreadMs, GpuFrameMs;
+    float NextThreadSample=0;
+#if !UE_BUILD_SHIPPING
+    bool RecordedProfileCapture=false;
+#endif
     TArray<FCircuitElimination> Eliminations;
     double LastFrameWall = 0;
     float TurnCaptureSpeed=0.f, TurnCaptureYawRate=0.f;
@@ -269,7 +275,7 @@ private:
     void PullTriggers(int32 Id,int32 Aim,uint8 Buttons,bool& Spent);
     void DiscardItem(int32 Id);
     int32 TacticalSlot(int32 Id,int32 Aim) const;
-    void MountStandardGun(FCircuitRig& Rig);
+    void MountStandardGun(FCircuitRig& Rig,int32 GridSeat=0);
     void SyncLootMounts(FCircuitRig& Rig);
     void PopulateCaches();
     void PlaceCache(FVector Spot,ECacheGear Gear,int32 Rounds,bool IsSalvage);

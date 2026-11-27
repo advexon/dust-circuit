@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Tools\playtest-practice.py", line 30, in main
+    code = game.wait(timeout=110)
+  File "C:\Users\sisho\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1280, in wait
+    return self._wait(timeout=timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\sisho\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1609, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['Z:\\HiggsField Calculator\\dust-circuit\\release\\Dust-Circuit-PC-010\\Windows\\DustCircuit.exe', '-CircuitPracticeCheck', '-d3d12', '-unattended', '-windowed', '-ForceRes', '-ResX=1920', '-ResY=1080', '-NoSplash', '-UserDir=Z:/HiggsField Calculator/dust-circuit/unreal/DustCircuit/Saved/QAProfiles/DrivingSchool-8121845d/', '-CircuitPracticeClickReturn', '-RenderOffScreen']' timed out after 110 seconds
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Tools\playtest-practice.py", line 52, in <module>
+    main()
+    ~~~~^^
+  File "Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Tools\playtest-practice.py", line 33, in main
+    raise RuntimeError(f"Driving school did not return within 110 s. Test profile: {profile}") from exc
+RuntimeError: Driving school did not return within 110 s. Test profile: Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\DrivingSchool-8121845d

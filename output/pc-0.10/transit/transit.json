@@ -1,0 +1,19 @@
+{
+	"passed": true,
+	"menuButton": true,
+	"isolatedFromRoyale": true,
+	"boardings": 1,
+	"exits": 1,
+	"cameraSwaps": 2,
+	"doorsOpened": 4,
+	"stopsServiced": 3,
+	"seconds": 37.742347717285156,
+	"walkedMetres": 3.4544572830200195,
+	"peakKmh": 30.449321746826172,
+	"travelMetres": 141.18641662597656,
+	"step": 9,
+	"distanceToStop": 0,
+	"busLocation": "X=-48367.109 Y=-49064.004 Z=380.271",
+	"operatorLocation": "X=-48005.733 Y=-49106.933 Z=464.685",
+	"returnedToBriefing": true
+}

@@ -1,0 +1,9 @@
+Dust Circuit fleet identity and surface finish
+
+GaragePortrait.png is an original Unreal Engine studio rendering of the playable offroad rig and Cinder Valley adult operator. The fitted project assets are credited in Armory.txt and Transit.txt. The original raw 960 × 528 frame is also the lower-cost briefing portrait. To rebuild it, run the editor game with -CircuitBakePortrait, copy Saved/GaragePortrait.png here, then run Tools/import_garage_plate.py in the editor.
+
+The enamel grid plates, call-sign graphics, measured vehicle mounting geometry and casing finish were authored for Dust Circuit. The numbers and driver names use the Roboto family included with Unreal Engine. Roboto is by Christian Robertson / Google, distributed under Apache License 2.0. See Roboto-LICENSE.txt.
+
+The worked-metal grain uses the Rusty Painted Metal scan by Amal Kumar via Poly Haven, CC0. The material also retains the source Fab blaster artwork. For the original models and their creators, see Armory.txt.
+https://polyhaven.com/a/rusty_painted_metal
+https://polyhaven.com/license

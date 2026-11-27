@@ -1,0 +1,96 @@
+{
+	"trials": [
+		{
+			"case": "wall_nudge",
+			"contacts": 1,
+			"closingKmh": 9,
+			"cueCause": 0,
+			"cueBearing": 255,
+			"cueFired": false,
+			"driverLoss": 0,
+			"targetLoss": 0,
+			"wear": false
+		},
+		{
+			"case": "wall_square",
+			"contacts": 1,
+			"closingKmh": 64.799995422363281,
+			"cueCause": 4,
+			"cueBearing": 0,
+			"cueFired": true,
+			"driverLoss": 35.458526611328125,
+			"targetLoss": 0,
+			"wear": true,
+			"repairedHull": 100,
+			"repairedWearRadius": 0
+		},
+		{
+			"case": "wall_glance",
+			"contacts": 1,
+			"closingKmh": 17.279998779296875,
+			"cueCause": 4,
+			"cueBearing": 0,
+			"cueFired": true,
+			"driverLoss": 0.15982818603515625,
+			"targetLoss": 0,
+			"wear": false
+		},
+		{
+			"case": "ram_nudge",
+			"contacts": 1,
+			"closingKmh": 8.9999656677246094,
+			"cueCause": 0,
+			"cueBearing": 255,
+			"cueFired": false,
+			"driverLoss": 0,
+			"targetLoss": 0,
+			"wear": false
+		},
+		{
+			"case": "ram_square",
+			"contacts": 1,
+			"closingKmh": 64.799842834472656,
+			"cueCause": 3,
+			"cueBearing": 0,
+			"cueFired": true,
+			"driverLoss": 16.896041870117188,
+			"targetLoss": 29.548591613769531,
+			"wear": true
+		},
+		{
+			"case": "ram_convoy",
+			"contacts": 1,
+			"closingKmh": 8.9999790191650391,
+			"cueCause": 0,
+			"cueBearing": 255,
+			"cueFired": false,
+			"driverLoss": 0,
+			"targetLoss": 0,
+			"wear": false
+		},
+		{
+			"case": "teammate",
+			"contacts": 1,
+			"closingKmh": 64.799873352050781,
+			"cueCause": 0,
+			"cueBearing": 255,
+			"cueFired": false,
+			"driverLoss": 0,
+			"targetLoss": 0,
+			"wear": false
+		},
+		{
+			"case": "ram_wreck",
+			"contacts": 1,
+			"closingKmh": 64.799797058105469,
+			"cueCause": 3,
+			"cueBearing": 0,
+			"cueFired": true,
+			"driverLoss": 16.895965576171875,
+			"targetLoss": 8,
+			"wear": true
+		}
+	],
+	"wreckBlasts": 1,
+	"ramKills": 1
+}

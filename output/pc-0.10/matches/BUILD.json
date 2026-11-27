@@ -1,0 +1,11 @@
+{
+  "match_harness_signature": "41883aeaf6858af79c8e2b56bd05f7e67ceed89989e84d22f591db45a54d40f1",
+  "scope": "Gameplay and environment cook before the final briefing portrait refresh",
+  "sha256": {
+    "DustCircuit.exe": "2de77746697c66d79d8313c0e8cfefd0a8997815ea59526377ee25a7828ee3e5",
+    "DustCircuit-Win64-Shipping.exe": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+    "DustCircuit-Windows.pak": "30c3a8234136013b2f08cc0f6151162fbf8864c6ba68ef624e47baa8e0eb9a80",
+    "DustCircuit-Windows.ucas": "e03e21ac506c460c2c6b37dd66faaaa35e2deb7bda826c0788f18423484f192e",
+    "DustCircuit-Windows.utoc": "996e4a6954bda08f5a7e447e534ec2d4906f743938ef05feeda2735dca1ceece"
+  }
+}

@@ -1,0 +1,200 @@
+START Terrain002-duos-29201
+START Terrain001-duos-29101
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\Terrain002-29201-abe45a\Saved\Playtests\Terrain002-29201-abe45a
+{
+  "winner": "Redline",
+  "playerPlace": 5,
+  "matchSeconds": 206.59353637695312,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 13050,
+    "wallSeconds": 68.87247309833765,
+    "meanFps": 189.4806359191853,
+    "medianFrameMs": 4.593100398778915,
+    "p95FrameMs": 7.191002368927002,
+    "p99FrameMs": 8.041299879550934
+  },
+  "openingGridFrameTiming": {
+    "frames": 2047,
+    "wallSeconds": 13.476314898580313,
+    "meanFps": 151.89612408178775,
+    "medianFrameMs": 4.9546994268894196,
+    "p95FrameMs": 7.3809027671813965,
+    "p99FrameMs": 10.555200278759003
+  }
+}
+MATCH {"arena": "Terrain002", "mode": "duos", "seed": 29201, "passed": true, "winner": "Redline", "seconds": 206.59, "driverEliminations": 8, "stormKnockouts": 0, "rallyVisitors": 7, "rallyBoxesBroken": 5, "rally": "Summit Camp", "contestSeconds": 52.3, "finalDuelStart": 115.25, "finalDuelHit": 206.59, "lastHit": 206.59, "gridSpan": 963.3, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 206.59}
+START CinderBasin-solo-28700
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\Terrain001-29101-1ce9e5\Saved\Playtests\Terrain001-29101-1ce9e5
+{
+  "winner": "Dust Devil",
+  "playerPlace": 7,
+  "matchSeconds": 288.1332702636719,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 18883,
+    "wallSeconds": 96.0924515016377,
+    "meanFps": 196.50867164813855,
+    "medianFrameMs": 4.556499421596527,
+    "p95FrameMs": 7.104799151420593,
+    "p99FrameMs": 7.872600108385086
+  },
+  "openingGridFrameTiming": {
+    "frames": 1747,
+    "wallSeconds": 11.701575499027967,
+    "meanFps": 149.2961353917787,
+    "medianFrameMs": 5.058597773313522,
+    "p95FrameMs": 7.672101259231567,
+    "p99FrameMs": 12.041501700878143
+  }
+}
+MATCH {"arena": "Terrain001", "mode": "duos", "seed": 29101, "passed": true, "winner": "Dust Devil", "seconds": 288.13, "driverEliminations": 8, "stormKnockouts": 0, "rallyVisitors": 6, "rallyBoxesBroken": 2, "rally": "Ridge Camp", "contestSeconds": 170.98, "finalDuelStart": 208.0, "finalDuelHit": 288.13, "lastHit": 288.13, "gridSpan": 1002.8, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 288.13}
+START WhiteoutRelay-duos-28801
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\CinderBasin-28700-5809f4\Saved\Playtests\CinderBasin-28700-5809f4
+{
+  "winner": "Copperhead",
+  "playerPlace": 9,
+  "matchSeconds": 193.91078186035156,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 15307,
+    "wallSeconds": 64.63697389885783,
+    "meanFps": 236.81492304933667,
+    "medianFrameMs": 3.585297614336014,
+    "p95FrameMs": 7.452700287103653,
+    "p99FrameMs": 8.901998400688171
+  },
+  "openingGridFrameTiming": {
+    "frames": 3180,
+    "wallSeconds": 17.92944210022688,
+    "meanFps": 177.36190463839142,
+    "medianFrameMs": 4.43599745631218,
+    "p95FrameMs": 6.981000304222107,
+    "p99FrameMs": 8.09900090098381
+  }
+}
+MATCH {"arena": "CinderBasin", "mode": "solo", "seed": 28700, "passed": true, "winner": "Copperhead", "seconds": 193.91, "driverEliminations": 9, "stormKnockouts": 0, "rallyVisitors": 0, "rallyBoxesBroken": 0, "rally": "", "contestSeconds": 0, "finalDuelStart": 190.1, "finalDuelHit": 193.91, "lastHit": 193.91, "gridSpan": 1556.0, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 193.91}
+START TidebreakPort-5v5-28902
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\WhiteoutRelay-28801-4c2a2b\Saved\Playtests\WhiteoutRelay-28801-4c2a2b
+{
+  "winner": "Copperhead",
+  "playerPlace": 5,
+  "matchSeconds": 217.2843017578125,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 13596,
+    "wallSeconds": 72.42819229885936,
+    "meanFps": 187.7169589418859,
+    "medianFrameMs": 4.286900162696838,
+    "p95FrameMs": 8.25599953532219,
+    "p99FrameMs": 9.36809927225113
+  },
+  "openingGridFrameTiming": {
+    "frames": 4793,
+    "wallSeconds": 20.154214698821306,
+    "meanFps": 237.81626184027465,
+    "medianFrameMs": 3.806300461292267,
+    "p95FrameMs": 4.3267011642456055,
+    "p99FrameMs": 7.284101098775864
+  }
+}
+MATCH {"arena": "WhiteoutRelay", "mode": "duos", "seed": 28801, "passed": true, "winner": "Copperhead", "seconds": 217.28, "driverEliminations": 8, "stormKnockouts": 1, "rallyVisitors": 0, "rallyBoxesBroken": 0, "rally": "", "contestSeconds": 0, "finalDuelStart": 198.28, "finalDuelHit": -1, "lastHit": 198.28, "gridSpan": 1566.3, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 217.28}
+START EmberCaldera-solo-29000
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\TidebreakPort-28902-e10e15\Saved\Playtests\TidebreakPort-28902-e10e15
+{
+  "winner": "Redline",
+  "playerPlace": 7,
+  "matchSeconds": 107.40564727783203,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 6661,
+    "wallSeconds": 35.801807299256325,
+    "meanFps": 186.05206000699195,
+    "medianFrameMs": 4.560001194477081,
+    "p95FrameMs": 7.903799414634705,
+    "p99FrameMs": 13.48549872636795
+  },
+  "openingGridFrameTiming": {
+    "frames": 3279,
+    "wallSeconds": 21.906379498541355,
+    "meanFps": 149.68242471186684,
+    "medianFrameMs": 5.88969886302948,
+    "p95FrameMs": 8.104998618364334,
+    "p99FrameMs": 24.26920086145401
+  }
+}
+MATCH {"arena": "TidebreakPort", "mode": "5v5", "seed": 28902, "passed": true, "winner": "Redline", "seconds": 107.41, "driverEliminations": 7, "stormKnockouts": 0, "rallyVisitors": 0, "rallyBoxesBroken": 0, "rally": "", "contestSeconds": 0, "finalDuelStart": 0, "finalDuelHit": 107.41, "lastHit": 107.41, "gridSpan": 1548.8, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 107.41}
+START OsmicRally-duos-29301
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\OsmicRally-29301-b8d370\Saved\Playtests\OsmicRally-29301-b8d370
+{
+  "winner": "Dust Devil",
+  "playerPlace": 7,
+  "matchSeconds": 121.92236328125,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 8437,
+    "wallSeconds": 40.64082960039377,
+    "meanFps": 207.5991086539792,
+    "medianFrameMs": 4.360999912023544,
+    "p95FrameMs": 5.398999899625778,
+    "p99FrameMs": 12.126300483942032
+  },
+  "openingGridFrameTiming": {
+    "frames": 1771,
+    "wallSeconds": 9.817185897380114,
+    "meanFps": 180.39792854209088,
+    "medianFrameMs": 4.276998341083527,
+    "p95FrameMs": 6.909102201461792,
+    "p99FrameMs": 14.570001512765884
+  }
+}
+MATCH {"arena": "OsmicRally", "mode": "duos", "seed": 29301, "passed": true, "winner": "Dust Devil", "seconds": 121.92, "driverEliminations": 8, "stormKnockouts": 1, "rallyVisitors": 0, "rallyBoxesBroken": 0, "rally": "", "contestSeconds": 0, "finalDuelStart": 92.42, "finalDuelHit": 121.92, "lastHit": 121.92, "gridSpan": 605.0, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 121.92}
+START SmallCircuit-5v5-29402
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\EmberCaldera-29000-a2f92f\Saved\Playtests\EmberCaldera-29000-a2f92f
+{
+  "winner": "Copperhead",
+  "playerPlace": 9,
+  "matchSeconds": 219.1542205810547,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 19715,
+    "wallSeconds": 73.05198500305414,
+    "meanFps": 269.8763079357222,
+    "medianFrameMs": 3.2020024955272675,
+    "p95FrameMs": 5.460500717163086,
+    "p99FrameMs": 12.51240074634552
+  },
+  "openingGridFrameTiming": {
+    "frames": 6211,
+    "wallSeconds": 20.455709900707006,
+    "meanFps": 303.6316036035166,
+    "medianFrameMs": 2.635698765516281,
+    "p95FrameMs": 4.607800394296646,
+    "p99FrameMs": 6.8216025829315186
+  }
+}
+MATCH {"arena": "EmberCaldera", "mode": "solo", "seed": 29000, "passed": true, "winner": "Copperhead", "seconds": 219.15, "driverEliminations": 7, "stormKnockouts": 2, "rallyVisitors": 0, "rallyBoxesBroken": 0, "rally": "", "contestSeconds": 0, "finalDuelStart": 168.17, "finalDuelHit": 219.15, "lastHit": 219.15, "gridSpan": 1397.9, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 219.15}
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\SmallCircuit-29402-8b6ac8\Saved\Playtests\SmallCircuit-29402-8b6ac8
+{
+  "winner": "Rig 07",
+  "playerPlace": 1,
+  "matchSeconds": 72.37858581542969,
+  "viewport": "X=1920 Y=1080",
+  "frameTiming": {
+    "frames": 12872,
+    "wallSeconds": 24.126185201108456,
+    "meanFps": 533.5281932349839,
+    "medianFrameMs": 1.5132986009120941,
+    "p95FrameMs": 2.5178976356983185,
+    "p99FrameMs": 5.47109916806221
+  },
+  "openingGridFrameTiming": {
+    "frames": 3412,
+    "wallSeconds": 9.827294200658798,
+    "meanFps": 347.1962811260161,
+    "medianFrameMs": 1.6628988087177277,
+    "p95FrameMs": 4.80709969997406,
+    "p99FrameMs": 10.461501777172089
+  }
+}
+MATCH {"arena": "SmallCircuit", "mode": "5v5", "seed": 29402, "passed": true, "winner": "Rig 07", "seconds": 72.38, "driverEliminations": 6, "stormKnockouts": 0, "rallyVisitors": 0, "rallyBoxesBroken": 0, "rally": "", "contestSeconds": 0, "finalDuelStart": 0, "finalDuelHit": 72.38, "lastHit": 72.38, "gridSpan": 402.9, "surgeWarning": -1, "surgeStarted": -1, "stormScheduleSeconds": 72.38}

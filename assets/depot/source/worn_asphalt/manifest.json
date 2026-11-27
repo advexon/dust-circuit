@@ -1,0 +1,17 @@
+{
+  "Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_diff_1k.jpg",
+    "size": 914719,
+    "md5": "8777234b139e454eaabcda0eb8115e45"
+  },
+  "arm.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_arm_1k.jpg",
+    "size": 1184182,
+    "md5": "266dd8657cd7ead2f2fd16651e316bbf"
+  },
+  "nor_dx.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_nor_dx_1k.jpg",
+    "size": 1500517,
+    "md5": "431e26fdd9228eddef7fdb07bb292441"
+  }
+}

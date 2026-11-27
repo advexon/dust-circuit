@@ -1,0 +1,108 @@
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\Handling-ff0a0e8a\Saved\Playtests\Handling-ff0a0e8a\handling.json
+{
+  "trials": [
+    {
+      "surface": "packed lane",
+      "maneuver": "coast",
+      "direction": 1,
+      "entryKmh": 51.96250915527344,
+      "exitKmh": 31.312297821044922,
+      "coastSeconds": 2.033331871032715,
+      "meanRollingResistanceMps2": 0,
+      "peakSideslipDegrees": 0.14096833765506744,
+      "minFrontGripScale": 0.9152379631996155,
+      "minRearGripScale": 0.9152379631996155,
+      "peakRearSlide": 0,
+      "releaseStartRearSlide": 0,
+      "endRearSlide": 0
+    },
+    {
+      "surface": "loose snow",
+      "maneuver": "coast",
+      "direction": 1,
+      "entryKmh": 51.62606430053711,
+      "exitKmh": 28.121295928955078,
+      "coastSeconds": 2.033331871032715,
+      "meanRollingResistanceMps2": 0.5378758507445466,
+      "peakSideslipDegrees": 0.06634831428527832,
+      "minFrontGripScale": 0.6647620797157288,
+      "minRearGripScale": 0.6647620797157288,
+      "peakRearSlide": 0,
+      "releaseStartRearSlide": 0,
+      "endRearSlide": 0
+    },
+    {
+      "surface": "packed lane",
+      "maneuver": "coast",
+      "direction": -1,
+      "entryKmh": 51.96623611450195,
+      "exitKmh": 31.235671997070312,
+      "coastSeconds": 2.033331871032715,
+      "meanRollingResistanceMps2": 0,
+      "peakSideslipDegrees": 0.14502039551734924,
+      "minFrontGripScale": 0.9152379631996155,
+      "minRearGripScale": 0.9152379631996155,
+      "peakRearSlide": 0,
+      "releaseStartRearSlide": 0,
+      "endRearSlide": 0
+    },
+    {
+      "surface": "loose snow",
+      "maneuver": "coast",
+      "direction": -1,
+      "entryKmh": 51.51664352416992,
+      "exitKmh": 27.4443302154541,
+      "coastSeconds": 2.033331871032715,
+      "meanRollingResistanceMps2": 0.5378758507445466,
+      "peakSideslipDegrees": 0.0663875862956047,
+      "minFrontGripScale": 0.6647618412971497,
+      "minRearGripScale": 0.6647618412971497,
+      "peakRearSlide": 0,
+      "releaseStartRearSlide": 0,
+      "endRearSlide": 0
+    },
+    {
+      "surface": "packed lane",
+      "maneuver": "rolling turn",
+      "direction": 1,
+      "entryKmh": 51.95627975463867,
+      "exitKmh": 32.00543975830078,
+      "coastSeconds": 2.033331871032715,
+      "meanRollingResistanceMps2": 0.0028632100010236375,
+      "peakSideslipDegrees": 3.1529786586761475,
+      "minFrontGripScale": 0.8727473616600037,
+      "minRearGripScale": 0.9105178713798523,
+      "peakRearSlide": 0,
+      "releaseStartRearSlide": 0,
+      "endRearSlide": 0
+    },
+    {
+      "surface": "packed lane",
+      "maneuver": "handbrake turn",
+      "direction": 1,
+      "entryKmh": 51.956886291503906,
+      "exitKmh": 29.033241271972656,
+      "coastSeconds": 2.033331871032715,
+      "meanRollingResistanceMps2": 0.007780996021738865,
+      "peakSideslipDegrees": 9.278960227966309,
+      "minFrontGripScale": 0.8387165069580078,
+      "minRearGripScale": 0.4587499499320984,
+      "peakRearSlide": 0.9766972661018372,
+      "releaseStartRearSlide": 0.9517008662223816,
+      "endRearSlide": 0.00429878756403923
+    },
+    {
+      "surface": "loose snow",
+      "maneuver": "airborne",
+      "direction": 1,
+      "entryKmh": 53.72553253173828,
+      "exitKmh": 53.43159484863281,
+      "coastSeconds": 0.466666579246521,
+      "meanRollingResistanceMps2": 0,
+      "peakSideslipDegrees": 0.5101863741874695,
+      "peakRearSlide": 0,
+      "releaseStartRearSlide": 0,
+      "endRearSlide": 0
+    }
+  ]
+}

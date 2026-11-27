@@ -2,6 +2,12 @@
 
 An online and offline vehicle battle royale for Unreal Engine 5.5.1 on Windows. Choose from eight districts. The four original districts span 2 km per side, Granite Pass and Slate Highlands span 4 km per side, Osmic Rally spans 800 m, and Pavel Circuit spans 600 m. Each has seven named landmarks. Ten buggies enter each match. Select Solo for free-for-all, Duos for five pairs or 5 vs 5 for two squads. The host and guests can occupy all ten seats. AI drives available buggies. A team wins when every opposing team has been eliminated. Teammates can finish the match after your buggy is wrecked.
 
+## Windows 0.10.0
+
+Select **Bus route** in the briefing to walk an adult operator to the coach, take the wheel and service the route in Cinder Basin. Use E for the doors, F to board or exit, Tab for the cockpit or chase view and M to return. The competitive districts feature rebuilt service yards and a numbered grid. The desktop settings offer five graphics presets.
+
+[Windows player build](../../release/Dust-Circuit-PC-010-Windows.zip) · [Windows Development build](../../release/Dust-Circuit-PC-010-Development-Windows.zip) · [Production scorecard](../../docs/QUALITY_SCORECARD.md)
+
 ## Windows 0.9.0
 
 Choose Easy, Medium or Hard in the Solo briefing. Use the three buttons, press F, or tap the controller's right bumper to cycle. The selection is saved between launches and shown during the race and on the results screen. Medium is the default. Duos and 5 vs 5 use their usual bot behavior. [Solo difficulty playtest and screenshots](../../output/pc-0.9/PLAYTEST.md)

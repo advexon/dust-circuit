@@ -1,0 +1,15 @@
+{
+	"metresDriven": 29.462778320312502,
+	"cratesBroken": 2,
+	"standardShots": 1,
+	"missilesLaunched": 1,
+	"inputTransitions": 21,
+	"selectedMissiles": true,
+	"courseCompleted": true,
+	"returnInput": true,
+	"clickedReturn": true,
+	"menuClick": true,
+	"returnedToBriefing": true,
+	"earlyExitDuringCourse": true,
+	"earlyExitReturned": true
+}

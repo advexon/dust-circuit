@@ -1,10 +1,14 @@
 #include "CircuitRoyale.h"
 #include "CircuitField.h"
 #include "CircuitPractice.h"
+#include "CircuitTransit.h"
+#include "CircuitTransitSound.h"
 #include "CircuitBodyDamage.h"
 #include "CircuitHUD.h"
 #include "CircuitOnline.h"
 #include "Engine/Engine.h"
+#include "DynamicRHI.h"
+#include "RenderTimer.h"
 #include "Engine/NetDriver.h"
 #include "IPAddress.h"
 #include "SocketSubsystem.h"
@@ -173,6 +177,12 @@ void ACircuitRoyale::OpenDistrict(int32 Index,bool Race,bool Host)
 
 ACircuitRoyale::ACircuitRoyale()
 {
+    // Plate variants share one enamel atlas and draw their three faces as a single mesh.
+    for(int32 Number : {7,12,19,24,31,38,46,53,64,72}) {
+        const FString Path=FString::Printf(TEXT("/Game/DustCircuit/Grid/SM_Plate%02d"),Number);
+        ConstructorHelpers::FObjectFinder<UStaticMesh> Plate(*Path);
+        GridPlates.Add(Plate.Object);
+    }
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.TickGroup=TG_PrePhysics;
     PlayerControllerClass = ACircuitOnlineDriver::StaticClass();
@@ -222,7 +232,7 @@ void ACircuitRoyale::BeginPlay()
         CheckHandling=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitHandlingCheck"));
         CheckCrashes=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitCollisionCheck"));
         int32 Preset;
-        if (FParse::Value(FCommandLine::Get(),TEXT("CircuitQuality="),Preset) && Preset>=0 && Preset<=3)
+        if (FParse::Value(FCommandLine::Get(),TEXT("CircuitQuality="),Preset) && Preset>=0 && Preset<=(PLATFORM_DESKTOP ? 4 : 3))
         {
             auto* Settings=GEngine->GetGameUserSettings();
             Settings->SetOverallScalabilityLevel(Preset);
@@ -378,7 +388,7 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
         Car->GetMesh()->OnComponentHit.AddDynamic(this,&ACircuitRoyale::ChassisHit);
         if(Venue>=4) R.StartExit=FCircuitRoadPlanner::GridExit(Venue,FVector2D(R.Position()),FVector2D(Car->GetActorForwardVector()));
         R.PreferSide=Rand.FRand()>.5f?1.f:-1.f;
-        MountStandardGun(R);
+        MountStandardGun(R,I);
         R.PrimaryReady=R.FireReady=Rand.FRandRange(.6f,2);
         if(!I)R.PrimaryReady=R.FireReady=0;
         R.ThinkAt=I*.013f;
@@ -656,10 +666,14 @@ void ACircuitRoyale::Tick(float Dt)
         if(Driver && PC->WasInputKeyJustPressed(EKeys::H)){Driver->Host();return;}
         if(Driver && PC->WasInputKeyJustPressed(EKeys::J)){Driver->AskAddress();return;}
         MenuAge+=Dt;
+        if(ACircuitTransit::CheckMenu(*this)) return;
         const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
         for(int32 I=0;I<UE_ARRAY_COUNT(Keys);++I) if(PC->WasInputKeyJustPressed(Keys[I])) SelectVenue(I);
         if(PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Left)) SelectVenue((SelectedVenue+VenueCount()-1)%VenueCount());
         if(PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::Right)) SelectVenue((SelectedVenue+1)%VenueCount());
+        if(PC->WasInputKeyJustPressed(EKeys::B) || PC->WasInputKeyJustPressed(EKeys::K) || PC->WasInputKeyJustPressed(EKeys::Enter))
+            if(auto* Soundscape=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Soundscape->Panel(true);
+        if(PC->WasInputKeyJustPressed(EKeys::B)){ ACircuitTransit::Open(*this); return; }
         if(PC->WasInputKeyJustPressed(EKeys::K)){ ACircuitPractice::Open(*this); return; }
         if(PC->WasInputKeyJustPressed(EKeys::T)) Format=ECircuitFormat((int(Format)+1)%3);
         if(Format==ECircuitFormat::Solo && PC->WasInputKeyJustPressed(EKeys::F))
@@ -740,7 +754,21 @@ void ACircuitRoyale::Tick(float Dt)
             const bool Request=SquadOrderCalls==0 || (Clock>2 && SquadOrderCancels==0) || (Clock>4 && SquadOrderCalls==1 && SquadOrderCancels>0);
             SetTestKey(EKeys::G,Request);
         }
+#if !UE_BUILD_SHIPPING
+        if(!RecordedProfileCapture && Clock>=18.f && FParse::Param(FCommandLine::Get(),TEXT("CircuitProfileCapture"))){
+            RecordedProfileCapture=true;
+            GEngine->Exec(GetWorld(),TEXT("MemReport -full"));
+            GEngine->Exec(GetWorld(),TEXT("Trace.Stop"));
+        }
+#endif
         FrameMs.Add(Ms); if(AliveCount==Entrants) OpeningMs.Add(Ms);
+        if(Clock>=NextThreadSample){
+            NextThreadSample=Clock+.25f;
+            if(GGameThreadTime) GameThreadMs.Add(FPlatformTime::ToMilliseconds(GGameThreadTime));
+            if(GRenderThreadTime) RenderThreadMs.Add(FPlatformTime::ToMilliseconds(GRenderThreadTime));
+            const uint32 GpuCycles=GDynamicRHI ? RHIGetGPUFrameCycles(0) : 0;
+            if(GpuCycles) GpuFrameMs.Add(FPlatformTime::ToMilliseconds(GpuCycles));
+        }
         LastFrameWall=Now;
         if(CheckBriefing) {
             // Wait for the atlas to draw and for each input to take effect. A screenshot

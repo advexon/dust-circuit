@@ -1,0 +1,66 @@
+[
+  {
+    "stage": "parked",
+    "wheel": "WheelFL",
+    "signedContactGapCm": 0.83,
+    "chaosContact": false,
+    "simulationContactZCm": 0.0,
+    "renderSurfaceZCm": 350.65
+  },
+  {
+    "stage": "parked",
+    "wheel": "WheelFR",
+    "signedContactGapCm": 0.01,
+    "chaosContact": true,
+    "simulationContactZCm": 350.33,
+    "renderSurfaceZCm": 350.265
+  },
+  {
+    "stage": "parked",
+    "wheel": "WheelRL",
+    "signedContactGapCm": 0.01,
+    "chaosContact": true,
+    "simulationContactZCm": 374.02,
+    "renderSurfaceZCm": 373.957
+  },
+  {
+    "stage": "parked",
+    "wheel": "WheelRR",
+    "signedContactGapCm": 0.09,
+    "chaosContact": true,
+    "simulationContactZCm": 372.768,
+    "renderSurfaceZCm": 372.705
+  },
+  {
+    "stage": "terminus",
+    "wheel": "WheelFL",
+    "signedContactGapCm": 0.63,
+    "chaosContact": false,
+    "simulationContactZCm": 0.0,
+    "renderSurfaceZCm": 366.159
+  },
+  {
+    "stage": "terminus",
+    "wheel": "WheelFR",
+    "signedContactGapCm": 0.11,
+    "chaosContact": true,
+    "simulationContactZCm": 375.043,
+    "renderSurfaceZCm": 374.938
+  },
+  {
+    "stage": "terminus",
+    "wheel": "WheelRL",
+    "signedContactGapCm": 0.02,
+    "chaosContact": true,
+    "simulationContactZCm": 353.88,
+    "renderSurfaceZCm": 353.77
+  },
+  {
+    "stage": "terminus",
+    "wheel": "WheelRR",
+    "signedContactGapCm": 0.07,
+    "chaosContact": true,
+    "simulationContactZCm": 361.261,
+    "renderSurfaceZCm": 361.151
+  }
+]

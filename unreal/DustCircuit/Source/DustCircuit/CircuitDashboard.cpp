@@ -8,6 +8,8 @@
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 #include "WheeledVehiclePawn.h"
+#include "ChaosWheeledVehicleMovementComponent.h"
+#include "Engine/Texture2D.h"
 
 void ACircuitHUD::DrawScrim(FVector2D P,FVector2D Size,float S,FLinearColor Start,FLinearColor End,bool Horizontal)
 {
@@ -53,12 +55,26 @@ void ACircuitHUD::DrawInstruments(const FCircuitRaceView& Race,float S)
     };
     Box(0,0,Width,Height,Panel);
     Box(0,0,Width,2,Rail);
+    Box(0,0,3,78,Live?Mint:Muted);
     const FString Driver=Live?(Race.TeamSize()==1?Rig.Name:Rig.Name+TEXT("  /  ")+Race.TeamName(Rig.Team)):
                               TEXT("Watching  /  ")+Rig.Name;
     Label(Driver.ToUpper(),12,7,13,Muted);
     const int Speed=FMath::RoundToInt(Rig.Car->GetVelocity().Size2D()*.036);
     const float NumWidth=DrawLabel(FString::FromInt(Speed),{L+10,T+23},45,S,Paper,TEXT("Bold Italic"));
     Label(TEXT("km/h"),16+NumWidth,50,15,Muted);
+    if(auto* Wheels=Cast<UChaosWheeledVehicleMovementComponent>(Rig.Car->GetVehicleMovementComponent())){
+        const int Gear=Wheels->GetCurrentGear();
+        if(Gear || Speed<2){
+            Box(123,33,26,27,Carbon);
+            Label(Gear<0?FString(TEXT("R")):Gear>0?FString::FromInt(Gear):FString(TEXT("N")),136,35,18,Paper,TEXT("Bold"),.5f);
+        }
+        const float MaxRpm=Wheels->GetEngineMaxRotationSpeed();
+        if(MaxRpm>0) {
+            const float Rpm=FMath::Clamp(Wheels->GetEngineRotationSpeed()/MaxRpm,0.f,1.f);
+            for(int32 I=0;I<16;++I)
+                Box(12+I*8.6f,73,6.9f,3,Rpm>(I+.5f)/16.f?(I>=13?Amber:Mint):Rail);
+        }
+    }
     Box(156,28,1,43,Rail);
     const float Hull=FMath::Clamp(Rig.Hull,0.f,100.f);
     const auto Signal=Hull<30?Danger:(Hull<55?Amber:Mint);
@@ -174,7 +190,12 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
         DrawLabel(Str,{L+X,T+Y},Font,S,C,Face,Anchor);
     };
     DrawRect(Color(0x080d0d,.55f),0,0,Canvas->SizeX,Canvas->SizeY);
-    Box(0,0,866,484,Carbon); Box(0,0,866,4,Amber); Box(391,24,1,373,Rail);
+    Box(0,0,866,484,Carbon);
+    if(VenueArt.IsValidIndex(Race.Venue) && VenueArt[Race.Venue])
+        DrawTexture(VenueArt[Race.Venue],L*S,T*S,390*S,261*S,.13f,.09f,.68f,.82f,FLinearColor::White,BLEND_Opaque);
+    DrawScrim({L,T},{390,261},S,Color(0x0b171b,.89f),Color(0x0b171b,.68f),true);
+    DrawScrim({L,T+147},{390,115},S,Color(0x101819,0),Carbon);
+    Box(0,0,866,4,Rank==1?Amber:Mint); Box(391,24,1,373,Rail);
     Label(Race.MatchTitle(),25,22,17,Amber,TEXT("Bold"));
     Label(Solo?TEXT("YOUR FINISH"):TEXT("SQUAD FINISH"),25,80,15,Muted,TEXT("Bold"));
     Label(FString::Printf(TEXT("#%d"),Rank),21,91,82,Rank==1?Amber:Paper,TEXT("Bold Italic"));

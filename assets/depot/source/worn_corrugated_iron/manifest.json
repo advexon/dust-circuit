@@ -1,0 +1,17 @@
+{
+  "Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_diff_1k.jpg",
+    "size": 868207,
+    "md5": "dee4306e2c337afcb3a815eb3345c7bd"
+  },
+  "arm.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_arm_1k.jpg",
+    "size": 709754,
+    "md5": "f3b57105dd0a36bac14baa49bb868264"
+  },
+  "nor_dx.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_nor_dx_1k.jpg",
+    "size": 1032217,
+    "md5": "7029f71d89d6d52ee16e881269d8bca5"
+  }
+}

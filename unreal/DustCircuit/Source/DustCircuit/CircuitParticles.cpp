@@ -9,10 +9,14 @@ namespace
 {
 constexpr int MaxClouds = 96;
 constexpr float ChipLife = .68f;
-// Ground powder in district order, followed by road tire smoke.
-const FColor SurfaceColors[] = {
-    FColor(146,101,60), FColor(203,223,239), FColor(111,112,109),
-    FColor(103,90,85), FColor(148,148,146)
+// A snow wake fans out close to the road. Fine ash and hot tire smoke hang in the air longer.
+struct FWakeSurface { FColor Tint; float Radius,Opacity,Life; FVector Breeze; float Rise,Spread; };
+const FWakeSurface WakeSurfaces[] = {
+    {FColor(153,119,84),1.f,.80f,1.10f,{38,12,0},39,1.f},
+    {FColor(212,224,231),.88f,.86f,.72f,{28,-18,0},22,1.52f},
+    {FColor(129,124,114),.81f,.60f,.82f,{15,27,0},29,.82f},
+    {FColor(114,105,98),1.06f,.73f,1.27f,{-18,32,0},51,1.14f},
+    {FColor(156,158,157),.77f,.63f,1.13f,{12,16,0},57,.72f}
 };
 }
 
@@ -33,15 +37,17 @@ void ACircuitField::TireWakes_Implementation(const TArray<FTireWake>& Events)
 {
     for (const auto& Event : Events)
     {
-        if (Event.Surface >= UE_ARRAY_COUNT(SurfaceColors) || !NearViewer(Event.Position)) continue;
+        if (Event.Surface >= UE_ARRAY_COUNT(WakeSurfaces) || !NearViewer(Event.Position)) continue;
+        const auto& Dust=WakeSurfaces[Event.Surface];
         const float Strength = Event.Strength / 255.f;
         const int Count = Event.Landing ? 5 : 2;
         for (int I=0; I<Count && Clouds.Num()<MaxClouds-12; ++I)
         {
             const FVector Side = FMath::VRand().GetSafeNormal2D();
             const FVector Start = Event.Position + Side*(Event.Landing ? 55.f : 12.f) + FVector(0,0,16);
-            const FVector Drift = Side*(Event.Landing ? 122.f : 40.f) + FVector(18,8,42+Strength*54);
-            AddCloud(Start, Drift, SurfaceColors[Event.Surface], 25+Strength*57, .18f+Strength*.42f, .54f+Strength*.48f);
+            const FVector Drift=Side*(Event.Landing?122.f:40.f)*Dust.Spread+Dust.Breeze+FVector(0,0,Dust.Rise*(.7f+.88f*Strength));
+            AddCloud(Start,Drift,Dust.Tint,(25+Strength*57)*Dust.Radius,
+                (.18f+Strength*.42f)*Dust.Opacity,(.54f+Strength*.48f)*Dust.Life);
             ++RenderedTireClouds;
         }
     }

@@ -1,0 +1,25 @@
+{
+  "CinderBasin-solo-28700": {
+    "arena": "CinderBasin",
+    "mode": "solo",
+    "seed": 28700,
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Tools\\playtest-matrix.py\", line 89, in one\n    report_dir = playtest.run(seed, 1920, 1080, executable=binary, arena=arena, mode=mode, offscreen=True,\n                              renderer=\"d3d12\", simulation_rate=3, verify_minimap=True, graphics=\"performance\")\n  File \"Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Tools\\playtest-windows.py\", line 32, in run\n    verify_report(output, profile, arena, mode, graphics, verify_minimap, verify_player_loadout, verify_surface, verify_combat, verify_damage, verify_squad)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Tools\\playtest-windows.py\", line 179, in verify_report\n    assert report[\"gridChassisDrawn\"] and report[\"gridGroundDrawn\"] and not report[\"gridVisibilityFallback\"], \"A required starting-grid component was not shown before the countdown\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: A required starting-grid component was not shown before the countdown\n",
+    "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\CinderBasin-28700-efdffb\\Saved\\Playtests\\CinderBasin-28700-efdffb",
+    "winner": "Jackal",
+    "seconds": 165.37,
+    "driverEliminations": 7,
+    "stormKnockouts": 2,
+    "rallyVisitors": 0,
+    "rallyBoxesBroken": 0,
+    "rally": "",
+    "contestSeconds": 0,
+    "finalDuelStart": 148.72,
+    "finalDuelHit": 165.37,
+    "lastHit": 165.37,
+    "gridSpan": 1556.0,
+    "surgeWarning": -1,
+    "surgeStarted": -1,
+    "stormScheduleSeconds": 165.37
+  }
+}

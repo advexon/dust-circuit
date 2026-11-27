@@ -1,0 +1,32 @@
+Z:\HiggsField Calculator\dust-circuit\unreal\DustCircuit\Saved\QAProfiles\Online-20d048ab
+Host listening on UDP 56132
+[
+  {
+    "seat": 1,
+    "entrants": 10,
+    "humans": 2,
+    "winner": 6,
+    "teams": 1,
+    "shots": 131,
+    "boxes": 1,
+    "distanceM": 121.7,
+    "clock": 143.85,
+    "localTireClouds": 1518,
+    "localCrateEffects": 5,
+    "nearbyCrashes": 10,
+    "nearbyWreckBlasts": 5,
+    "nearbyDischarges": 167,
+    "spottedSamples": 669,
+    "viewResolved": true,
+    "supplySite": -1,
+    "surgeWarning": false,
+    "surgeActive": false,
+    "damageHudEvents": 1,
+    "damageHudKinds": 16,
+    "sawSquadRally": true,
+    "visibleWeaponKicks": 167,
+    "visibleWeaponKinds": 15,
+    "restoredWeaponKicks": 2,
+    "unresolvedWeaponKicks": 0
+  }
+]

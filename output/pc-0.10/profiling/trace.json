@@ -1,0 +1,21 @@
+{
+  "trace": "D:\\DustCircuit-Production\\Trace-9730d97cb3\\Depot.utrace",
+  "bytes": 49336314,
+  "map": "CinderBasin",
+  "captureEndGameSeconds": 18,
+  "developmentMatchSeconds": 154.5978240966797,
+  "exported": [
+    "timers.csv",
+    "threads.csv",
+    "Depot.memreport"
+  ],
+  "portableTrace": "Depot.utrace",
+  "sha256": "a7e5633d7137e25e4cd1093a3631178aa671b211e9143f3177e779f56696676f",
+  "exportedVerified": [
+    "threads.csv",
+    "timers-bounded.csv",
+    "world-tick-events.csv",
+    "Depot.memreport",
+    "verified.json"
+  ]
+}

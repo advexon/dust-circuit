@@ -1,0 +1,4 @@
+LogInit: Display: Success - 0 error(s), 0 warning(s)
+BuildCookRun time: 37.20 s
+BUILD SUCCESSFUL
+AutomationTool exiting with ExitCode=0 (Success)

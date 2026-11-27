@@ -1,0 +1,52 @@
+{
+	"cycle": [
+		{
+			"preset": "Medium",
+			"inOptions": true,
+			"effects": 1,
+			"viewDistance": 1,
+			"foliage": 1,
+			"shadows": 1
+		},
+		{
+			"preset": "High",
+			"inOptions": true,
+			"effects": 2,
+			"viewDistance": 2,
+			"foliage": 2,
+			"shadows": 2
+		},
+		{
+			"preset": "Ultra",
+			"inOptions": true,
+			"effects": 3,
+			"viewDistance": 3,
+			"foliage": 3,
+			"shadows": 3
+		},
+		{
+			"preset": "Cinematic",
+			"inOptions": true,
+			"effects": 4,
+			"viewDistance": 4,
+			"foliage": 4,
+			"shadows": 4
+		},
+		{
+			"preset": "Low",
+			"inOptions": true,
+			"effects": 0,
+			"viewDistance": 0,
+			"foliage": 0,
+			"shadows": 0
+		},
+		{
+			"preset": "Medium",
+			"inOptions": true,
+			"effects": 1,
+			"viewDistance": 1,
+			"foliage": 1,
+			"shadows": 1
+		}
+	]
+}

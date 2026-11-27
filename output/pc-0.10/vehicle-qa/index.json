@@ -1,0 +1,23 @@
+{
+  "shipping_exe_sha256": "b9b3bbb23ec6853c2ea2a9c855cbde51ecc09fd1cc688061a76da971defbe9d9",
+  "tests": [
+    {
+      "test": "handling-60",
+      "passed": true,
+      "report": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\Handling-3cb6fb19\\Saved\\Playtests\\Handling-3cb6fb19",
+      "log": "Z:\\HiggsField Calculator\\dust-circuit\\output\\pc-0.10\\vehicle-qa\\handling-60\\test.log"
+    },
+    {
+      "test": "handling-30",
+      "passed": true,
+      "report": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\Handling-ff0a0e8a\\Saved\\Playtests\\Handling-ff0a0e8a",
+      "log": "Z:\\HiggsField Calculator\\dust-circuit\\output\\pc-0.10\\vehicle-qa\\handling-30\\test.log"
+    },
+    {
+      "test": "collisions",
+      "passed": true,
+      "report": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\Crash-9cdc39f4\\Saved\\Playtests\\Crash-9cdc39f4",
+      "log": "Z:\\HiggsField Calculator\\dust-circuit\\output\\pc-0.10\\vehicle-qa\\collisions\\test.log"
+    }
+  ]
+}
