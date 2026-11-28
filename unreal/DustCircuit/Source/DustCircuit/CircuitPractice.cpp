@@ -1,6 +1,8 @@
 #include "CircuitPractice.h"
 #include "CircuitField.h"
 #include "CircuitDriveAudio.h"
+#include "CircuitBodyDamage.h"
+#include "CircuitLivery.h"
 #include "CircuitOnline.h"
 #include "WheeledVehiclePawn.h"
 #include "ChaosVehicleMovementComponent.h"
@@ -143,6 +145,8 @@ bool ACircuitPractice::SetUpCourse(ACircuitDriver& PC)
     // Both actors use the normal armory and hit detection. The unarmed target
     // stays parked and recovers its hull between shots.
     Rigs.SetNum(2);
+    Rigs[0].BodyDamage=UCircuitBodyDamage::Install(Player,GetSelectedLivery());
+    CircuitLivery::Apply(UCircuitBodyDamage::FindChassis(Target),GridLivery(1));
     Rigs[0].DriveAudio=UCircuitDriveAudio::Install(Player);
     Rigs[0].Car=Player; Rigs[0].Name=TEXT("Rig 07"); Rigs[0].LastPosition=StartingPoint;
     Rigs[1].Car=Target; Rigs[1].Name=TEXT("Practice target"); Rigs[1].Team=1;
@@ -250,6 +254,8 @@ void ACircuitPractice::ReturnToBriefing()
     } else if(CheckingCourse() && Rigs.IsValidIndex(0)) {
         Session->Check=MakeShared<FJsonObject>();
         auto& J=Session->Check;const auto& R=Rigs[0];
+        J->SetNumberField(TEXT("livery"),R.BodyDamage.IsValid() ? R.BodyDamage->GetLivery() : INDEX_NONE);
+        J->SetBoolField(TEXT("liveryVisible"),R.BodyDamage.IsValid() && R.BodyDamage->HasExpectedLivery());
         J->SetNumberField(TEXT("metresDriven"),R.DistanceDriven/100.);
         J->SetNumberField(TEXT("cratesBroken"),R.BoxesBroken);
         J->SetNumberField(TEXT("standardShots"),R.StandardShots);

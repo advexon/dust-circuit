@@ -122,6 +122,10 @@ public:
     ECircuitBotDifficulty GetActiveBotDifficulty() const {
         return Format==ECircuitFormat::Solo ? SelectedBotDifficulty : ECircuitBotDifficulty::Medium;
     }
+    int32 GetSelectedLivery() const;
+    void SetSelectedLivery(int32 Index);
+    int32 GridLivery(int32 Seat) const;
+    void RemoteLivery(class ACircuitOnlineDriver& Guest,uint8 Index);
     void SetBotDifficulty(ECircuitBotDifficulty Difficulty);
     static const TCHAR* ItemName(ECacheGear Kind);
     static FString TeamName(int32 Team);
@@ -170,6 +174,7 @@ public:
     virtual void Logout(AController* Leaving) override;
     bool Outside(int32 Id) const;
     void TestCapture(const TCHAR* Label,const TCHAR* Folder=nullptr);
+    bool TestClick(FName Name);
     bool IsPlaytest() const { return !RunName.IsEmpty(); }
 
 private:
@@ -251,7 +256,6 @@ private:
     bool CheckBriefing=false, TestClicksOK=true, TestWaypointEdited=false;
     int32 TestFormat=0, TestHumans=2;
     int32 BriefingTestStep=0, TestVenue=0, InitialWaypoint=INDEX_NONE;
-    bool TestClick(FName Name);
     bool CheckResultDestination();
     void TestBriefingInput();
     void TestBotMenuInput();

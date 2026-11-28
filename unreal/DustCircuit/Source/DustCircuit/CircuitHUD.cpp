@@ -19,6 +19,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
+#include "CircuitLivery.h"
 
 namespace
 {
@@ -72,6 +73,7 @@ void ACircuitDriver::BeginPlay()
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitDisplayCheck"))) RunDisplayCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitPreferencesCheck"))) RunPreferencesCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitControllerDriveCheck"))) RunControllerDriveCheck();
+    if(FParse::Param(FCommandLine::Get(),TEXT("CircuitLiveryCheck"))) RunLiveryCheck();
 }
 
 void ACircuitDriver::SetupInputComponent()
@@ -130,8 +132,12 @@ void ACircuitDriver::CycleQuality()
 
 ACircuitHUD::ACircuitHUD()
 {
-    static ConstructorHelpers::FObjectFinderOptional<UTexture2D> Plate(TEXT("/Game/DustCircuit/Art/T_GaragePortrait"));
-    GaragePlate=Plate.Get();
+    for(int32 I=0;I<CircuitLivery::Count;++I){
+        const FString Path=I==0?TEXT("/Game/DustCircuit/Art/T_GaragePortrait"):
+            FString::Printf(TEXT("/Game/DustCircuit/Art/T_GaragePortrait_%d"),I);
+        ConstructorHelpers::FObjectFinderOptional<UTexture2D> Plate(*Path);
+        GaragePlates.Add(Plate.Get());
+    }
     static ConstructorHelpers::FObjectFinder<UFont> Face(TEXT("/Engine/EngineFonts/Roboto"));
     ChartFont=Face.Object;
     static ConstructorHelpers::FObjectFinder<UTexture2D> Icons(TEXT("/Game/DustCircuit/Armory/T_LoadoutAtlas"));

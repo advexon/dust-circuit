@@ -14,10 +14,15 @@ def main():
     parser.add_argument("--visible", action="store_true")
     parser.add_argument("--height", type=int, choices=(720, 1080), default=1080)
     parser.add_argument("--click-return", action="store_true", help="use the completion button hitbox instead of Enter")
+    parser.add_argument("--livery", type=int, choices=range(5), help="Test the selected player paint on the school buggy")
     args = parser.parse_args()
     executable = args.exe.resolve(strict=True)
     profile = project / "Saved/QAProfiles" / ("DrivingSchool-" + uuid4().hex[:8])
     profile.mkdir(parents=True)
+    if args.livery is not None:
+        settings = profile / "Saved/Config/Windows/GameUserSettings.ini"
+        settings.parent.mkdir(parents=True)
+        settings.write_text(f"[DustCircuit.Player]\nBuggyLivery={args.livery}\n", encoding="utf-8")
     command = [str(executable), "-CircuitPracticeCheck", "-" + args.renderer, "-unattended",
                "-windowed", "-ForceRes", f"-ResX={args.height * 16 // 9}", f"-ResY={args.height}", "-NoSplash",
                "-UserDir=" + profile.as_posix() + "/"]
@@ -35,6 +40,8 @@ def main():
             raise subprocess.CalledProcessError(code, command)
     folder = profile / "Saved/Playtests/Practice"
     result = json.loads((folder / "check.json").read_text(encoding="utf-8-sig"))
+    if args.livery is not None:
+        assert result["livery"] == args.livery and result["liveryVisible"], result
     assert all(result.get(field) for field in ("menuClick", "selectedMissiles", "courseCompleted",
                                                "returnInput", "returnedToBriefing", "earlyExitDuringCourse",
                                                "earlyExitReturned")), result

@@ -1,4 +1,5 @@
 #include "CircuitOnline.h"
+#include "CircuitBodyDamage.h"
 #include "WheeledVehiclePawn.h"
 #include "ChaosVehicleMovementComponent.h"
 #include "GameFramework/GameSession.h"
@@ -51,6 +52,8 @@ void ACircuitRoyale::Logout(AController* Leaving)
         RemoteSeats.Remove(Guest->Seat);
         if(Rigs.IsValidIndex(Guest->Seat)){
             auto& R=Rigs[Guest->Seat];
+            if(Stage!=ECircuitStage::Results && R.Alive() && R.BodyDamage.IsValid())
+                R.BodyDamage->SetLivery(GridLivery(Guest->Seat));
             R.ThinkAt=Clock;R.CheckAt=Clock+2;R.LastCheck=R.Position();
             if(R.Alive())R.Car->GetVehicleMovementComponent()->SetHandbrakeInput(false);
         }

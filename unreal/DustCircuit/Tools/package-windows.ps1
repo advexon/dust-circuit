@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$EngineRoot,
     [ValidateSet('Shipping','Development')][string]$Configuration = 'Shipping')
 $ErrorActionPreference = 'Stop'
 if (!$ReleaseName) {
-    $ReleaseName = 'Dust-Circuit-PC-012'
+    $ReleaseName = 'Dust-Circuit-PC-013'
     if ($Configuration -eq 'Development') { $ReleaseName += '-Development' }
 }
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path

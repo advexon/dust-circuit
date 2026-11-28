@@ -1,5 +1,6 @@
 #include "CircuitOnline.h"
 #include "CircuitDriveAudio.h"
+#include "CircuitBodyDamage.h"
 #include "CircuitField.h"
 #include "Net/UnrealNetwork.h"
 #include "WheeledVehiclePawn.h"
@@ -26,6 +27,7 @@
 void UCircuitSession::Init(){
     Super::Init();
     LoadDriverRecords();
+    LoadLivery();
     FailureHandle=GEngine->OnNetworkFailure().AddUObject(this,&UCircuitSession::NetworkFailure);
 }
 void UCircuitSession::Shutdown(){
@@ -203,6 +205,11 @@ void ACircuitOnlineDriver::PlayerTick(float Dt){
 void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
     if(WasInputKeyJustPressed(EKeys::M)){Leave();return;}
     PeakHumans=FMath::Max(PeakHumans,Net.Humans);
+    if(Seat!=INDEX_NONE)
+    {
+        const int32 Preferred=GetGameInstance<UCircuitSession>()->GetLivery();
+        if(Preferred!=LastSentLivery) { ServerChooseLivery(Preferred); LastSentLivery=Preferred; }
+    }
     if(!Net.Drivers.IsValidIndex(Seat))return;
     const auto& Mine=Net.Drivers[Seat];
     const bool Results=ECircuitStage(Net.Stage)==ECircuitStage::Results;
@@ -317,6 +324,14 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"sawSquadRally\":%s}"),SawSquadOrder?TEXT("true"):TEXT("false"));
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"visibleWeaponKicks\":%d,\"visibleWeaponKinds\":%d,\"restoredWeaponKicks\":%d,\"unresolvedWeaponKicks\":%d}"),Field?Field->VisibleWeaponKicks:0,Field?int32(Field->VisibleWeaponKinds):0,Field?Field->RestoredWeaponKicks:0,Field?Field->UnresolvedWeaponKicks:0);
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"localEngineAudio\":%s,\"localTireAudio\":%s}"),HeardLocalEngine?TEXT("true"):TEXT("false"),HeardLocalTires?TEXT("true"):TEXT("false"));
+        if(FParse::Param(FCommandLine::Get(),TEXT("CircuitNetworkLiveries")))
+        {
+            const auto* HostBody=Net.Drivers[0].Car ? Net.Drivers[0].Car->FindComponentByClass<UCircuitBodyDamage>() : nullptr;
+            const auto* GuestBody=Car->FindComponentByClass<UCircuitBodyDamage>();
+            Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"hostLivery\":%d,\"hostLiveryVisible\":%s,\"ownLivery\":%d,\"ownLiveryVisible\":%s}"),
+                HostBody ? HostBody->GetLivery() : INDEX_NONE, HostBody && HostBody->HasExpectedLivery() ? TEXT("true") : TEXT("false"),
+                GuestBody ? GuestBody->GetLivery() : INDEX_NONE, GuestBody && GuestBody->HasExpectedLivery() ? TEXT("true") : TEXT("false"));
+        }
         const int32 LanPort=GetGameInstance<UCircuitSession>()->DiscoveredPort;
         if(LanPort)Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"discoveredGamePort\":%d}"),LanPort);
         FFileHelper::SaveStringToFile(Record,*FPaths::Combine(Dir,TEXT("guest.json")));TestWrote=true;

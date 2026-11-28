@@ -1,5 +1,6 @@
 #include "CircuitBodyDamage.h"
 #include "CircuitField.h"
+#include "CircuitLivery.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -25,6 +26,37 @@ void UCircuitBodyDamage::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(UCircuitBodyDamage,Wear);
+    DOREPLIFETIME(UCircuitBodyDamage,Livery);
+}
+UCircuitBodyDamage* UCircuitBodyDamage::Install(AWheeledVehiclePawn* Car,int32 Index)
+{
+    auto* Body=Car->FindComponentByClass<UCircuitBodyDamage>();
+    if(!Body)
+    {
+        Body=NewObject<UCircuitBodyDamage>(Car);
+        Car->AddInstanceComponent(Body);
+        Body->RegisterComponent();
+    }
+    Body->SetLivery(Index);
+    return Body;
+}
+void UCircuitBodyDamage::SetLivery(int32 Index)
+{
+    const uint8 NewLivery=CircuitLivery::Clamp(Index);
+    if(Livery==NewLivery && ChassisBody.IsValid()) return;
+    Livery=NewLivery;
+    RefreshLivery();
+    GetOwner()->ForceNetUpdate();
+}
+void UCircuitBodyDamage::RefreshLivery()
+{
+    if(GetNetMode()==NM_DedicatedServer) return;
+    if(!ChassisBody.IsValid()) ChassisBody=FindChassis(Cast<AWheeledVehiclePawn>(GetOwner()));
+    CircuitLivery::Apply(ChassisBody.Get(),Livery);
+}
+bool UCircuitBodyDamage::HasExpectedLivery() const
+{
+    return CircuitLivery::Matches(FindChassis(Cast<AWheeledVehiclePawn>(GetOwner())),Livery);
 }
 void UCircuitBodyDamage::Mark(const FVector& Point,float Damage)
 {
@@ -55,6 +87,7 @@ bool UCircuitBodyDamage::HasVisibleWear() const
 }
 UStaticMeshComponent* UCircuitBodyDamage::FindChassis(const AWheeledVehiclePawn* Car)
 {
+    if(!Car) return nullptr;
     const auto& Shapes=GetDefault<UCircuitBodyDamage>()->BodyShapes;
     TInlineComponentArray<UStaticMeshComponent*> Parts(Car);
     for(auto* Part:Parts)
@@ -72,7 +105,11 @@ void UCircuitBodyDamage::Refresh()
     auto* Body=ChassisBody.Get();
     if (!Body) return;
     const int Shape=(Wear.FrontRadius>=65 ? 1:0) | (Wear.RearRadius>=65 ? 2:0);
-    if (BodyShapes[Shape] && Body->GetStaticMesh()!=BodyShapes[Shape]) Body->SetStaticMesh(BodyShapes[Shape]);
+    if (BodyShapes[Shape] && Body->GetStaticMesh()!=BodyShapes[Shape])
+    {
+        Body->SetStaticMesh(BodyShapes[Shape]);
+        RefreshLivery();
+    }
     if (!(Wear.FrontRadius || Wear.RearRadius)) { Body->SetOverlayMaterial(nullptr); return; }
     auto* MID=Cast<UMaterialInstanceDynamic>(Body->GetOverlayMaterial());
     if (!MID) { MID=UMaterialInstanceDynamic::Create(WearMaterial,Body); Body->SetOverlayMaterial(MID); }

@@ -12,7 +12,7 @@ DISTRICTS = ("CinderBasin", "WhiteoutRelay", "TidebreakPort", "EmberCaldera", "T
 FORMATS = ("solo", "duos", "5v5")
 
 
-def run(executable, editor, arena, mode, seed, visible, guests, width, height, port=0, verify_combat=False, discover=False, verify_damage=False, verify_squad=False, verify_weapons=False, bot_difficulty=None):
+def run(executable, editor, arena, mode, seed, visible, guests, width, height, port=0, verify_combat=False, discover=False, verify_damage=False, verify_squad=False, verify_weapons=False, bot_difficulty=None, verify_liveries=False):
     run_id = "Online-" + uuid4().hex[:8]
     root = PROJECT / "Saved/QAProfiles" / run_id
     root.mkdir(parents=True)
@@ -30,6 +30,11 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
     def launch(role, args):
         profile = root / role
         profile.mkdir()
+        if verify_liveries:
+            platform = "WindowsEditor" if editor else "Windows"
+            config = profile / "Saved/Config" / platform / "GameUserSettings.ini"
+            config.parent.mkdir(parents=True)
+            config.write_text("[DustCircuit.Player]\nBuggyLivery=%d\n" % (1 if role == "host" else 4), encoding="utf-8")
         log = (root / (role + "-console.txt")).open("w")
         streams.append(log)
         proc = subprocess.Popen(common + args + [f"-UserDir={profile.as_posix()}/", f"-abslog={(root/(role+'.log')).as_posix()}"],
@@ -61,6 +66,8 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
             role = "guest" if index == 0 else f"guest-{index+1}"
             address = "-CircuitFindLan" if discover else f"-CircuitJoin=127.0.0.1:{port}"
             options = [address, "-CircuitGuestCheck"]
+            if verify_liveries:
+                options.append("-CircuitNetworkLiveries")
             if verify_squad and index == 0:
                 options.append("-CircuitSquadCheck")
             if index and guests > 3:
@@ -87,6 +94,12 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
                 assert guest["sawSquadRally"] == same_team, (guest["seat"], same_team, guest["sawSquadRally"])
         seat = client["seat"]
         standings = server["standings"]
+        if verify_liveries:
+            assert standings[0]["livery"] == 1 and all(r["liveryVisible"] for r in standings), standings
+            for guest in clients:
+                assert standings[guest["seat"]]["livery"] == 4, standings[guest["seat"]]
+                assert guest["hostLivery"] == 1 and guest["hostLiveryVisible"], guest
+                assert guest["ownLivery"] == 4 and guest["ownLiveryVisible"], guest
         assert 0 < seat < 10 and client["entrants"] == server["entrants"] == 10
         assert client["humans"] == guests + 1 and client["teams"] == server["teamsAlive"] == 1
         assert standings[client["winner"]]["name"] == server["winner"]
@@ -159,8 +172,9 @@ if __name__ == "__main__":
     cli.add_argument("--verify-damage", action="store_true", help="Require incoming weapons fire on both rendered driver HUDs")
     cli.add_argument("--verify-squad",action="store_true",help="Send a team rally from the guest and verify authoritative replication")
     cli.add_argument("--verify-weapons",action="store_true",help="Require standard and looted weapon events on resolved local and guest render components")
+    cli.add_argument("--verify-liveries", action="store_true", help="Check two independent paint preferences on the actual host and guest chassis")
     opts = cli.parse_args()
     if not 0 <= opts.port <= 65535:
         cli.error("--port must be between 0 and 65535")
-    run(opts.exe.resolve(), opts.editor, opts.arena, opts.mode, opts.seed, opts.visible, opts.guests, opts.width, opts.height, opts.port, opts.verify_combat, opts.discover, opts.verify_damage, opts.verify_squad, opts.verify_weapons, opts.bot_difficulty)
+    run(opts.exe.resolve(), opts.editor, opts.arena, opts.mode, opts.seed, opts.visible, opts.guests, opts.width, opts.height, opts.port, opts.verify_combat, opts.discover, opts.verify_damage, opts.verify_squad, opts.verify_weapons, opts.bot_difficulty, opts.verify_liveries)
 

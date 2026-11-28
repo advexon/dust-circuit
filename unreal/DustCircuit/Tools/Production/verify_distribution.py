@@ -83,9 +83,10 @@ def verify(folder, archive, paktool):
         assert cues <= found, (area, sorted(cues - found))
     present = {Path(entry).stem.lower() for entry in entries}
     assets = PROJECT / "Content/DustCircuit"
-    areas = ["Grid", "DrivingAudio", "RaceAudio", "Armory", "Soundscape", "Depot", "Districts/Royale"]
-    assert "t_garageportrait" in present, "The briefing portrait was omitted from the cook"
-    counts = {"Briefing portrait": 1}
+    areas = ["Grid", "Liveries", "DrivingAudio", "RaceAudio", "Armory", "Soundscape", "Depot", "Districts/Royale"]
+    portraits = {"t_garageportrait", *(f"t_garageportrait_{i}" for i in range(1, 5))}
+    assert portraits <= present, ("Missing garage portraits", sorted(portraits - present))
+    counts = {"Briefing portraits": len(portraits)}
     for area in areas:
         expected = {p.stem.lower() for p in (assets / area).rglob("*") if p.suffix in (".uasset", ".umap")}
         assert expected and expected <= present, (area, sorted(expected - present))

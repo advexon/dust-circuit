@@ -42,6 +42,7 @@ private:
     void AdjustOption(FName Name,int32 Direction);
     void RunPreferencesCheck();
     void RunControllerDriveCheck();
+    void RunLiveryCheck();
     void SetMasterVolume();
     void ReadDisplay();
     void AdjustDisplay(FName Name,int32 Direction);
@@ -94,7 +95,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<class ACircuitShowroom> Showroom;
     int32 PreviousBriefingChoice=INDEX_NONE;
     UPROPERTY() TObjectPtr<class UFont> ChartFont;
-    UPROPERTY() TObjectPtr<class UTexture2D> GaragePlate;
+    UPROPERTY() TArray<TObjectPtr<class UTexture2D>> GaragePlates;
     UPROPERTY() TObjectPtr<class UTexture2D> LoadoutAtlas;
     UPROPERTY() TArray<TObjectPtr<class UTexture2D>> VenueArt;
     FCircuitRoadPlanner RoadPlanner;

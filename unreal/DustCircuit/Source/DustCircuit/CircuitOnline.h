@@ -96,6 +96,8 @@ public:
     virtual void Shutdown() override;
     FCircuitDriverRecord DriverRecords[3];
     void LoadDriverRecords();
+    int32 GetLivery() const { return SelectedLivery; }
+    void SetLivery(int32 Index);
     void RecordFinish(int32 Format,int32 Place,int32 Kills);
     FString Message;
     bool UsedStartupAddress=false;
@@ -103,6 +105,8 @@ public:
     int32 DiscoveredPort=0;
     FName TestResultButton=NAME_None;
 private:
+    int32 SelectedLivery=0;
+    void LoadLivery();
     void NetworkFailure(UWorld*,UNetDriver*,ENetworkFailure::Type,const FString&);
     FDelegateHandle FailureHandle;
 };
@@ -119,6 +123,8 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) int32 Seat=INDEX_NONE;
     UPROPERTY(Replicated) int32 SquadSite=INDEX_NONE;
+    int32 RequestedLivery=INDEX_NONE;
+    UFUNCTION(Server,Reliable) void ServerChooseLivery(uint8 Index);
     UFUNCTION(Server,Reliable) void ServerCallSquad(int32 PinnedLandmark);
     uint8 DriveFlags=0, TriggerButtons=0, PadThrottle=0, PadBrake=0;
     int8 PadSteer=0;
@@ -138,6 +144,7 @@ public:
 private:
     bool HandleControllerKey(const FInputKeyParams& Params);
     TMap<FKey,FKey> HeldPadKeys;
+    int32 LastSentLivery=INDEX_NONE;
     bool RecordedGuestFinish=false;
     bool SawSurgeWarning=false, SawActiveSurge=false;
     float SendAt=0;

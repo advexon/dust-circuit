@@ -47,6 +47,13 @@ for item in json.loads((game/"assets/weapon-art/marketplace-sources.json").read_
 add("Starter Kit FPS","Kenney","https://github.com/KenneyNL/Starter-Kit-FPS/tree/185fd2326d74a5cf858cffc616f87cf9696f9cc0",cc0,status="Legacy weapon source in project",credit="CC0. Credit retained in Credits/CREDITS.txt.")
 add("Chaos vehicle template assets, off-road buggy, sports car, demonstration level, controls and example content","Epic Games","https://dev.epicgames.com/documentation/en-us/unreal-engine/vehicle-template-in-unreal-engine","Epic Unreal Engine EULA, Examples/engine content as applicable","/vehicles/|/vehicletemplate/",status="Buggy rig/materials in use. Other template packages retained for authoring.",credit="Epic branding/copyright obligations per Unreal Engine EULA. Use as part of licensed project.")
 add("Roboto font, bundled engine version","Christian Robertson / Google","https://github.com/googlefonts/roboto","Apache License 2.0",date=known,texture="Vector font; grid print baked into 2048 x 1024 atlas",status="Existing engine UI font and rasterized fleet graphics",credit="Credits/Fleet.txt and Roboto-LICENSE.txt")
+add("Foundry, Breakwater, Alpine and Night Signal buggy liveries and five garage portraits",
+    "Dust Circuit / Epic Games vehicle template",
+    "https://dev.epicgames.com/documentation/en-us/unreal-engine/vehicle-template-in-unreal-engine",
+    "Dust Circuit paint graphics and renders over licensed Epic vehicle-template assets",
+    "/liveries/|/t_garageportrait", date="2026-11-28", cost="Produced in-house",
+    status="Painted UV atlases and material instances for the race buggy. Studio portraits used by the garage.",
+    credit="See Credits/Fleet.txt for paint, portrait and vehicle provenance. Fitted equipment is credited in Credits/Armory.txt.")
 rows.extend(new_env)
 add("Darkness Road (165 BPM)", "MintoDog", "https://opengameart.org/content/darkness-roadremake", cc0,
     "/raceaudio/s_darknessroad", date="2026-11-28", status="In-match music on the Windows build",

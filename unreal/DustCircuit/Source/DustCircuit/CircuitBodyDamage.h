@@ -19,6 +19,10 @@ class UCircuitBodyDamage : public UActorComponent
     GENERATED_BODY()
 public:
     UCircuitBodyDamage();
+    static UCircuitBodyDamage* Install(class AWheeledVehiclePawn* Car,int32 Index);
+    int32 GetLivery() const { return Livery; }
+    void SetLivery(int32 Index);
+    bool HasExpectedLivery() const;
     void Mark(const FVector& Point,float Damage);
     void SetHull(float Hull,float Repaired=0.f);
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
@@ -27,6 +31,8 @@ public:
     bool HasVisibleWear() const;
     static class UStaticMeshComponent* FindChassis(const class AWheeledVehiclePawn* Car);
 private:
+    UPROPERTY(ReplicatedUsing=RefreshLivery) uint8 Livery=0;
+    UFUNCTION() void RefreshLivery();
     UFUNCTION() void Refresh();
     UPROPERTY() TObjectPtr<UMaterialInterface> WearMaterial;
     UPROPERTY() TArray<TObjectPtr<UStaticMesh>> BodyShapes;

@@ -1,4 +1,5 @@
 #include "CircuitShowroom.h"
+#include "CircuitLivery.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -12,6 +13,7 @@
 #include "TextureResource.h"
 #include "Misc/FileHelper.h"
 #if WITH_EDITOR
+#include "HAL/FileManager.h"
 #include "ShaderCompiler.h"
 #endif
 
@@ -41,7 +43,8 @@ ACircuitShowroom::ACircuitShowroom()
         BodyPanels.Add(Part);
         return Part;
     };
-    AddPart(TEXT("Chassis"),Shell.Object,NAME_None,0);
+    Chassis=AddPart(TEXT("Chassis"),Shell.Object,NAME_None,0);
+    Chassis->bForceMipStreaming=true;
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Plate(TEXT("/Game/DustCircuit/Grid/SM_Plate07"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Primary(TEXT("/Game/DustCircuit/Armory/SM_Standard"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Repeater(TEXT("/Game/DustCircuit/Armory/SM_Repeater"));
@@ -106,7 +109,18 @@ ACircuitShowroom::ACircuitShowroom()
     Capture->PostProcessBlendWeight=1;
 }
 
-UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused)
+bool ACircuitShowroom::Baking()
+{
+#if WITH_EDITOR
+    static const bool Bake=FParse::Param(FCommandLine::Get(),TEXT("CircuitBakePortrait")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("CircuitBakeLiveries"));
+    return Bake;
+#else
+    return false;
+#endif
+}
+
+UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 Livery)
 {
     if(!Rig->GetSkeletalMeshAsset() || !FApp::CanEverRender()) return nullptr;
     if(!Target){
@@ -131,37 +145,78 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused)
             FloorSurface->SetVectorParameterValue(TEXT("Color"),FLinearColor(.026f,.033f,.035f));
         Start=Now;
     }
+#if WITH_EDITOR
+    static const bool Batch=FParse::Param(FCommandLine::Get(),TEXT("CircuitBakeLiveries"));
+    if(Batch){
+        if(BakeIndex>=CircuitLivery::Count) return nullptr;
+        Livery=BakeIndex;
+    }
+#endif
+    if(PaintedLivery!=Livery){
+        PaintedLivery=Livery;
+        if(!CircuitLivery::Apply(Chassis,Livery)){
+            UE_LOG(LogTemp,Error,TEXT("Studio could not apply livery %d."),Livery);
+            Checked=true; Lit=false;
+#if WITH_EDITOR
+            if(Baking()) FPlatformMisc::RequestExitWithStatus(false,1);
+#endif
+            return nullptr;
+        }
+        LastFrame=-1;
+        CapturesSinceSelection=0;
+        NextRead=Now;
+        if(!Lit || Baking()){
+            Checked=false; Lit=false; Start=Now;
+        }
+    }
     if(Checked && !Lit) return nullptr;
-    bool ReadyToRead=LastFrame>=0 && Now-Start>=1.25;
+    bool ReadyToRead=CapturesSinceSelection>=8 && Now>=NextRead && Now-Start>=(Baking()?3.:1.25);
 #if WITH_EDITOR
     ReadyToRead=ReadyToRead && (!GShaderCompilingManager || !GShaderCompilingManager->IsCompiling());
 #endif
     if(!Checked && ReadyToRead){
         TArray<FColor> Pixels;
         if(Target->GameThread_GetRenderTargetResource()->ReadPixels(Pixels) && Pixels.Num()>0){
-            int32 Bright=0;
-            for(int32 I=0;I<Pixels.Num();I+=16)
-                if(FMath::Max3(Pixels[I].R,Pixels[I].G,Pixels[I].B)>40) ++Bright;
-            Lit=Bright>Pixels.Num()/320;
-            Checked=true;
+            int32 Bright=0,PaintedMount=0;
+            for(int32 I=0;I<Pixels.Num();I+=16){
+                const FColor& Pixel=Pixels[I];
+                if(FMath::Max3(Pixel.R,Pixel.G,Pixel.B)>40) ++Bright;
+                // The turquoise roof mount is visible on every rig. The temporary
+                // grey shader that the renderer uses while warming up has no paint.
+                if(Pixel.G>75 && Pixel.G>Pixel.R+30 && Pixel.G>Pixel.B+8) ++PaintedMount;
+            }
+            Lit=Bright>Pixels.Num()/320 && PaintedMount>=12;
+            Checked=Lit || Now-Start>60.;
+            NextRead=Now+1.;
 #if WITH_EDITOR
-            if(Lit && FParse::Param(FCommandLine::Get(),TEXT("CircuitBakePortrait"))){
+            if(Baking() && Checked){
+                const FString Filename=Batch?
+                    FPaths::Combine(FPaths::ProjectDir(),TEXT("Saved/LiveryPortraits"),FString::Printf(TEXT("GaragePortrait_%d.png"),Livery)):
+                    FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("GaragePortrait.png"));
+                IFileManager::Get().MakeDirectory(*FPaths::GetPath(Filename),true);
                 TArray64<uint8> Png;
                 for(auto& Pixel:Pixels) Pixel.A=255;
                 FImageUtils::PNGCompressImageArray(Target->SizeX,Target->SizeY,Pixels,Png);
-                FFileHelper::SaveArrayToFile(Png,*FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("GaragePortrait.png")));
+                if(!Lit || !FFileHelper::SaveArrayToFile(Png,*Filename)){
+                    UE_LOG(LogTemp,Error,TEXT("Studio could not bake %s."),*Filename);
+                    FPlatformMisc::RequestExitWithStatus(false,1);
+                }else if(Batch){
+                    UE_LOG(LogTemp,Display,TEXT("Studio baked %s to %s"),CircuitLivery::Name(Livery),*Filename);
+                    if(++BakeIndex==CircuitLivery::Count) FPlatformMisc::RequestExit(false);
+                }
             }
 #endif
         }
     }
     if(LastFrame<0 || (!Paused && Now-LastFrame>=.12)){
-        const double Angle=FMath::DegreesToRadians(-47.+6.*FMath::Sin((Now-Start)*.11));
+        const double Angle=FMath::DegreesToRadians(Baking()?-47.:-47.+6.*FMath::Sin((Now-Start)*.11));
         const FVector LookAt(0,8,78);
         const double Radius=1000;
         const FVector Eye=LookAt+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Radius*.25);
         Capture->SetRelativeLocationAndRotation(Eye,(LookAt-Eye).Rotation());
         Capture->CaptureScene();
         LastFrame=Now;
+        ++CapturesSinceSelection;
     }
-    return Lit?Target.Get():nullptr;
+    return IsShowingLivery(Livery)?Target.Get():nullptr;
 }

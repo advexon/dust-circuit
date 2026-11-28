@@ -3,6 +3,7 @@
 #include "CircuitPractice.h"
 #include "CircuitSoundscape.h"
 #include "CircuitBodyDamage.h"
+#include "CircuitLivery.h"
 #include "CircuitDriveAudio.h"
 #include "CircuitHUD.h"
 #include "CircuitOnline.h"
@@ -379,10 +380,7 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
         if(I && !Car->GetController()) Car->SpawnDefaultController();
         auto& R=Rigs.AddDefaulted_GetRef();
         R.Name=Names[I]; R.Team=I/TeamSize(); R.Car=Car; R.StartingSpot=R.LastCheck=R.LastPosition=Car->GetActorLocation();
-        auto* Wear=NewObject<UCircuitBodyDamage>(Car);
-        Car->AddInstanceComponent(Wear);
-        Wear->RegisterComponent();
-        R.BodyDamage=Wear;
+        R.BodyDamage=UCircuitBodyDamage::Install(Car,GridLivery(I));
         R.DriveAudio=UCircuitDriveAudio::Install(Car);
         Car->GetMesh()->SetNotifyRigidBodyCollision(true);
         Car->GetMesh()->SetAllBodiesNotifyRigidBodyCollision(true);
@@ -683,6 +681,7 @@ void ACircuitRoyale::Tick(float Dt)
         if(PC->WasInputKeyJustPressed(EKeys::K) || PC->WasInputKeyJustPressed(EKeys::Enter))
             if(auto* Soundscape=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Soundscape->Panel(true);
         if(PC->WasInputKeyJustPressed(EKeys::K)){ ACircuitPractice::Open(*this); return; }
+        if(PC->WasInputKeyJustPressed(EKeys::C)) SetSelectedLivery((GetSelectedLivery()+1)%CircuitLivery::Count);
         if(PC->WasInputKeyJustPressed(EKeys::T)) Format=ECircuitFormat((int(Format)+1)%3);
         if(Format==ECircuitFormat::Solo && PC->WasInputKeyJustPressed(EKeys::F))
             SetBotDifficulty(ECircuitBotDifficulty((int(GetSelectedBotDifficulty())+1)%3));

@@ -4,6 +4,7 @@
 #include "CircuitPractice.h"
 #include "CircuitSoundscape.h"
 #include "CircuitShowroom.h"
+#include "CircuitLivery.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "GameFramework/GameUserSettings.h"
 #include "CircuitOnline.h"
@@ -32,6 +33,7 @@ float LabelWidth(const FString& Text,const FSlateFontInfo& Font)
 FName MapButton(int32 Index) { return FName(*FString::Printf(TEXT("Landmark_%d"),Index)); }
 FName DistrictButton(int32 Index) { return FName(*FString::Printf(TEXT("District_%d"),Index)); }
 FName BotDifficultyButton(int32 Index) { return FName(*FString::Printf(TEXT("BotDifficulty_%d"),Index)); }
+FName LiveryButton(int32 Index) { return FName(*FString::Printf(TEXT("Livery_%d"),Index)); }
 }
 
 float ACircuitHUD::DrawLabel(const FString& Text, FVector2D Position, float Height, float Scale, FLinearColor Color,
@@ -130,8 +132,10 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     PanelButton(TEXT("JoinOnline"),TEXT("Join game"),TEXT("J"),{X+855,Y+14},{147,40},S,false,Interactive);
     PanelButton(TEXT("Options"),TEXT("Options"),TEXT("ESC"),{X+1020,Y+14},{172,40},S,false,Interactive);
 
+    const auto* PlayerDriver=Cast<ACircuitDriver>(PlayerOwner);
+    const bool Pad=PlayerDriver && PlayerDriver->UsingGamepad();
     const auto* Settings=GEngine?GEngine->GetGameUserSettings():nullptr;
-    const bool LiveStudio=!Settings || Settings->GetOverallScalabilityLevel()>=2 || FParse::Param(FCommandLine::Get(),TEXT("CircuitBakePortrait"));
+    const bool LiveStudio=!Settings || Settings->GetOverallScalabilityLevel()>=2 || ACircuitShowroom::Baking();
     if(!Showroom && LiveStudio && FApp::CanEverRender()){
         FActorSpawnParameters Params;
         Params.Owner=this;
@@ -140,16 +144,35 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         Showroom=GetWorld()->SpawnActor<ACircuitShowroom>(FVector(400000,330000,-150000),FRotator::ZeroRotator,Params);
     }
     const double Now=FPlatformTime::Seconds();
-    UTexture* Portrait=GaragePlate.Get();
+    const int32 Livery=Game.GetSelectedLivery();
+    UTexture* Portrait=GaragePlates[Livery].Get();
     if(LiveStudio && Showroom)
-        if(auto* LivePortrait=Showroom->Portrait(Now,!Interactive)) Portrait=LivePortrait;
+        if(auto* LivePortrait=Showroom->Portrait(Now,!Interactive,Livery)) Portrait=LivePortrait;
     if(Portrait){
         const float Left=X+338,Top=Y+82,Width=459,Height=252;
         DrawTexture(Portrait,Left*S,Top*S,Width*S,Height*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-        Box(Left,Top+Height,Width,24,Carbon);
-        Text(TEXT("RIG 07   /   OFF-ROAD BUGGY"),Left+9,Top+Height+3,13,Muted,TEXT("Bold"));
     }
-    const int32 ChoiceCode=(Selected*3+int32(Game.Format))*3+int32(Game.GetSelectedBotDifficulty());
+    const float StripX=X+338,StripY=Y+333;
+    Box(StripX,StripY,459,31,Carbon);
+    Text(TEXT("LIVERY"),StripX+9,StripY+8,13,Muted,TEXT("Bold"));
+    Text(CircuitLivery::Name(Livery),StripX+64,StripY+4,19,Paper,TEXT("Bold"));
+    for(int32 I=0;I<CircuitLivery::Count;++I){
+        const FName Id=LiveryButton(I);
+        const float L=StripX+178+I*35.f;
+        const bool Equipped=I==Livery;
+        Box(L,StripY+4,31,23,Equipped?Paper:HitBoxesOver.Contains(Id)?Amber:Rail);
+        Box(L+2,StripY+6,27,19,Carbon);
+        Box(L+4,StripY+8,23,15,CircuitLivery::Swatch(I));
+        if(Equipped){
+            DrawLine((L+10)*S,(StripY+15)*S,(L+14)*S,(StripY+19)*S,Carbon,4*S);
+            DrawLine((L+14)*S,(StripY+19)*S,(L+21)*S,(StripY+11)*S,Carbon,4*S);
+            DrawLine((L+10)*S,(StripY+15)*S,(L+14)*S,(StripY+19)*S,Paper,1.8f*S);
+            DrawLine((L+14)*S,(StripY+19)*S,(L+21)*S,(StripY+11)*S,Paper,1.8f*S);
+        }
+        Hit(Id,L-1,StripY,33,31);
+    }
+    Text(Pad?TEXT("X  Cycle"):TEXT("C  Cycle"),StripX+448,StripY+7,15,Muted,TEXT("Bold"),1);
+    const int32 ChoiceCode=((Selected*3+int32(Game.Format))*3+int32(Game.GetSelectedBotDifficulty()))*CircuitLivery::Count+Livery;
     if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
         Audio->SetDistrict(Selected);
         if(PreviousBriefingChoice!=INDEX_NONE && PreviousBriefingChoice!=ChoiceCode) Audio->Panel(false);
@@ -175,8 +198,6 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         Box(X,Y+82,760,30,Panel);
         Text(Session->Message.Left(90),X+10,Y+87,15,Amber);
     }
-    const auto* PlayerDriver=Cast<ACircuitDriver>(PlayerOwner);
-    const bool Pad=PlayerDriver && PlayerDriver->UsingGamepad();
     auto Choice=[&](FName Id,const TCHAR* Label,float L,bool Active,FLinearColor SelectedColor){
         Box(L,Y+393,96,37,Active?SelectedColor:(HitBoxesOver.Contains(Id)?Rail:Panel));
         Text(Label,L+48,Y+400,20,Active?Carbon:Paper,TEXT("Bold"),.5f);
@@ -295,6 +316,8 @@ void ACircuitHUD::NotifyHitBoxClick(FName Name)
     }
     const bool Menu=Game->Stage==ECircuitStage::Selection;
     if (Menu) {
+        for(int32 I=0;I<CircuitLivery::Count;++I)
+            if(Name==LiveryButton(I)){Game->SetSelectedLivery(I);return;}
         if(Name==TEXT("Practice") || Name==TEXT("Deploy"))
             if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->Panel(true);
         for(int I=0;I<3;++I) if(Name==FName(*FString::Printf(TEXT("Format_%d"),I))){Game->Format=ECircuitFormat(I);return;}

@@ -2,6 +2,7 @@
 #include "CircuitHUD.h"
 #include "CircuitOnline.h"
 #include "CircuitField.h"
+#include "CircuitBodyDamage.h"
 #include "CircuitMountainCamera.h"
 #include "GameFramework/PlayerInput.h"
 #include "Containers/Ticker.h"
@@ -439,6 +440,11 @@ void ACircuitRoyale::WriteReport() const
         C->SetNumberField(TEXT("botFirstShotSeconds"),R.BotFirstShotSeconds);
         C->SetNumberField(TEXT("botMinFirstShotSeconds"),R.BotFirstShots?R.BotMinFirstShotSeconds:-1.f);
         C->SetNumberField(TEXT("startXM"),R.StartingSpot.X*.01);
+        if(R.BodyDamage.IsValid())
+        {
+            C->SetNumberField(TEXT("livery"),R.BodyDamage->GetLivery());
+            C->SetBoolField(TEXT("liveryVisible"),R.BodyDamage->HasExpectedLivery());
+        }
         C->SetNumberField(TEXT("startYM"),R.StartingSpot.Y*.01);
         C->SetNumberField(TEXT("rallyBoxesBroken"),R.RallyBoxesBroken);
         C->SetBoolField(TEXT("reachedRally"),R.ReachedRally);
