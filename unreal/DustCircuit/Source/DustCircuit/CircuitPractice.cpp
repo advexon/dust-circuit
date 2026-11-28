@@ -1,5 +1,6 @@
 #include "CircuitPractice.h"
 #include "CircuitField.h"
+#include "CircuitDriveAudio.h"
 #include "CircuitOnline.h"
 #include "WheeledVehiclePawn.h"
 #include "ChaosVehicleMovementComponent.h"
@@ -142,6 +143,7 @@ bool ACircuitPractice::SetUpCourse(ACircuitDriver& PC)
     // Both actors use the normal armory and hit detection. The unarmed target
     // stays parked and recovers its hull between shots.
     Rigs.SetNum(2);
+    Rigs[0].DriveAudio=UCircuitDriveAudio::Install(Player);
     Rigs[0].Car=Player; Rigs[0].Name=TEXT("Rig 07"); Rigs[0].LastPosition=StartingPoint;
     Rigs[1].Car=Target; Rigs[1].Name=TEXT("Practice target"); Rigs[1].Team=1;
     Rigs[1].LastPosition=Target->GetActorLocation();

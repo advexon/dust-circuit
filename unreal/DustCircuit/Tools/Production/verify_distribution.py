@@ -24,6 +24,9 @@ CREDITS = {
 }
 
 RACE_AUDIO = {"s_metaltap", "s_metalcrash", "s_cratebreak", "s_lootequip", "s_missilelaunch", "s_darknessroad"}
+DRIVING_AUDIO = {"s_engineidle","s_engineload","s_engineshift"} | {
+    f"s_tire{surface}{action}" for surface in ("sand","snow","pavement") for action in ("roll","slide")
+}
 DISTRICT_AUDIO = {"s_cinderair", "s_relaywind", "s_portair", "s_select", "s_confirm", "s_dispatchtheme"}
 RETIRED_CUES = {"s_coachengine", "s_dooropen", "s_doorclose", "s_bootleft", "s_bootright"}
 
@@ -75,12 +78,12 @@ def verify(folder, archive, paktool):
     paths = {"/" + entry.replace(chr(92), "/").casefold().lstrip("/") for entry in entries}
     retired = sorted(path for path in paths if "/dustcircuit/transit/" in path or Path(path).stem in RETIRED_CUES)
     assert not retired, ("Retired content in cook", retired)
-    for area, cues in (("raceaudio", RACE_AUDIO), ("soundscape", DISTRICT_AUDIO)):
+    for area, cues in (("raceaudio", RACE_AUDIO), ("soundscape", DISTRICT_AUDIO), ("drivingaudio", DRIVING_AUDIO)):
         found = {Path(path).stem for path in paths if "/dustcircuit/" + area + "/" in path}
         assert cues <= found, (area, sorted(cues - found))
     present = {Path(entry).stem.lower() for entry in entries}
     assets = PROJECT / "Content/DustCircuit"
-    areas = ["Grid", "RaceAudio", "Armory", "Soundscape", "Depot", "Districts/Royale"]
+    areas = ["Grid", "DrivingAudio", "RaceAudio", "Armory", "Soundscape", "Depot", "Districts/Royale"]
     assert "t_garageportrait" in present, "The briefing portrait was omitted from the cook"
     counts = {"Briefing portrait": 1}
     for area in areas:
@@ -106,7 +109,7 @@ def main():
                   sha256=hash_file(archive), shipping=shipping, binarySha256=binary, files=len(files),
                   allArchivePathsAndFileHashesMatchWindowsFolder=True, creditsMatchSources=True,
                   verifiedEngineContainerEntries=entries, matchedSourcePackages=groups,
-                  retiredTransitContentAbsent=True, raceAudioCuesVerified=sorted(RACE_AUDIO),
+                  retiredTransitContentAbsent=True, raceAudioCuesVerified=sorted(RACE_AUDIO), drivingAudioCuesVerified=sorted(DRIVING_AUDIO),
                   looseOrUncookedMarketplaceFilesIncluded=False, archiveContents=files)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2), encoding="utf-8")

@@ -1,0 +1,647 @@
+[
+  {
+    "surface": "sand",
+    "contact": "roll",
+    "file": "S_TireSandRoll.wav",
+    "captureSeconds": 12.992,
+    "masterSha256": "8ce94a49a7b599245cdcdb1ee2099f0b1a7c7d8be991a6c411cf615080f58a10",
+    "sourceSha256": "24f215792779721d55cc761018e8533b79a6177667c1554693ca94ab41a3c020",
+    "windowsTested": 45,
+    "coherentMatches": 36,
+    "detected": true,
+    "bestSequence": [
+      {
+        "captureSeconds": 2.5,
+        "sourceSeconds": 0.4776,
+        "pitch": 0.8136,
+        "correlation": 0.3505
+      },
+      {
+        "captureSeconds": 2.75,
+        "sourceSeconds": 0.6841,
+        "pitch": 0.8591,
+        "correlation": 0.4317
+      },
+      {
+        "captureSeconds": 3.0,
+        "sourceSeconds": 0.9006,
+        "pitch": 0.8953,
+        "correlation": 0.3971
+      },
+      {
+        "captureSeconds": 3.25,
+        "sourceSeconds": 1.1267,
+        "pitch": 0.932,
+        "correlation": 0.6039
+      },
+      {
+        "captureSeconds": 3.5,
+        "sourceSeconds": 1.3613,
+        "pitch": 0.9754,
+        "correlation": 0.4045
+      },
+      {
+        "captureSeconds": 3.75,
+        "sourceSeconds": 1.607,
+        "pitch": 1.0137,
+        "correlation": 0.5221
+      },
+      {
+        "captureSeconds": 4.0,
+        "sourceSeconds": 1.8627,
+        "pitch": 1.051,
+        "correlation": 0.5236
+      },
+      {
+        "captureSeconds": 4.25,
+        "sourceSeconds": 2.1278,
+        "pitch": 1.0861,
+        "correlation": 0.6317
+      },
+      {
+        "captureSeconds": 4.5,
+        "sourceSeconds": 2.4022,
+        "pitch": 1.1241,
+        "correlation": 0.4091
+      },
+      {
+        "captureSeconds": 4.75,
+        "sourceSeconds": 2.6859,
+        "pitch": 1.1584,
+        "correlation": 0.4873
+      },
+      {
+        "captureSeconds": 5.0,
+        "sourceSeconds": 2.9756,
+        "pitch": 1.1599,
+        "correlation": 0.5295
+      },
+      {
+        "captureSeconds": 5.25,
+        "sourceSeconds": 3.2671,
+        "pitch": 1.1783,
+        "correlation": 0.5725
+      },
+      {
+        "captureSeconds": 5.5,
+        "sourceSeconds": 3.5637,
+        "pitch": 1.2009,
+        "correlation": 0.5114
+      },
+      {
+        "captureSeconds": 5.75,
+        "sourceSeconds": 3.8654,
+        "pitch": 1.2229,
+        "correlation": 0.495
+      },
+      {
+        "captureSeconds": 6.0,
+        "sourceSeconds": 4.1727,
+        "pitch": 1.2403,
+        "correlation": 0.6123
+      },
+      {
+        "captureSeconds": 6.25,
+        "sourceSeconds": 4.4844,
+        "pitch": 1.2486,
+        "correlation": 0.5524
+      },
+      {
+        "captureSeconds": 6.5,
+        "sourceSeconds": 4.7968,
+        "pitch": 1.2512,
+        "correlation": 0.4952
+      },
+      {
+        "captureSeconds": 6.75,
+        "sourceSeconds": 0.1094,
+        "pitch": 1.25,
+        "correlation": 0.4439
+      },
+      {
+        "captureSeconds": 7.0,
+        "sourceSeconds": 0.4219,
+        "pitch": 1.25,
+        "correlation": 0.537
+      },
+      {
+        "captureSeconds": 7.25,
+        "sourceSeconds": 0.7344,
+        "pitch": 1.249,
+        "correlation": 0.4071
+      },
+      {
+        "captureSeconds": 7.5,
+        "sourceSeconds": 1.047,
+        "pitch": 1.248,
+        "correlation": 0.4822
+      },
+      {
+        "captureSeconds": 7.75,
+        "sourceSeconds": 1.3594,
+        "pitch": 1.251,
+        "correlation": 0.4419
+      },
+      {
+        "captureSeconds": 8.0,
+        "sourceSeconds": 1.6719,
+        "pitch": 1.25,
+        "correlation": 0.4958
+      },
+      {
+        "captureSeconds": 8.25,
+        "sourceSeconds": 1.9844,
+        "pitch": 1.249,
+        "correlation": 0.4866
+      },
+      {
+        "captureSeconds": 8.5,
+        "sourceSeconds": 2.297,
+        "pitch": 1.248,
+        "correlation": 0.4967
+      },
+      {
+        "captureSeconds": 8.75,
+        "sourceSeconds": 2.6094,
+        "pitch": 1.25,
+        "correlation": 0.5936
+      },
+      {
+        "captureSeconds": 9.0,
+        "sourceSeconds": 2.9219,
+        "pitch": 1.2503,
+        "correlation": 0.5809
+      },
+      {
+        "captureSeconds": 9.25,
+        "sourceSeconds": 3.2344,
+        "pitch": 1.249,
+        "correlation": 0.6143
+      },
+      {
+        "captureSeconds": 9.5,
+        "sourceSeconds": 3.5467,
+        "pitch": 1.2382,
+        "correlation": 0.555
+      },
+      {
+        "captureSeconds": 9.75,
+        "sourceSeconds": 3.8533,
+        "pitch": 1.2068,
+        "correlation": 0.4393
+      },
+      {
+        "captureSeconds": 10.0,
+        "sourceSeconds": 4.1525,
+        "pitch": 1.177,
+        "correlation": 0.4642
+      },
+      {
+        "captureSeconds": 10.25,
+        "sourceSeconds": 4.4454,
+        "pitch": 1.1556,
+        "correlation": 0.3268
+      },
+      {
+        "captureSeconds": 10.5,
+        "sourceSeconds": 4.7322,
+        "pitch": 1.1292,
+        "correlation": 0.2869
+      },
+      {
+        "captureSeconds": 10.75,
+        "sourceSeconds": 0.0114,
+        "pitch": 1.0864,
+        "correlation": 0.2405
+      },
+      {
+        "captureSeconds": 11.0,
+        "sourceSeconds": 0.281,
+        "pitch": 1.0481,
+        "correlation": 0.2948
+      },
+      {
+        "captureSeconds": 11.25,
+        "sourceSeconds": 0.5413,
+        "pitch": 1.0128,
+        "correlation": 0.2892
+      }
+    ],
+    "strongestMatches": [
+      {
+        "captureSeconds": 4.25,
+        "sourceSeconds": 2.1278,
+        "pitch": 1.0861,
+        "correlation": 0.6317
+      },
+      {
+        "captureSeconds": 9.25,
+        "sourceSeconds": 3.2344,
+        "pitch": 1.249,
+        "correlation": 0.6143
+      },
+      {
+        "captureSeconds": 6.0,
+        "sourceSeconds": 4.1727,
+        "pitch": 1.2403,
+        "correlation": 0.6123
+      }
+    ]
+  },
+  {
+    "surface": "snow",
+    "contact": "roll",
+    "file": "S_TireSnowRoll.wav",
+    "captureSeconds": 12.992,
+    "masterSha256": "3808a44d95e201fc1ba0440b3445b9cdf3d4f062597883c609e7d93adb51bf78",
+    "sourceSha256": "ac39539824591b55c2834e6c4202adad6adbe87dded977380594c00dac162026",
+    "windowsTested": 45,
+    "coherentMatches": 28,
+    "detected": true,
+    "bestSequence": [
+      {
+        "captureSeconds": 2.25,
+        "sourceSeconds": 0.18,
+        "pitch": 0.7811,
+        "correlation": 0.2326
+      },
+      {
+        "captureSeconds": 2.5,
+        "sourceSeconds": 0.3771,
+        "pitch": 0.8131,
+        "correlation": 0.3913
+      },
+      {
+        "captureSeconds": 2.75,
+        "sourceSeconds": 0.5825,
+        "pitch": 0.8471,
+        "correlation": 0.3292
+      },
+      {
+        "captureSeconds": 3.0,
+        "sourceSeconds": 0.7963,
+        "pitch": 0.8785,
+        "correlation": 0.6323
+      },
+      {
+        "captureSeconds": 3.25,
+        "sourceSeconds": 1.0181,
+        "pitch": 0.9105,
+        "correlation": 0.4422
+      },
+      {
+        "captureSeconds": 3.5,
+        "sourceSeconds": 1.2481,
+        "pitch": 0.9441,
+        "correlation": 0.4661
+      },
+      {
+        "captureSeconds": 3.75,
+        "sourceSeconds": 1.4862,
+        "pitch": 0.9756,
+        "correlation": 0.4905
+      },
+      {
+        "captureSeconds": 4.0,
+        "sourceSeconds": 1.7324,
+        "pitch": 1.0088,
+        "correlation": 0.674
+      },
+      {
+        "captureSeconds": 4.25,
+        "sourceSeconds": 1.9852,
+        "pitch": 1.0364,
+        "correlation": 0.7627
+      },
+      {
+        "captureSeconds": 4.5,
+        "sourceSeconds": 2.2465,
+        "pitch": 1.0668,
+        "correlation": 0.6055
+      },
+      {
+        "captureSeconds": 4.75,
+        "sourceSeconds": 2.5159,
+        "pitch": 1.0948,
+        "correlation": 0.5386
+      },
+      {
+        "captureSeconds": 5.0,
+        "sourceSeconds": 2.7929,
+        "pitch": 1.129,
+        "correlation": 0.5302
+      },
+      {
+        "captureSeconds": 5.25,
+        "sourceSeconds": 3.0778,
+        "pitch": 1.1553,
+        "correlation": 0.5237
+      },
+      {
+        "captureSeconds": 5.5,
+        "sourceSeconds": 3.3663,
+        "pitch": 1.1597,
+        "correlation": 0.6137
+      },
+      {
+        "captureSeconds": 5.75,
+        "sourceSeconds": 3.6576,
+        "pitch": 1.176,
+        "correlation": 0.5966
+      },
+      {
+        "captureSeconds": 6.0,
+        "sourceSeconds": 3.9537,
+        "pitch": 1.2007,
+        "correlation": 0.4476
+      },
+      {
+        "captureSeconds": 6.25,
+        "sourceSeconds": 4.2551,
+        "pitch": 1.2193,
+        "correlation": 0.5652
+      },
+      {
+        "captureSeconds": 6.5,
+        "sourceSeconds": 4.5616,
+        "pitch": 1.2403,
+        "correlation": 0.5994
+      },
+      {
+        "captureSeconds": 6.75,
+        "sourceSeconds": 4.873,
+        "pitch": 1.2488,
+        "correlation": 0.542
+      },
+      {
+        "captureSeconds": 7.0,
+        "sourceSeconds": 0.1856,
+        "pitch": 1.2484,
+        "correlation": 0.4935
+      },
+      {
+        "captureSeconds": 7.25,
+        "sourceSeconds": 0.4979,
+        "pitch": 1.251,
+        "correlation": 0.624
+      },
+      {
+        "captureSeconds": 7.5,
+        "sourceSeconds": 0.8105,
+        "pitch": 1.25,
+        "correlation": 0.5582
+      },
+      {
+        "captureSeconds": 7.75,
+        "sourceSeconds": 1.123,
+        "pitch": 1.249,
+        "correlation": 0.5298
+      },
+      {
+        "captureSeconds": 8.0,
+        "sourceSeconds": 1.4354,
+        "pitch": 1.252,
+        "correlation": 0.6061
+      },
+      {
+        "captureSeconds": 8.25,
+        "sourceSeconds": 1.7479,
+        "pitch": 1.25,
+        "correlation": 0.5426
+      },
+      {
+        "captureSeconds": 8.5,
+        "sourceSeconds": 2.0605,
+        "pitch": 1.25,
+        "correlation": 0.7044
+      },
+      {
+        "captureSeconds": 8.75,
+        "sourceSeconds": 2.373,
+        "pitch": 1.2493,
+        "correlation": 0.6354
+      },
+      {
+        "captureSeconds": 9.0,
+        "sourceSeconds": 2.6856,
+        "pitch": 1.2485,
+        "correlation": 0.6115
+      }
+    ],
+    "strongestMatches": [
+      {
+        "captureSeconds": 4.25,
+        "sourceSeconds": 1.9852,
+        "pitch": 1.0364,
+        "correlation": 0.7627
+      },
+      {
+        "captureSeconds": 8.5,
+        "sourceSeconds": 2.0605,
+        "pitch": 1.25,
+        "correlation": 0.7044
+      },
+      {
+        "captureSeconds": 4.0,
+        "sourceSeconds": 1.7324,
+        "pitch": 1.0088,
+        "correlation": 0.674
+      }
+    ]
+  },
+  {
+    "surface": "pavement",
+    "contact": "roll",
+    "file": "S_TirePavementRoll.wav",
+    "captureSeconds": 11.819,
+    "masterSha256": "23789b93ecaebdb5a770021328e4ef33bcf9f44a0c34e7200c87eddcc7e33cf3",
+    "sourceSha256": "bdbd82686d07b855b218190de9c923df8e548ef7e9de9c48cc177e15197e6f65",
+    "windowsTested": 41,
+    "coherentMatches": 27,
+    "detected": true,
+    "bestSequence": [
+      {
+        "captureSeconds": 2.5,
+        "sourceSeconds": 4.9398,
+        "pitch": 0.819,
+        "correlation": 0.3953
+      },
+      {
+        "captureSeconds": 2.75,
+        "sourceSeconds": 0.1467,
+        "pitch": 0.8555,
+        "correlation": 0.485
+      },
+      {
+        "captureSeconds": 3.0,
+        "sourceSeconds": 0.363,
+        "pitch": 0.8945,
+        "correlation": 0.4599
+      },
+      {
+        "captureSeconds": 3.25,
+        "sourceSeconds": 0.5889,
+        "pitch": 0.9335,
+        "correlation": 0.5154
+      },
+      {
+        "captureSeconds": 3.5,
+        "sourceSeconds": 0.8251,
+        "pitch": 0.9721,
+        "correlation": 0.5168
+      },
+      {
+        "captureSeconds": 3.75,
+        "sourceSeconds": 1.0713,
+        "pitch": 1.0165,
+        "correlation": 0.5652
+      },
+      {
+        "captureSeconds": 4.0,
+        "sourceSeconds": 1.3278,
+        "pitch": 1.0531,
+        "correlation": 0.5652
+      },
+      {
+        "captureSeconds": 4.25,
+        "sourceSeconds": 1.5941,
+        "pitch": 1.0925,
+        "correlation": 0.5679
+      },
+      {
+        "captureSeconds": 4.5,
+        "sourceSeconds": 1.8697,
+        "pitch": 1.1281,
+        "correlation": 0.5272
+      },
+      {
+        "captureSeconds": 4.75,
+        "sourceSeconds": 2.1549,
+        "pitch": 1.1588,
+        "correlation": 0.5406
+      },
+      {
+        "captureSeconds": 5.0,
+        "sourceSeconds": 2.4448,
+        "pitch": 1.1655,
+        "correlation": 0.5906
+      },
+      {
+        "captureSeconds": 5.25,
+        "sourceSeconds": 2.7378,
+        "pitch": 1.1861,
+        "correlation": 0.5729
+      },
+      {
+        "captureSeconds": 5.5,
+        "sourceSeconds": 3.0362,
+        "pitch": 1.2087,
+        "correlation": 0.5421
+      },
+      {
+        "captureSeconds": 5.75,
+        "sourceSeconds": 3.3402,
+        "pitch": 1.2278,
+        "correlation": 0.5281
+      },
+      {
+        "captureSeconds": 6.0,
+        "sourceSeconds": 3.6495,
+        "pitch": 1.2493,
+        "correlation": 0.5869
+      },
+      {
+        "captureSeconds": 6.25,
+        "sourceSeconds": 3.9619,
+        "pitch": 1.2514,
+        "correlation": 0.6364
+      },
+      {
+        "captureSeconds": 6.5,
+        "sourceSeconds": 4.2744,
+        "pitch": 1.251,
+        "correlation": 0.5557
+      },
+      {
+        "captureSeconds": 6.75,
+        "sourceSeconds": 4.587,
+        "pitch": 1.25,
+        "correlation": 0.4899
+      },
+      {
+        "captureSeconds": 7.0,
+        "sourceSeconds": 4.8995,
+        "pitch": 1.249,
+        "correlation": 0.4711
+      },
+      {
+        "captureSeconds": 7.25,
+        "sourceSeconds": 0.2119,
+        "pitch": 1.252,
+        "correlation": 0.4885
+      },
+      {
+        "captureSeconds": 7.5,
+        "sourceSeconds": 0.5244,
+        "pitch": 1.251,
+        "correlation": 0.4476
+      },
+      {
+        "captureSeconds": 7.75,
+        "sourceSeconds": 0.837,
+        "pitch": 1.25,
+        "correlation": 0.5126
+      },
+      {
+        "captureSeconds": 8.0,
+        "sourceSeconds": 1.1495,
+        "pitch": 1.249,
+        "correlation": 0.5703
+      },
+      {
+        "captureSeconds": 8.25,
+        "sourceSeconds": 1.4619,
+        "pitch": 1.251,
+        "correlation": 0.5918
+      },
+      {
+        "captureSeconds": 8.5,
+        "sourceSeconds": 1.7744,
+        "pitch": 1.251,
+        "correlation": 0.4956
+      },
+      {
+        "captureSeconds": 8.75,
+        "sourceSeconds": 2.087,
+        "pitch": 1.2498,
+        "correlation": 0.3725
+      },
+      {
+        "captureSeconds": 9.0,
+        "sourceSeconds": 2.3971,
+        "pitch": 1.2329,
+        "correlation": 0.3114
+      }
+    ],
+    "strongestMatches": [
+      {
+        "captureSeconds": 6.25,
+        "sourceSeconds": 3.9619,
+        "pitch": 1.2514,
+        "correlation": 0.6364
+      },
+      {
+        "captureSeconds": 8.25,
+        "sourceSeconds": 1.4619,
+        "pitch": 1.251,
+        "correlation": 0.5918
+      },
+      {
+        "captureSeconds": 5.0,
+        "sourceSeconds": 2.4448,
+        "pitch": 1.1655,
+        "correlation": 0.5906
+      }
+    ]
+  }
+]

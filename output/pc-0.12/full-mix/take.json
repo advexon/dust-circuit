@@ -1,0 +1,23 @@
+{
+  "master": {
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 8.96,
+    "peakDbfs": -7.56,
+    "rmsDbfs": -28.82
+  },
+  "frames": 226,
+  "sourceSize": [
+    1280,
+    720
+  ],
+  "medianCaptureInterval": 0.035,
+  "captureP95Interval": 0.0563,
+  "duration": 9.008,
+  "folder": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\Film-armory-cf7879f5\\Saved\\Playtests\\Take",
+  "videoBytes": 4028187,
+  "binarySha256": "8a6e764b19946ed097a22e86bae31e923a292eadbe2e3482933078d17af01072",
+  "take": "armory",
+  "editor": false,
+  "quality": 1
+}

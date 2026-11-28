@@ -3,6 +3,7 @@
 #include "CircuitPractice.h"
 #include "CircuitSoundscape.h"
 #include "CircuitBodyDamage.h"
+#include "CircuitDriveAudio.h"
 #include "CircuitHUD.h"
 #include "CircuitOnline.h"
 #include "Engine/Engine.h"
@@ -229,6 +230,7 @@ void ACircuitRoyale::BeginPlay()
         CheckBriefing=FParse::Param(FCommandLine::Get(),TEXT("CircuitBriefingCheck"));
         CheckMouse=FParse::Param(FCommandLine::Get(),TEXT("CircuitMouseCheck"));
         CheckHandling=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitHandlingCheck"));
+        CheckDriveAudio=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitDriveAudioCheck"));
         CheckCrashes=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitCollisionCheck"));
         int32 Preset;
         if (FParse::Value(FCommandLine::Get(),TEXT("CircuitQuality="),Preset) && Preset>=0 && Preset<=(PLATFORM_DESKTOP ? 4 : 3))
@@ -381,6 +383,7 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
         Car->AddInstanceComponent(Wear);
         Wear->RegisterComponent();
         R.BodyDamage=Wear;
+        R.DriveAudio=UCircuitDriveAudio::Install(Car);
         Car->GetMesh()->SetNotifyRigidBodyCollision(true);
         Car->GetMesh()->SetAllBodiesNotifyRigidBodyCollision(true);
         Car->GetMesh()->SetUseCCD(true);
@@ -596,6 +599,7 @@ void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamag
     R.Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);
     R.Car->SetActorHiddenInGame(true);
     R.Car->SetActorEnableCollision(false);
+    if(R.DriveAudio.IsValid()) R.DriveAudio->StopDriving();
     R.Car->GetMesh()->SetSimulatePhysics(false);
     R.Car->GetVehicleMovementComponent()->Deactivate();
     TInlineComponentArray<UAudioComponent*> Audio(R.Car.Get());
@@ -618,6 +622,7 @@ void ACircuitRoyale::Spectate(APlayerController* PC,bool Advance)
 void ACircuitRoyale::EndRound()
 {
     Stage=ECircuitStage::Results;
+    for(auto& Rig:Rigs) if(Rig.DriveAudio.IsValid()) Rig.DriveAudio->StopDriving();
     ShowAtlas=false;
     UpdatePointerMode();
     ClearMissiles();
@@ -750,6 +755,7 @@ void ACircuitRoyale::Tick(float Dt)
     if(CheckArmory){TickArmoryCheck(Dt);return;}
     if(CheckCrashes){TickCrashCheck(Dt);return;}
     if(CheckHandling){TickHandlingCheck(Dt);return;}
+    if(CheckDriveAudio){TickDriveAudioCheck(Dt);return;}
     if(IsPlaytest())
     {
         const double Now=FPlatformTime::Seconds(), Ms=(Now-LastFrameWall)*1000;

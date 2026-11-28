@@ -1,4 +1,5 @@
 #include "CircuitOnline.h"
+#include "CircuitDriveAudio.h"
 #include "CircuitField.h"
 #include "Net/UnrealNetwork.h"
 #include "WheeledVehiclePawn.h"
@@ -269,6 +270,10 @@ void ACircuitOnlineDriver::SaveGuestPixels(int32 Width,int32 Height,const TArray
 }
 void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Flags,uint8& Buttons){
     const auto& R=Net.Drivers[Seat];auto* Car=R.Car.Get();if(!Car || TestWrote)return;
+    if(auto* Audio=Car->FindComponentByClass<UCircuitDriveAudio>()){
+        HeardLocalEngine|=Audio->IsVoicePlaying(0) || Audio->IsVoicePlaying(1);
+        for(int32 Voice=2; Voice<=4; ++Voice) HeardLocalTires|=Audio->IsVoicePlaying(Voice);
+    }
     SawSquadOrder|=SquadSite!=INDEX_NONE;
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitSquadCheck")) && ECircuitStage(Net.Stage)==ECircuitStage::Racing && Net.Clock>.1f) {
         if(!TestSquadPressed) {InputKey(FInputKeyParams(EKeys::G,IE_Pressed,1.,false));TestSquadPressed=true;}
@@ -311,6 +316,7 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"damageHudEvents\":%d,\"damageHudKinds\":%d}"),RaceHUD?RaceHUD->DamageHudEvents:0,RaceHUD?int32(RaceHUD->DamageHudKinds):0);
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"sawSquadRally\":%s}"),SawSquadOrder?TEXT("true"):TEXT("false"));
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"visibleWeaponKicks\":%d,\"visibleWeaponKinds\":%d,\"restoredWeaponKicks\":%d,\"unresolvedWeaponKicks\":%d}"),Field?Field->VisibleWeaponKicks:0,Field?int32(Field->VisibleWeaponKinds):0,Field?Field->RestoredWeaponKicks:0,Field?Field->UnresolvedWeaponKicks:0);
+        Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"localEngineAudio\":%s,\"localTireAudio\":%s}"),HeardLocalEngine?TEXT("true"):TEXT("false"),HeardLocalTires?TEXT("true"):TEXT("false"));
         const int32 LanPort=GetGameInstance<UCircuitSession>()->DiscoveredPort;
         if(LanPort)Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"discoveredGamePort\":%d}"),LanPort);
         FFileHelper::SaveStringToFile(Record,*FPaths::Combine(Dir,TEXT("guest.json")));TestWrote=true;

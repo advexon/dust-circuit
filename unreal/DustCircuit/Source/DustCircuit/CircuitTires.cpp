@@ -1,5 +1,6 @@
 #include "CircuitRoyale.h"
 #include "CircuitField.h"
+#include "CircuitDriveAudio.h"
 #include "CircuitRoadRoute.h"
 #include "ChaosVehicleWheel.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
@@ -37,6 +38,7 @@ void ACircuitRoyale::SampleTires()
         Rig.RearSlide=FMath::Lerp(Rig.RearSlide,Handbrake,1.f-FMath::Exp(-Step*(Handbrake>Rig.RearSlide?8.f:4.5f)));
         double BestWheel=-DBL_MAX;
         bool Sliding=false;
+        float SlipSum=0.f;
         FVector Origin=FVector::ZeroVector;
         for (int I=0; I<Move->GetNumWheels(); ++I)
         {
@@ -63,7 +65,14 @@ void ACircuitRoyale::SampleTires()
             const double Score=-Local.X+((TireSamples%2) ? Local.Y : -Local.Y)*.45;
             if (Score>BestWheel) { BestWheel=Score; Origin=Wheel.ContactPoint; WheelCoverage=Coverage; }
             Sliding |= Wheel.bIsSkidding || Wheel.bIsSlipping;
+            const float Side=Wheel.bIsSkidding ? FMath::Abs(Wheel.SkidMagnitude) : 0.f;
+            const float Spin=Wheel.bIsSlipping ? FMath::Abs(Wheel.SlipMagnitude) : 0.f;
+            const float WheelSlip=FMath::Clamp(FMath::Max(Side,Spin)/500.f,0.f,1.f);
+            SlipSum+=FMath::Max(WheelSlip,Local.X<0.f ? Rig.RearSlide : 0.f);
         }
+        if(Rig.DriveAudio.IsValid())
+            Rig.DriveAudio->Sample(*Move,Venue,Speed,float(Contacts)/FMath::Max(1,Move->GetNumWheels()),
+                Contacts?CoverageSum/Contacts:0.f,Contacts?SlipSum/Contacts:0.f);
         Rig.LooseDrag=0.f;
         if (!Contacts)
         {

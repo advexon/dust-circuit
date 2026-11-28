@@ -1,0 +1,107 @@
+{
+  "testedExecutableSha256": "8a6e764b19946ed097a22e86bae31e923a292eadbe2e3482933078d17af01072",
+  "masterSha256": "49cbcdf53d7ad4cc3187cbecea942829b5f225e9b114ba38fbfb140f002370ca",
+  "trackSha256": "a21aa50eb1c8c4a6ab8345b95151685d4071b5e1d133202bea473f2a8e5cac57",
+  "sampleRate": 48000,
+  "framesPerChannel": 430080,
+  "clippedSamplesPerChannel": [
+    0,
+    0
+  ],
+  "peakDbfsPerChannel": [
+    -9.15,
+    -7.56
+  ],
+  "music": {
+    "matchingWindows": 8,
+    "windows": [
+      {
+        "captureSeconds": 0,
+        "referenceOffset": 0.1685,
+        "correlation": 0.8139,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 1,
+        "referenceOffset": 0.1685,
+        "correlation": 0.9395,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 2,
+        "referenceOffset": 0.1685,
+        "correlation": 0.9205,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 3,
+        "referenceOffset": 0.1685,
+        "correlation": 0.9092,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 4,
+        "referenceOffset": 0.1685,
+        "correlation": 0.9176,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 5,
+        "referenceOffset": 0.1685,
+        "correlation": 0.9125,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 6,
+        "referenceOffset": 0.1685,
+        "correlation": 0.8993,
+        "channel": "side"
+      },
+      {
+        "captureSeconds": 7,
+        "referenceOffset": 0.1685,
+        "correlation": 0.9045,
+        "channel": "side"
+      }
+    ],
+    "referenceSecondsChecked": 36.0
+  },
+  "oneShotMatches": {
+    "S_CrateBreak": {
+      "detected": false,
+      "referenceSeconds": 0.1029,
+      "correlation": 0.4938,
+      "captureSeconds": 3.7388,
+      "pitchRatio": 0.978,
+      "energyThirdsCorrelation": [
+        0.6531,
+        0.553,
+        0.2651
+      ]
+    },
+    "S_MissileLaunch": {
+      "detected": true,
+      "referenceSeconds": 0.5844,
+      "correlation": 0.6017,
+      "captureSeconds": 5.742,
+      "pitchRatio": 0.988,
+      "energyThirdsCorrelation": [
+        0.7033,
+        0.6798,
+        0.4897
+      ]
+    },
+    "S_LootEquip": {
+      "detected": true,
+      "referenceSeconds": 0.1227,
+      "correlation": 0.793,
+      "captureSeconds": 0.0021,
+      "pitchRatio": 1.0,
+      "energyThirdsCorrelation": [
+        0.9139,
+        0.9076,
+        0.614
+      ]
+    }
+  }
+}

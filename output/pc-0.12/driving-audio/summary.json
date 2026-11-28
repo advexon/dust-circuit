@@ -1,0 +1,63 @@
+{
+  "executable": "Z:\\HiggsField Calculator\\dust-circuit\\release\\Dust-Circuit-PC-012\\Windows\\DustCircuit.exe",
+  "executableSha256": "0279fc5d36bf5365389cd51c146f74ed409b5acb0147372740883cb1d912dc01",
+  "editor": false,
+  "musicVolume": 0,
+  "drives": {
+    "sand": {
+      "district": "CinderBasin",
+      "sampleCount": 281,
+      "maxKmh": 115.6,
+      "idleRpm": 915,
+      "maxRpm": 4283,
+      "maxForwardGear": 2,
+      "audibleShiftEvents": 1,
+      "medianRollingGainsSandSnowPavement": [
+        0.45,
+        0.0,
+        0.0
+      ],
+      "medianRoadCoverage": 0.0,
+      "peakDbfs": -12.28,
+      "stereoMixerSeconds": 12.992,
+      "clippedSamples": 0
+    },
+    "snow": {
+      "district": "WhiteoutRelay",
+      "sampleCount": 275,
+      "maxKmh": 111.6,
+      "idleRpm": 918,
+      "maxRpm": 4283,
+      "maxForwardGear": 2,
+      "audibleShiftEvents": 1,
+      "medianRollingGainsSandSnowPavement": [
+        0.0,
+        0.45,
+        0.0
+      ],
+      "medianRoadCoverage": 0.0,
+      "peakDbfs": -12.61,
+      "stereoMixerSeconds": 12.992,
+      "clippedSamples": 0
+    },
+    "pavement": {
+      "district": "TidebreakPort",
+      "sampleCount": 271,
+      "maxKmh": 117.5,
+      "idleRpm": 917,
+      "maxRpm": 4300,
+      "maxForwardGear": 3,
+      "audibleShiftEvents": 2,
+      "medianRollingGainsSandSnowPavement": [
+        0.0,
+        0.0,
+        0.45
+      ],
+      "medianRoadCoverage": 1.0,
+      "peakDbfs": -12.89,
+      "stereoMixerSeconds": 11.819,
+      "clippedSamples": 0
+    }
+  },
+  "shippingExecutableSha256": "8a6e764b19946ed097a22e86bae31e923a292eadbe2e3482933078d17af01072"
+}

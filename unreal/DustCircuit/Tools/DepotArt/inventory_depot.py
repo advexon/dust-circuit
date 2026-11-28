@@ -18,6 +18,7 @@ def classify(path,cls,cooked):
     if '/Developers/' in path:return 'REMOVE','Personal developer workspace package; exclude from distribution.'
     if '/Depot/' in path:return 'KEEP','Fleet depot architecture, physical coatings or service-apron artwork from the current pass.'
     if '/Grid/' in path:return 'KEEP','Separated mesh-number plates and the shared enamel atlas identify the ten competition entrants in chase view.'
+    if '/DrivingAudio/' in path:return 'KEEP','Buggy engine, gear engagement or tire loop played from vehicle physics.'
     if '/RaceAudio/' in path:return 'KEEP','Licensed gameplay music or material, crate, inventory and launcher effect used during vehicle combat.'
     if '/Soundscape/' in path:return 'KEEP','District ambience, original briefing music or interface cue.'
     if cls=='World':

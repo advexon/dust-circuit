@@ -65,6 +65,7 @@ struct FCircuitRig
     FVector ApproachVelocity = FVector::ZeroVector;
     TMap<TWeakObjectPtr<AActor>,float> RecentContacts;
     TWeakObjectPtr<class UCircuitBodyDamage> BodyDamage;
+    TWeakObjectPtr<class UCircuitDriveAudio> DriveAudio;
     int32 Target = INDEX_NONE, Sighted = INDEX_NONE, Kills = 0, Shots = 0, Hits = 0, Place = 0;
     TWeakObjectPtr<UStaticMeshComponent> PrimaryMount, GunMount, ScatterMount, PodMount, RackMount;
     static constexpr int SlotCount = 3;
@@ -186,6 +187,12 @@ private:
     bool TestMouseLoadout(FCircuitRig& Rig);
     void TickCrashCheck(float Dt);
     void TickHandlingCheck(float Dt);
+    void TickDriveAudioCheck(float Dt);
+    bool CheckDriveAudio=false;
+    float NextDriveAudioSample=0.f;
+    double DriveAudioStart=0, DriveAudioFinished=0;
+    FVector DriveAudioHeading=FVector::ForwardVector;
+    FString DriveAudioSamples;
     bool CheckHandling=false;
     int32 HandlingCase=0;
     float HandlingAge=0, CoastEntry=0, PeakSideslip=0, PeakRearSlide=0, LastRearSlide=0;

@@ -155,6 +155,7 @@ private:
     FVector TestStart=FVector::ZeroVector;
     bool TestSquadPressed=false, TestSquadReleased=false, SawSquadOrder=false;
     bool TestWrote=false, CapturedGuest=false;
+    bool HeardLocalEngine=false, HeardLocalTires=false;
     void SaveGuestPixels(int32 Width,int32 Height,const TArray<FColor>& Pixels);
 };
 

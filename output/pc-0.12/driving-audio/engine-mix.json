@@ -1,0 +1,163 @@
+{
+  "sand": {
+    "captureSeconds": 12.992,
+    "analyzedWindows": 103,
+    "matchedWindows": 101,
+    "fittedBufferDelaySeconds": -0.0,
+    "medianRelativePitchErrorPercent": 0.84,
+    "idleMedianHz": 32.5,
+    "throttlePeakHz": 138.05,
+    "throttlePeakExpectedHz": 137.04,
+    "accelerationWindowsMatched": 49,
+    "engagements": [
+      {
+        "detected": false,
+        "gear": 2,
+        "predictedAt": 5.0481,
+        "resonance": {
+          "detected": false,
+          "referenceSeconds": 0.082,
+          "correlation": 0.4142,
+          "captureSeconds": 5.1179,
+          "pitchRatio": 0.996,
+          "energyThirdsCorrelation": [
+            0.4259,
+            0.7181,
+            0.2924
+          ]
+        },
+        "click": {
+          "detected": false,
+          "referenceSeconds": 0.075,
+          "correlation": 0.4273,
+          "captureSeconds": 5.1135,
+          "pitchRatio": 1.002,
+          "energyThirdsCorrelation": [
+            0.5407,
+            0.59,
+            0.3502
+          ]
+        },
+        "beforeMedianHz": 137.88,
+        "afterMedianHz": 107.25
+      }
+    ]
+  },
+  "snow": {
+    "captureSeconds": 12.992,
+    "analyzedWindows": 103,
+    "matchedWindows": 103,
+    "fittedBufferDelaySeconds": 0.01,
+    "medianRelativePitchErrorPercent": 0.84,
+    "idleMedianHz": 33.75,
+    "throttlePeakHz": 134.12,
+    "throttlePeakExpectedHz": 132.76,
+    "accelerationWindowsMatched": 50,
+    "engagements": [
+      {
+        "detected": true,
+        "gear": 2,
+        "predictedAt": 5.4883,
+        "resonance": {
+          "detected": false,
+          "referenceSeconds": 0.082,
+          "correlation": 0.3684,
+          "captureSeconds": 5.4827,
+          "pitchRatio": 0.998,
+          "energyThirdsCorrelation": [
+            0.5506,
+            0.6752,
+            0.1174
+          ]
+        },
+        "click": {
+          "detected": false,
+          "referenceSeconds": 0.075,
+          "correlation": 0.3507,
+          "captureSeconds": 5.4827,
+          "pitchRatio": 0.998,
+          "energyThirdsCorrelation": [
+            0.5438,
+            0.6295,
+            0.148
+          ]
+        },
+        "beforeMedianHz": 138.5,
+        "afterMedianHz": 104.5
+      }
+    ]
+  },
+  "pavement": {
+    "captureSeconds": 11.819,
+    "analyzedWindows": 93,
+    "matchedWindows": 72,
+    "fittedBufferDelaySeconds": 0.3,
+    "medianRelativePitchErrorPercent": 4.95,
+    "idleMedianHz": 31.75,
+    "throttlePeakHz": 136.8,
+    "throttlePeakExpectedHz": 139.36,
+    "accelerationWindowsMatched": 42,
+    "engagements": [
+      {
+        "detected": false,
+        "gear": 2,
+        "predictedAt": 4.8623,
+        "resonance": {
+          "detected": false,
+          "referenceSeconds": 0.082,
+          "correlation": 0.2183,
+          "captureSeconds": 4.85,
+          "pitchRatio": 1.004,
+          "energyThirdsCorrelation": [
+            0.44,
+            0.1488,
+            0.1347
+          ]
+        },
+        "click": {
+          "detected": false,
+          "referenceSeconds": 0.075,
+          "correlation": 0.1874,
+          "captureSeconds": 4.766,
+          "pitchRatio": 0.996,
+          "energyThirdsCorrelation": [
+            0.146,
+            0.325,
+            0.1567
+          ]
+        },
+        "beforeMedianHz": 130.25,
+        "afterMedianHz": 109.25
+      },
+      {
+        "detected": false,
+        "gear": 3,
+        "predictedAt": 7.6536,
+        "resonance": {
+          "detected": false,
+          "referenceSeconds": 0.082,
+          "correlation": 0.2172,
+          "captureSeconds": 7.8177,
+          "pitchRatio": 0.996,
+          "energyThirdsCorrelation": [
+            0.4131,
+            0.3902,
+            0.0269
+          ]
+        },
+        "click": {
+          "detected": false,
+          "referenceSeconds": 0.075,
+          "correlation": 0.1927,
+          "captureSeconds": 7.5554,
+          "pitchRatio": 0.996,
+          "energyThirdsCorrelation": [
+            0.2775,
+            0.2815,
+            0.1333
+          ]
+        }
+      }
+    ]
+  }
+}

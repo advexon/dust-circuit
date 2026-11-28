@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.11.0
+DUST CIRCUIT  |  WINDOWS 0.12.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
@@ -29,6 +29,9 @@ Loose soil and snow slow the buggy as it coasts. Each tire changes grip as it cr
 The standard blaster stays fitted. The mounted loot weapons and the illustrated inventory slots follow your loadout. The sight opens with a shot and flashes an amber X on a confirmed hit.
 
 Drive through a wooden supply crate to collect a random repeater, missile pack, scatter gun or repair kit. Each pack takes one of three slots. A full rack leaves the box intact. Roadside crates restock after 30 seconds. Wreck crates can hold a destroyed buggy's remaining packs. Left click always fires the standard gun. Right click uses the selected pack. Release and press again after a pack runs out to use another one.
+
+DRIVING AUDIO
+The buggy engine follows accelerator pressure, engine RPM and gear shifts. Wheel contact drives the sound of loose sand, packed snow and pavement. The tires scrub during slides and go quiet when the buggy is airborne. Master volume controls these effects. Music volume adjusts the soundtrack separately.
 
 KEYBOARD AND MOUSE
 W / S              Accelerate, brake or reverse

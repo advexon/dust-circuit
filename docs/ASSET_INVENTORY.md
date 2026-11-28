@@ -1,14 +1,14 @@
 # Dust Circuit asset inventory
 
-Unreal Engine resolved all 516 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
+Unreal Engine resolved all 525 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
 
-The [source-media index](ASSET_SOURCE_FILES.csv) covers 216 authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.
+The [source-media index](ASSET_SOURCE_FILES.csv) covers 229 authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.
 
 ## Disposition
 
 | Action | Source packages |
 | --- | ---: |
-| KEEP | 346 |
+| KEEP | 355 |
 | IMPROVE | 141 |
 | REPLACE | 4 |
 | REMOVE | 25 |
@@ -64,7 +64,7 @@ Terrain, mountain backdrops and the active buggy are priorities for measured dis
 | PhysicsAsset | 2 |
 | SkeletalMesh | 2 |
 | Skeleton | 2 |
-| SoundWave | 24 |
+| SoundWave | 33 |
 | StaticMesh | 133 |
 | Texture2D | 200 |
 | TextureCube | 5 |
