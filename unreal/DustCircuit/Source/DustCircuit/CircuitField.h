@@ -64,7 +64,7 @@ private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Vapor;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Airborne;
     struct FWindParticle { FVector Seed,Velocity; float Size; FColor Tint; };
-    int32 Climate=INDEX_NONE;
+    int32 Climate=INDEX_NONE, ClimateQuality=INDEX_NONE;
     TArray<FWindParticle> Wind;
     TArray<FVector> AirVertices;
     TArray<FVector2D> AirUV;
@@ -102,10 +102,13 @@ private:
     UPROPERTY() TObjectPtr<class USoundAttenuation> ShotAttenuation;
     struct FTracer { FVector Origin; FCircuitShotHit Hit; float Age, Travel, Length, Width; uint8 Venue; };
     TArray<FTracer> Rounds;
-    TArray<float> FlashLifetimes;
+    struct FFlash { float Remaining; uint64 CreatedFrame; };
+    TArray<FFlash> FlashLifetimes;
     void TickTracers(float Dt);
     void BulletImpact(const FCircuitShotHit& Hit,uint8 Venue);
     bool MeshBuilt = false;
+    struct FGroundSample { FVector2D XY; double Z=0.; bool Valid=false; };
+    TArray<FGroundSample> RingGround;
     FVector2D LastBoundaryCenter = FVector2D::ZeroVector;
     float LastBoundaryRadius = 0;
     bool LastBoundaryExposed = false;

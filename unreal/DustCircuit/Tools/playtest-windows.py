@@ -181,6 +181,7 @@ def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=Fa
         assert briefing["waypoint"] and briefing["waypoint"] == report["deployedWaypoint"]
         assert report["chartWaypointEdit"] and report["briefingMatchesLevel"]
         assert report["turnCuesCorrect"]
+        assert report["correctMidRoadApproaches"] == 4, "AI took a longer route to a mid-road target"
         assert report["gridChassisDrawn"] and report["gridGroundDrawn"] and not report["gridVisibilityFallback"], "A required starting-grid component was not shown before the countdown"
         assert (output / "grid-reveal.png").stat().st_size > 10000
         assert report["verifiedRoadRoutes"] == report["landmarks"]**2, report["verifiedRoadRoutes"]

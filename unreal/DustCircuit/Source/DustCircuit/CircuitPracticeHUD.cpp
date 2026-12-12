@@ -17,7 +17,7 @@ void ACircuitPracticeHUD::DrawHUD()
     const float S=FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f);
     const float W=Canvas->SizeX/S,H=Canvas->SizeY/S;
     if(Driver->IsPaused()) {DrawPausePanel(*Driver,false,S);return;}
-    if(Course->CourseUnavailable || Course->Rigs.Num()!=2) {
+    if(Course->CourseUnavailable || Course->Rigs.Num()!=2 || !Course->Rigs[0].Car.IsValid() || !Course->Rigs[1].Car.IsValid()) {
         DrawRect(Panel,20*S,24*S,570*S,74*S);
         DrawLabel(Course->CourseUnavailable?TEXT("Course unavailable"):TEXT("Preparing the driving school"),{36,34},24,S,Paper,TEXT("Bold"));
         if(Course->CourseUnavailable) DrawLabel(TEXT("M   Return to briefing"),{36,63},16,S,Amber);

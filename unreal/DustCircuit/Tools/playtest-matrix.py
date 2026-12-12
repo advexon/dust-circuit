@@ -1,6 +1,10 @@
 """Exercise all 24 packaged district/format combinations and both mountain rally locations."""
 import argparse
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import contextmanager
+import errno
+import os
+import time
 import hashlib
 import importlib.util
 import json
@@ -78,7 +82,43 @@ def archive(report_dir, destination, result):
                 image.convert("RGB").save(destination / (scene + ".jpg"), quality=84)
 
 
+@contextmanager
+def rendering_slot():
+    """Share the four offscreen test slots between simultaneous Windows suites."""
+    if os.name != "nt":
+        yield
+        return
+    import msvcrt
+
+    # Process-local worker limits alone do not protect the GPU when separate
+    # builds are checked at once. Byte locks are released on process exit.
+    slots = PROJECT / "Saved/QAProfiles/render-slots.lock"
+    slots.parent.mkdir(exist_ok=True, parents=True)
+    with slots.open("a+b") as lock:
+        while True:
+            for offset in range(4):
+                lock.seek(offset)
+                try:
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                except OSError as error:
+                    if error.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                        raise
+                    continue
+                try:
+                    yield
+                finally:
+                    lock.seek(offset)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+                return
+            time.sleep(.25)
+
+
 def one(binary, folder, trial):
+    with rendering_slot():
+        return run_match(binary, folder, trial)
+
+
+def run_match(binary, folder, trial):
     arena, mode, seed = trial
     name = label(trial)
     print("START", name, flush=True)

@@ -174,7 +174,9 @@ void ACircuitPractice::UpdateLesson()
     if(Rig.DistanceDriven<800.f) Lesson=EDrivingLesson::Drive;
     else if(Rig.BoxesBroken<2) Lesson=EDrivingLesson::Crates;
     else if(Rig.StandardShots==0) Lesson=EDrivingLesson::Primary;
-    else if(!SwitchedToMissiles && Rig.MissilesLaunched==0) Lesson=EDrivingLesson::Select;
+    // The player may cycle away from the pack or collect it before the other box.
+    else if(Rig.MissilesLaunched==0 && (!Rig.Slots[Rig.Selected].Charges ||
+            Rig.Slots[Rig.Selected].Gear!=ECacheGear::MissilePod)) Lesson=EDrivingLesson::Select;
     else if(Rig.MissilesLaunched==0) Lesson=EDrivingLesson::Launch;
     else if(Lesson!=EDrivingLesson::Finished) {
         Lesson=EDrivingLesson::Finished;
@@ -205,6 +207,9 @@ void ACircuitPractice::Tick(float Dt)
     AGameModeBase::Tick(Dt);
     auto* PC=Cast<ACircuitDriver>(GetWorld()->GetFirstPlayerController());
     if(!PC || TravelPending) return;
+    if(!Rigs.IsEmpty() && (!Rigs[0].Car.IsValid() || !Rigs[1].Car.IsValid())) {
+        RestartCourse();return;
+    }
     if(CheckingCourse() && !Rigs.IsEmpty()) TestControls();
     if(PC->WasInputKeyJustPressed(EKeys::M) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) ||
        (Lesson==EDrivingLesson::Finished && (PC->WasInputKeyJustPressed(EKeys::Enter) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)))) {
@@ -262,6 +267,7 @@ void ACircuitPractice::ReturnToBriefing()
         J->SetNumberField(TEXT("missilesLaunched"),R.MissilesLaunched);
         J->SetNumberField(TEXT("inputTransitions"),TestInputEdges);
         J->SetBoolField(TEXT("selectedMissiles"),SwitchedToMissiles);
+        J->SetBoolField(TEXT("recoveredPackSelection"),TestSelectReturned);
         J->SetBoolField(TEXT("courseCompleted"),Lesson==EDrivingLesson::Finished);
         J->SetBoolField(TEXT("returnInput"),TestPressedReturn);
         J->SetBoolField(TEXT("clickedReturn"),TestPressedReturn && FParse::Param(FCommandLine::Get(),TEXT("CircuitPracticeClickReturn")));
@@ -288,8 +294,12 @@ void ACircuitPractice::TestControls()
     SetTestKey(EKeys::D,Driving && Turn>3.5f);
     SetTestKey(EKeys::SpaceBar,!Driving);
     SetTestKey(EKeys::LeftMouseButton,Lesson==EDrivingLesson::Primary);
+    // Select a different pack once and require the lesson to teach selection again.
+    if(Lesson==EDrivingLesson::Launch && !TestSelectReturned) TestChangedPack=true;
+    if(TestChangedPack && Lesson==EDrivingLesson::Select) TestSelectReturned=true;
+    SetTestKey(EKeys::One,TestChangedPack && !TestSelectReturned);
     SetTestKey(EKeys::MouseScrollDown,Lesson==EDrivingLesson::Select);
-    SetTestKey(EKeys::RightMouseButton,Lesson==EDrivingLesson::Launch);
+    SetTestKey(EKeys::RightMouseButton,Lesson==EDrivingLesson::Launch && TestSelectReturned);
     if(Lesson==EDrivingLesson::Finished && FinishAge>.8f && !TestPressedReturn) {
         TestPressedReturn=true;
         if(FParse::Param(FCommandLine::Get(),TEXT("CircuitPracticeClickReturn"))) {

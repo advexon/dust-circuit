@@ -159,7 +159,7 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     TopLink(TEXT("HostOnline"),TEXT("Host game"),TEXT("H"),X+788,131);
     TopLink(TEXT("JoinOnline"),TEXT("Join game"),TEXT("J"),X+925,127);
     Box(X+1059,Y+21,1,22,Hairline);
-    TopLink(TEXT("Options"),TEXT("Options"),TEXT("ESC"),X+1066,126);
+    TopLink(TEXT("Options"),TEXT("Options"),Pad?TEXT("Menu"):TEXT("ESC"),X+1066,126);
 
     const auto* Settings=GEngine?GEngine->GetGameUserSettings():nullptr;
     const bool LiveStudio=!Settings || Settings->GetOverallScalabilityLevel()>=2 || ACircuitShowroom::Baking();
@@ -265,7 +265,7 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     }else{
         Text(TEXT("SQUAD RALLY"),X,Y+327,14,Dim,TEXT("Bold"));
         Text(Pad?TEXT("D-pad down  /  Call squad"):TEXT("G  /  Call squad"),X,Y+352,21,Mint,TEXT("Bold"));
-        Text(TEXT("Pin a landmark to set a rally point."),X,Y+387,15,Muted);
+        Text(TEXT("Call your squad to a pin after deployment."),X,Y+387,14,Muted);
     }
     const bool LaunchHover=Hover(TEXT("Deploy"));
     Box(X,Y+433,SetupWidth,58,LaunchHover?Paper:Amber);
@@ -293,8 +293,9 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     Text(FString::Printf(TEXT("%.0f m"),Width/800),MapX+Side-31,MapY+Side-24,12,Paper,TEXT("Bold"),.5f);
     Text(TEXT("WAYPOINT"),MapX,Y+450,13,Dim,TEXT("Bold"));
     if(Pinned) DrawFlag({MapX+2,Y+484},S,Ice);
-    Text(Pinned?Sites[Game.Waypoint].Name:TEXT("Click a landmark to pin it"),MapX+(Pinned?20:0),Y+468,17,Pinned?Ice:Paper);
-    if(Pinned) PanelButton(TEXT("ClearPin"),TEXT("Clear"),TEXT("X"),{MapX+Side-94,Y+455},{94,33},S,false,Interactive);
+    const TCHAR* PinHint=Pad?TEXT("In a match, press View then A to pin"):TEXT("Click a landmark or press P to pin it");
+    Text(Pinned?Sites[Game.Waypoint].Name:PinHint,MapX+(Pinned?20:0),Y+468,17,Pinned?Ice:Paper);
+    if(Pinned && !Pad) PanelButton(TEXT("ClearPin"),TEXT("Clear"),TEXT("X"),{MapX+Side-94,Y+455},{94,33},S,false,Interactive);
 
     if(const auto* Session=GetGameInstance<UCircuitSession>();Session && !Session->Message.IsEmpty()){
         Box(X+279,Y+68,582,30,Steel);

@@ -89,7 +89,12 @@ def verify(folder, archive, paktool):
     assert portraits <= present, ("Missing garage portraits", sorted(portraits - present))
     district_cards = {"briefing_" + name for name in ("cinder", "relay", "port", "caldera", "terrain001", "terrain002", "osmicrally", "smallcircuit")}
     assert district_cards <= present, ("Missing district artwork", sorted(district_cards - present))
-    counts = {"Briefing portraits": len(portraits), "District cards": len(district_cards)}
+    finish = {"m_supplyhardware", "m_mountainsurface", "sm_relief_cinder", "sm_relief_caldera",
+              *("m_field_ground_" + k for k in ("relay", "cinder", "port", "caldera")),
+              *("m_course_" + k for k in ("track", "terrain", "terraintransition", "infield"))}
+    assert finish <= present, ("Missing world materials or terrain", sorted(finish - present))
+    counts = {"Briefing portraits": len(portraits), "District cards": len(district_cards),
+              "World materials and terrain": len(finish)}
     for area in areas:
         expected = {p.stem.lower() for p in (assets / area).rglob("*") if p.suffix in (".uasset", ".umap")}
         assert expected and expected <= present, (area, sorted(expected - present))

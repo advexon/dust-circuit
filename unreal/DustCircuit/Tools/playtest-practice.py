@@ -42,7 +42,7 @@ def main():
     result = json.loads((folder / "check.json").read_text(encoding="utf-8-sig"))
     if args.livery is not None:
         assert result["livery"] == args.livery and result["liveryVisible"], result
-    assert all(result.get(field) for field in ("menuClick", "selectedMissiles", "courseCompleted",
+    assert all(result.get(field) for field in ("menuClick", "selectedMissiles", "recoveredPackSelection", "courseCompleted",
                                                "returnInput", "returnedToBriefing", "earlyExitDuringCourse",
                                                "earlyExitReturned")), result
     if args.click_return:

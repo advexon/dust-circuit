@@ -51,6 +51,14 @@ void ACircuitOnlineState::Tick(float Dt)
         for(int I=0;I<Boxes.Num();++I){const auto& C=G->Caches[I];Boxes[I].Position=C.Position;Boxes[I].Salvage=C.IsSalvage;Boxes[I].Available=C.Available;}
         return;
     }
+    // Refresh unresolved actor references periodically, even when the clock is stopped.
+    RefreshDisplay();
+    RefreshField();
+}
+void ACircuitOnlineState::RefreshDisplay()
+{
+    DisplayClock=Clock;
+    DisplayStage=Stage;
     DisplayRigs.SetNum(Drivers.Num());
     for(int I=0;I<Drivers.Num();++I){
         const auto& D=Drivers[I];auto& R=DisplayRigs[I];R.Car=D.Car;R.Name=D.Name;R.Team=D.Team;
@@ -65,6 +73,9 @@ void ACircuitOnlineState::Tick(float Dt)
     DisplayBoxes.SetNum(Boxes.Num());
     for(int I=0;I<Boxes.Num();++I){DisplayBoxes[I].Position=Boxes[I].Position;DisplayBoxes[I].Available=Boxes[I].Available;DisplayBoxes[I].IsSalvage=Boxes[I].Salvage;}
     DisplayFeed.Reset();for(const auto& Event:Events)DisplayFeed.Add({Event,Clock+1});
+}
+void ACircuitOnlineState::RefreshField()
+{
     if(!Field.IsValid())for(TActorIterator<ACircuitField> It(GetWorld());It;++It){
         Field=*It;TArray<AActor*> Ground;UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGround"),Ground);
         for(auto* A:Ground) if(auto* C=A->FindComponentByClass<UStaticMeshComponent>()) {
@@ -82,6 +93,9 @@ void ACircuitOnlineState::Tick(float Dt)
 }
 FCircuitRaceView ACircuitOnlineState::View(int32 Seat,int32 Watched,int32 Waypoint,bool Chart,bool Wide,int32 SquadSite)
 {
+    // Replication may advance between the 10 Hz field tick and DrawHUD. Never
+    // pair a final clock and placement with the previous frame's surviving cars.
+    if(DisplayStage!=Stage || DisplayClock!=Clock || DisplayRigs.Num()!=Drivers.Num()) RefreshDisplay();
     FCircuitZone Z;Z.Center=Center;Z.Forecast=Forecast;Z.Radius=Radius;Z.NextRadius=NextRadius;
     Z.Seconds=Seconds;Z.DuelIn=DuelIn;Z.Damage=StormDamage;Z.Phase=Phase;Z.Closing=Closing;
     return {DisplayRigs,DisplayBoxes,ACircuitRoyale::PreviewSites(Venue),DisplayFeed,Places,Z,ECircuitStage(Stage),

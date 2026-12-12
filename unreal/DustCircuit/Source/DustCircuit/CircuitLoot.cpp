@@ -62,7 +62,21 @@ void ACircuitRoyale::PlaceCache(FVector Spot,ECacheGear Gear,int32 Rounds,bool I
     FCircuitCache Cache;
     Cache.Gear=Gear; Cache.Position=Spot; Cache.Rounds=Rounds; Cache.IsSalvage=IsSalvage;
     Cache.Model=FitMesh(Field,CrateModel.Get(),Spot);
-    Cache.Model->SetRelativeRotation(FRotator(0,Rand.FRandRange(-70,70),0));
+    // The mesh pivot is the centre of its bottom plank. Match the local
+    // grade without consuming another random number or moving the pickup.
+    const FRotator Yaw(0,Rand.FRandRange(-70,70),0);
+    FQuat Pose=Yaw.Quaternion();
+    FVector GroundX0,GroundX1,GroundY0,GroundY1;
+    const FVector2D P(Spot), X(55.,0.), Y(0.,55.);
+    if(BareRoad(P-X,GroundX0) && BareRoad(P+X,GroundX1) &&
+       BareRoad(P-Y,GroundY0) && BareRoad(P+Y,GroundY1)) {
+        const FVector Normal=FVector::CrossProduct(GroundX1-GroundX0,GroundY1-GroundY0).GetSafeNormal();
+        const double MeanZ=(GroundX0.Z+GroundX1.Z+GroundY0.Z+GroundY1.Z)*.25;
+        // Leave bridge seams, abrupt ledges and airborne wreck drops alone.
+        if(Normal.Z>.70 && FMath::Abs(MeanZ-Spot.Z)<12.)
+            Pose=FRotationMatrix::MakeFromZX(Normal,Yaw.Vector()).ToQuat();
+    }
+    Cache.Model->SetWorldRotation(Pose);
     Caches.Add(Cache);
 }
 
@@ -112,7 +126,8 @@ int32 ACircuitRoyale::DesiredCache(int32 Id) const
     int Best=INDEX_NONE;
     for(int I=0;I<Caches.Num();++I) {
         const auto& C=Caches[I];
-        if(!C.Available || FVector2D::Distance(FVector2D(C.Position),Zone.Center)>Zone.Radius-180) continue;
+        if(!C.Available || (I==R.AvoidedCache && Clock<R.AvoidCacheUntil) ||
+           FVector2D::DistSquared(FVector2D(C.Position),Zone.Center)>FMath::Square(FMath::Max(0.f,Zone.Radius-180.f))) continue;
         const auto Delta=C.Position-R.Position();
         const double Cost=Delta.Size2D()+(1.-FVector::DotProduct(R.Car->GetActorForwardVector().GetSafeNormal2D(),Delta.GetSafeNormal2D()))*425.;
         if(Cost<Limit){Best=I;Limit=Cost;}

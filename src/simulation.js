@@ -537,6 +537,7 @@ export function advance(m, controls = IDLE, dt = STEP) {
   m.time += dt;
   m.zone = zoneAt(m.time, m.destination);
   for (const s of m.supplies) s.wait = Math.max(0, s.wait - dt);
+  const knockouts = [];
   for (const rig of m.rigs) {
     if (!rig.alive) continue;
     drive(m, rig, rig.id ? botControls(m, rig, dt) : controls, dt);
@@ -548,9 +549,23 @@ export function advance(m, controls = IDLE, dt = STEP) {
       s.wait = 19;
       m.events.push({ type: 'supply', supply: s.type, id: rig.id, x: s.x, z: s.z });
     }
-    if (rig.surface && m.map.terrain.damage) damage(m, rig, m.map.terrain.damage * dt, -1, 'heat');
-    if (m.zone.final || Math.hypot(rig.x - m.zone.x, rig.z - m.zone.z) > m.zone.radius)
-      damage(m, rig, m.zone.damage * dt);
+    const range = Math.hypot(rig.x - m.zone.x, rig.z - m.zone.z);
+    const heat = rig.surface ? m.map.terrain.damage : 0;
+    const storm = m.zone.final || range > m.zone.radius ? m.zone.damage : 0;
+    const rate = heat + storm;
+    if (rate > 0) {
+      const loss = rate * dt;
+      if (loss >= rig.hull) {
+        knockouts.push({ rig, range, after: rig.hull / rate, source: heat >= storm ? 'heat' : 'storm' });
+      } else damage(m, rig, loss);
+    }
+  }
+  // Resolve simultaneous ring and vent losses by survival time within the
+  // physics step. If tied, the buggy closer to safety stays in longer.
+  knockouts.sort((a, b) => a.after - b.after || b.range - a.range || a.rig.kills - b.rig.kills);
+  for (const { rig, source } of knockouts) {
+    damage(m, rig, rig.hull, -1, source);
+    if (m.result) return;
   }
   for (let a = 0; a < m.rigs.length; a++)
     for (let b = a + 1; b < m.rigs.length; b++) {

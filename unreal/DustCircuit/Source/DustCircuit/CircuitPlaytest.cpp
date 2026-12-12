@@ -3,6 +3,7 @@
 #include "CircuitOnline.h"
 #include "CircuitField.h"
 #include "CircuitBodyDamage.h"
+#include "Components/StaticMeshComponent.h"
 #include "CircuitMountainCamera.h"
 #include "GameFramework/PlayerInput.h"
 #include "Containers/Ticker.h"
@@ -315,6 +316,23 @@ void ACircuitRoyale::WriteReport() const
                 ++VerifiedRoutes;
         }
         J->SetNumberField(TEXT("verifiedRoadRoutes"),VerifiedRoutes);
+        // Mid-road goals where the nearer endpoint by air is the longer drive.
+        // The four expected turns were measured on the authored road networks.
+        struct FApproachCase { int32 Map; FVector2D Start,Goal,Next; };
+        const FApproachCase Approaches[]={
+            {4,{500,-28500},{-106400,-31800},{-51000,-27000}},
+            {5,{-20500,55000},{21200,23300},{42500,26000}},
+            {6,{11067,-2133},{-10000,-13733.4},{17333,-2533}},
+            {7,{-5100,12100},{3540,-14220},{-6200,8600}}
+        };
+        int32 CorrectApproaches=0;
+        for(const auto& Case:Approaches) {
+            FVector2D Aim;
+            if(Planner.DrivingAim(Case.Map,Case.Start,Case.Goal,800.f,Aim) &&
+               FVector2D::DotProduct((Aim-Case.Start).GetSafeNormal(),(Case.Next-Case.Start).GetSafeNormal())>.999)
+                ++CorrectApproaches;
+        }
+        J->SetNumberField(TEXT("correctMidRoadApproaches"),CorrectApproaches);
         const FVector2D Origin(0,0),East(1,0);
         FCircuitRoadRoute Sample;
         Sample.Points={Origin,{5000,0},{5000,5000}};
@@ -383,6 +401,18 @@ void ACircuitRoyale::WriteReport() const
         J->SetNumberField(TEXT("offscreenEnemySamples"),HUD->OutsideViewSamples);
     }
     J->SetNumberField(TEXT("stockedStops"),DepotCount);
+    int32 Graded=0,Checked=0;
+    double MaxCrateGrade=0.;
+    for(const auto& Cache:Caches) {
+        if(!Cache.Available || !Cache.Model.IsValid()) continue;
+        ++Checked;
+        const double Tilt=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Cache.Model->GetUpVector().Z,-1.,1.)));
+        if(Tilt>1.) ++Graded;
+        MaxCrateGrade=FMath::Max(MaxCrateGrade,Tilt);
+    }
+    J->SetNumberField(TEXT("standingCrates"),Checked);
+    J->SetNumberField(TEXT("gradedCrates"),Graded);
+    J->SetNumberField(TEXT("maxCrateTiltDegrees"),MaxCrateGrade);
     J->SetNumberField(TEXT("wreckCachesDropped"),WreckDrops);
     J->SetNumberField(TEXT("depotsRestocked"),CachesReopened);
     J->SetNumberField(TEXT("missileCoverImpacts"),MissileCoverImpacts);
@@ -455,6 +485,7 @@ void ACircuitRoyale::WriteReport() const
         C->SetArrayField(TEXT("inventory"),Inventory);
         C->SetNumberField(TEXT("roadsideBoxesBroken"),R.DepotBoxes);
         C->SetNumberField(TEXT("routedDecisions"),R.RoutedDecisions);
+        C->SetNumberField(TEXT("cacheDetours"),R.CacheDetours);
         C->SetNumberField(TEXT("recoveryAttempts"),R.RecoveryAttempts);
         C->SetNumberField(TEXT("trafficYields"),R.TrafficYields);
         C->SetNumberField(TEXT("botDecisions"),R.BotDecisions);

@@ -41,6 +41,7 @@ private:
     void UpdateLesson();
     void TestControls();
     bool TravelPending=false, SwitchedToMissiles=false, TestPressedReturn=false;
+    bool TestChangedPack=false, TestSelectReturned=false;
     float FinishAge=0;
     int32 PreviousSelected=0;
 };

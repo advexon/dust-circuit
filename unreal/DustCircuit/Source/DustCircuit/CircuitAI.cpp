@@ -97,7 +97,8 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     auto* Move=Car->GetVehicleMovementComponent();
     FVector Pos=R.Position(), Fwd=Car->GetActorForwardVector().GetSafeNormal2D();
     const FVector Right(-Fwd.Y,Fwd.X,0);
-    const float Speed=FMath::Abs(Move->GetForwardSpeed());
+    const float ForwardSpeed=Move->GetForwardSpeed();
+    const float Speed=FMath::Max(ForwardSpeed,0.f);
     int Ally=INDEX_NONE;
     double AllyRange=DBL_MAX;
     float TrafficLimit=MAX_flt;
@@ -160,8 +161,25 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     if(!Retreat && !HoldAttack && (R.RecoveryAttempts==0 || Clock>R.EscapeUntil+2.f))
     {
         const int32 Loot=DesiredCache(Id);
-        if(Loot!=INDEX_NONE) Goal=Caches[Loot].Position;
+        if(Loot!=INDEX_NONE) {
+            const auto& Crate=Caches[Loot].Position;
+            const float Distance=FVector::Dist2D(Crate,Pos);
+            // Crates behind walls can remain the nearest pickup indefinitely.
+            // Require a real approach, then let this driver pursue another goal.
+            if(R.PursuedCache!=Loot || Distance<R.CacheDistance-175.f) {
+                R.PursuedCache=Loot;
+                R.CacheProgressAt=Clock;
+                R.CacheDistance=Distance;
+            }
+            if(Clock-R.CacheProgressAt>5.f) {
+                R.AvoidedCache=Loot;
+                R.AvoidCacheUntil=Clock+14.f;
+                R.PursuedCache=INDEX_NONE;
+                ++R.CacheDetours;
+            } else Goal=Crate;
+        } else R.PursuedCache=INDEX_NONE;
     }
+    else if(Retreat || HoldAttack) R.PursuedCache=INDEX_NONE;
     bool FollowingOrder=false;
     const int32 RallySite=SquadOrderFor(Id);
     if(!Retreat && Enemy==INDEX_NONE && Sites.IsValidIndex(RallySite) && SquadOrders.FindChecked(R.Team).Caller!=Id) {
@@ -169,6 +187,7 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
         if(FVector2D::Distance(FVector2D(Rally),Zone.Center)<Zone.Radius &&
            FVector::DistSquared2D(Pos,Rally)>FMath::Square(4500.)) {
             Goal=Rally;
+            R.PursuedCache=INDEX_NONE;
             FollowingOrder=true;
             ++WingmanRouteDecisions;
         }
@@ -190,12 +209,14 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     // Keep the steering fan local, but allow enough distance to stop on loose
     // shoulders at cruise speed. Units are centimetres and seconds.
     const float BrakeLook=FMath::Clamp(300.f+ReactionDistance+Speed*Speed/(2.f*Deceleration),Look,6800.f);
+    // Only forward speed contributes to braking distance. In reverse the brake pedal
+    // commands more reverse torque, so release it immediately after the escape window.
     // Rank short, drivable headings on a fan. Traces use the same canyon collision as the tires.
     const FVector Origin=Pos+FVector(0,0,98);
     FCollisionQueryParams Query(SCENE_QUERY_STAT(CircuitSteering),true,Car);
     // The roadway itself is drivable. A horizontal chassis probe otherwise mistakes uphill
     // road surfaces for walls. Prop, vehicle and perimeter avoidance still apply.
-    if(Field) for(const auto& Surface:Field->Surfaces) Query.AddIgnoredActor(Surface->GetOwner());
+    if(Field) for(const auto& Surface:Field->Surfaces) if(Surface) Query.AddIgnoredActor(Surface->GetOwner());
     float BestRoute=-1.e8f,ForwardSpace=MAX_flt;
     float LeftSpace=0.f,RightSpace=0.f;
     FVector Direction=Fwd;
@@ -228,7 +249,7 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     if(Clock>=R.CheckAt)
     {
         const bool Tipped=Car->GetActorUpVector().Z<.35f;
-        const bool Stalled=Speed<250.f && FVector::DistSquared2D(Pos,R.LastCheck)<FMath::Square(240.f);
+        const bool Stalled=FMath::Abs(ForwardSpeed)<250.f && FVector::DistSquared2D(Pos,R.LastCheck)<FMath::Square(240.f);
         if(R.CheckAt>0 && Stalled && !Tipped)
         {
             // Turning the rear wheels' path to the left swings the nose right.
@@ -259,7 +280,7 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
         R.LastCheck=Pos;
         R.CheckAt=FMath::Max(Clock+2.1f,R.EscapeUntil+.25f);
         // Uprighting uses the same on-track recovery available to a human driver.
-        if(Tipped && Speed<220)
+        if(Tipped && FMath::Abs(ForwardSpeed)<220)
         {
             FVector Surface;
             if(BareRoad(FVector2D(Pos),Surface))

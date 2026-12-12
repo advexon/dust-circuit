@@ -220,7 +220,9 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
     const FVector2D North=Min+FVector2D(13,9);
     DrawLabel(TEXT("N"),North,14,HudScale,Paper,TEXT("Bold"),.5,true);
     Text(FString(Game.VenueName(Game.Venue)).ToUpper(),Panel+FVector2D(9,5),21,Paper);
-    Text(TEXT("V   CLOSE"),{Max.X-7,Panel.Y+9},14,Mint,1);
+    const auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
+    const bool UsePad=Driver && Driver->UsingGamepad();
+    Text(UsePad?TEXT("B   CLOSE"):TEXT("V   CLOSE"),{Max.X-7,Panel.Y+9},14,Mint,1);
     const double BarMetres=ACircuitRoyale::ChartWidth(Game.Venue)/800.;
     const auto Bar=FVector2D(Min.X+8,Max.Y+16);
     const auto BarEnd=Bar+FVector2D(BarMetres*100.*PixelsPerCm,0);
@@ -239,6 +241,9 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
         Text(TEXT("Next safe zone"),{Min.X+205,Y2-8},14,Muted);
         Stroke({Min.X+356,Y2},{Min.X+378,Y2},RouteColor,2.5);
         Text(TEXT("Route"),{Min.X+385,Y2-8},14,Muted);
-        Text(Game.TeamSize()>1?TEXT("Click / P   Mark       X   Clear       G / D-pad down   Rally squad"):TEXT("Click or P   Mark landmark       X   Clear"),{Min.X+9,Max.Y+48},14,Paper);
+        FString Actions=UsePad?TEXT("A   Mark landmark       X   Clear"):TEXT("Click or P   Mark landmark       X   Clear");
+        if(Game.TeamSize()>1 && Game.Rigs[Game.LocalId].Alive())
+            Actions+=UsePad?TEXT("       D-pad down   Rally squad"):TEXT("       G   Rally squad");
+        Text(Actions,{Min.X+9,Max.Y+48},14,Paper);
     }
 }

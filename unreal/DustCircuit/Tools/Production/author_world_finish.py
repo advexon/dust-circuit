@@ -1,0 +1,168 @@
+"""Refresh the native road, rally and salvage materials without changing geometry or collision."""
+from pathlib import Path
+import sys
+import unreal as u
+
+project=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+sys.path.insert(0,str(project/"Tools/DownloadedMaps"))
+import install_mountain_surfaces as mountains
+
+art="/Game/DustCircuit/Districts/Art/"
+loot="/Game/DustCircuit/Loot/"
+lib=u.EditorAssetLibrary
+edit=u.MaterialEditingLibrary
+prop=u.MaterialProperty
+st=u.MaterialSamplerType
+ot=u.CustomMaterialOutputType
+
+
+def asset(path):
+    obj=lib.load_asset(path)
+    assert obj,path
+    return obj
+
+
+class Graph:
+    def __init__(self,path):
+        if path==loot+"M_SupplyHardware" and not lib.does_asset_exist(path):
+            self.mat=u.AssetToolsHelpers.get_asset_tools().create_asset("M_SupplyHardware",loot.rstrip("/"),u.Material,u.MaterialFactoryNew())
+        else:
+            self.mat=asset(path)
+        if path!=loot+"M_SupplyHardware":
+            edit.delete_all_material_expressions(self.mat)
+        self.pos=self.node(u.MaterialExpressionWorldPosition,-1730,-30)
+
+    def node(self,kind,x,y):
+        return edit.create_material_expression(self.mat,kind,x,y)
+
+    def custom(self,code,inputs,channels,x,y):
+        n=self.node(u.MaterialExpressionCustom,x,y)
+        pins=[]
+        for name,source,channel in inputs:
+            pin=u.CustomInput()
+            pin.set_editor_property('input_name',name)
+            pins.append(pin)
+        n.set_editor_property("inputs",pins)
+        n.set_editor_property("code",code)
+        n.set_editor_property("output_type",[None,ot.CMOT_FLOAT1,ot.CMOT_FLOAT2,ot.CMOT_FLOAT3][channels])
+        for name,source,channel in inputs:
+            assert edit.connect_material_expressions(source,channel,n,name),name
+        return n
+
+    def tex(self,path,kind,y,uv=None):
+        n=self.node(u.MaterialExpressionTextureSample,-940,y)
+        n.texture=asset(path)
+        n.sampler_type=kind
+        if uv:
+            assert edit.connect_material_expressions(uv,"",n,"UVs")
+        return n
+
+    def uv(self,code,y):
+        return self.custom("return "+code+";",[("P",self.pos,"")],2,-1310,y)
+
+    def put(self,n,slot,pin=""):
+        assert edit.connect_material_property(n,pin,slot)
+
+    def finish(self):
+        edit.recompile_material(self.mat)
+        assert lib.save_loaded_asset(self.mat,False)
+        u.log("WORLD_SHADER "+self.mat.get_name())
+
+
+def surface(key,soil,road,strength,coarse,course=False):
+    g=Graph(art+("M_Course_" if course else "M_Field_Ground_")+key)
+    grain=art+"T_MountainGrain"
+    # The grain tile stores two independent stone/soil signals and a two-channel normal.
+    fine=g.tex(grain,st.SAMPLERTYPE_LINEAR_COLOR,-120,g.uv("P.xy/247.",-120))
+    large=g.tex(grain,st.SAMPLERTYPE_LINEAR_COLOR,150,g.uv("float2(.8*P.x+.6*P.y,-.6*P.x+.8*P.y)/1507.",150))
+    macro=g.tex(grain,st.SAMPLERTYPE_LINEAR_COLOR,430,g.uv("float2(-P.y,P.x)/7820.",430))
+    ins=[("G",fine,"RGB"),("N",large,"RGB"),("H",macro,"RGB")]
+    if course:
+        code="float3 Base="+soil+"; float3 Mask=float3(0.,0.,0.);"
+    else:
+        base=g.tex(art+"T_"+key+"_color",st.SAMPLERTYPE_COLOR,-700,g.uv("P.xy/670.",-700))
+        routes=g.tex(art+"T_Field_Tracks_"+key,st.SAMPLERTYPE_MASKS,-440,g.uv("P.xy/240000.+.5",-440))
+        ins.extend([("MapColor",base,"RGB"),("Mask",routes,"RGB")])
+        code="float3 Base=MapColor*"+soil+";"
+    code+="""
+float patch=saturate(.52+(H.r-.5)*1.93+(N.g-.5)*.96+(G.r-.5)*.33);
+float gravel=clamp(.96+(G.r-.5)*.97+(G.g-.5)*.31+(N.r-.5)*.64,.35,1.74);
+float3 wash=lerp(float3(.62,.60,.585),float3(1.20,1.16,1.05),patch);
+float3 land=Base*wash*lerp(1.,gravel,COARSE);
+float3 aggregate=ROAD*gravel*lerp(.81,1.08,patch);
+float shoulder=smoothstep(.04,.60,Mask.r+(G.r-.5)*.11);
+float bed=smoothstep(.34,.84,Mask.r+(N.g-.5)*.24+(G.r-.5)*.19);
+float3 chip=lerp(land,aggregate*.7,.53*shoulder);
+float3 result=lerp(chip,aggregate,bed)*(1.-saturate(Mask.g)*(.48+.19*G.g));
+return lerp(result,float3(.75,.45,.095),saturate(Mask.b)*(.42+.58*G.r));
+""".replace("ROAD",road).replace("COARSE",str(coarse))
+    g.put(g.custom(code,ins,3,-300,-205),prop.MP_BASE_COLOR)
+    normal=g.custom("""
+float2 v=(float2(X,Y)*2.-1.)*STRENGTH;
+return float3(v,sqrt(saturate(1.-dot(v,v))));
+""".replace("STRENGTH",str(strength)),[("X",fine,"B"),("Y",fine,"A")],3,-290,90)
+    g.put(normal,prop.MP_NORMAL)
+    gloss=".49" if key=="port" else ".68"
+    g.put(g.custom("return saturate("+gloss+" + .17*G + .15*N);",[("G",fine,"G"),("N",large,"R")],1,-280,325),prop.MP_ROUGHNESS)
+    g.finish()
+
+
+def crate():
+    # The vehicle class holds the crate material in memory. Leave a complete
+    # graph untouched when rebuilding the surrounding terrain and course shaders.
+    path=loot+"M_SupplyHardware"
+    if lib.does_asset_exist(path) and edit.get_material_property_input_node(asset(path),prop.MP_BASE_COLOR):
+        return
+    g=Graph(path)
+    # Work in crate space, including rotated supplies. Width and depth are 130 cm.
+    p=g.node(u.MaterialExpressionTransformPosition,-1310,-430)
+    p.set_editor_property("transform_source_type",u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    p.set_editor_property("transform_type",u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+    assert edit.connect_material_expressions(g.pos,"",p,"")
+    wood=g.tex(loot+"T_SupplyWoodColor",st.SAMPLERTYPE_COLOR,-170)
+    normal=g.tex(loot+"T_SupplyWoodNormal",st.SAMPLERTYPE_NORMAL,110)
+    rough=g.tex(loot+"T_SupplyWoodRoughness",st.SAMPLERTYPE_LINEAR_COLOR,410)
+    band=g.custom("""
+float3 q=abs(float3(P.xy,P.z-65.));
+float u=min(q.x,q.y);
+float strap=abs(u-41.);
+if(q.z>59.) strap=min(abs(q.x-41.),abs(q.y-41.));
+float w=clamp(fwidth(strap),.22,4.);
+float webbing=1.-smoothstep(4.-w,4.+w,strap);
+float cap=smoothstep(50.,51.,u)*smoothstep(51.,52.,q.z);
+float stripe=1.-smoothstep(7.,8.,abs(P.z-93.));
+return float3(webbing,cap,stripe);
+""",[("P",p,"")],3,-815,-460)
+    color=g.custom("""
+float soil=lerp(.52,1.,smoothstep(1.,32.,P.z));
+float weather=saturate(.48+Wood.r*.86-R*.14);
+float3 oak=Wood*float3(.56,.45,.35)*soil;
+float3 stencil=lerp(float3(.97,.31,.017),float3(.018,.023,.021),step(.55,frac(((abs(P.x)>abs(P.y)?P.y:P.x)+P.z*.67)/22.)));
+float3 band=lerp(oak,stencil*weather,A.b*.92);
+band=lerp(band,float3(.97,.35,.022)*weather,A.r);
+return lerp(band,float3(.065,.071,.077)*(.55+Wood.r),A.g);
+""",[("P",p,""),("A",band,""),("Wood",wood,"RGB"),("R",rough,"R")],3,-260,-310)
+    g.put(color,prop.MP_BASE_COLOR)
+    g.put(normal,prop.MP_NORMAL,"RGB")
+    masks=[("A",band,""),("R",rough,"R")]
+    g.put(g.custom("return lerp(lerp(clamp(R,.52,.92),.48,A.r),.36,A.g);",masks,1,-250,90),prop.MP_ROUGHNESS)
+    g.put(g.custom("return A.g*.73;",[("A",band,"")],1,-250,300),prop.MP_METALLIC)
+    edit.set_material_usage(g.mat,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    g.finish()
+
+
+for spec in [
+    ("cinder","float3(1.03,.82,.63)","float3(.189,.104,.054)",.57,.65),
+    ("relay","float3(.96,1.,1.05)","float3(.245,.316,.37)",.38,.29),
+    ("port","float3(.72,.78,.84)","float3(.057,.063,.069)",.47,.56),
+    ("caldera","float3(.72,.57,.52)","float3(.132,.081,.06)",.65,.68)]:
+    surface(*spec)
+for key,base in [("terrain", "float3(.082,.112,.035)"),("terraintransition","float3(.184,.105,.038)"),
+                 ("track","float3(.134,.075,.038)"),("Infield","float3(.062,.106,.039)")]:
+    surface(key,base,base,.54,.95,True)
+mountains.make_material(asset(art+"T_MountainGrain"),asset(art+"T_MountainRoutes_Terrain001"))
+crate()
+box=asset(loot+"SM_MysteryCrate")
+box.set_material(0,asset(loot+"M_SupplyHardware"))
+assert lib.save_loaded_asset(box,False)
+u.log("WORLD_SHADER_COMPLETE")

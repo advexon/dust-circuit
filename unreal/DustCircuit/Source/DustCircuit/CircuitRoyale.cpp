@@ -340,7 +340,8 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
     } else if(Venue>=4) {
         TArray<AActor*> Grid;
         UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGrid"),Grid);
-        if(Grid.Num()!=Entrants) { UE_LOG(LogTemp,Error,TEXT("Expected ten district grid anchors")); return false; }
+        if(Grid.Num()!=Entrants || Grid.ContainsByPredicate([](const AActor* A){return !A || A->Tags.Num()<2;}))
+            return false;
         Grid.Sort([](const AActor& A,const AActor& B){return FCString::Atoi(*A.Tags[1].ToString())<FCString::Atoi(*B.Tags[1].ToString());});
         for(int I=0;I<Grid.Num();++I) {
             if(I) Slots.Add(Grid[I]->GetActorLocation());
@@ -407,6 +408,11 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
         Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);
     }
     Field=GetWorld()->SpawnActor<ACircuitField>();
+    if(!Field) {
+        for(int32 J=1;J<Rigs.Num();++J) if(Rigs[J].Car.IsValid()) Rigs[J].Car->Destroy();
+        Rigs.Reset();
+        return false;
+    }
     Field->SetClimate(Venue);
     for(auto* A:GroundActors) {
         if(auto* C=A->FindComponentByClass<UStaticMeshComponent>()){
@@ -579,7 +585,8 @@ void ACircuitRoyale::Fire(int32 Id,int32 Aim,ECacheGear Gear,bool Loaded)
 void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamageCause Cause,const FVector& Incoming)
 {
     if(TeamsAlive<=1 || Allied(Victim,Attacker)) return;
-    auto& R=Rigs[Victim]; if(!R.Alive()) return;
+    auto& R=Rigs[Victim];
+    if(R.Hull<=0.f || (!R.Car.IsValid() && Cause!=ECircuitDamageCause::Wall)) return;
     if(Rigs.IsValidIndex(Attacker)) {
         if(FirstCombatAt<0) FirstCombatAt=Clock;
         LastCombatAt=Clock;
@@ -607,6 +614,9 @@ void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamag
     Eliminations.Add({R.Name,Source,Clock,R.Place});
     DropLoadout(Victim);
     Field->Burst(AimPoint(R),true);
+    // Falling below the level can destroy the pawn before the game mode ticks.
+    // Its slot, team and loot still need to be settled exactly once.
+    if(!R.Car.IsValid()) return;
     R.Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);
     R.Car->SetActorHiddenInGame(true);
     R.Car->SetActorEnableCollision(false);
@@ -646,7 +656,7 @@ void ACircuitRoyale::EndRound()
         Move->SetThrottleInput(0); Move->SetBrakeInput(1); Move->SetHandbrakeInput(true);
         auto* PC=GetWorld()->GetFirstPlayerController();
         if(Winner!=0) PC->SetViewTargetWithBlend(Rigs[Winner].Car.Get(),Mountain()?0.f:.4f);
-        Rigs[0].Car->DisableInput(PC);
+        if(Rigs[0].Car.IsValid()) Rigs[0].Car->DisableInput(PC);
         Watched=Winner;
         if(auto* Session=GetGameInstance<UCircuitSession>(); Session && PC->IsLocalController())
             Session->RecordFinish(int32(Format),TeamPlace[Rigs[0].Team],Rigs[0].Kills);
@@ -658,7 +668,19 @@ void ACircuitRoyale::Tick(float Dt)
     Super::Tick(Dt);
     auto* PC=GetWorld()->GetFirstPlayerController(); if(!PC) return;
     if(CheckBriefing && CheckResultDestination()) return;
-    if(Stage==ECircuitStage::Assembly){ Assemble(PC); return; }
+    auto CancelGrid=[this] {
+        if(auto* Session=GetGameInstance<UCircuitSession>())
+            Session->Message=TEXT("District unavailable. Choose a district to start again.");
+        OpenDistrict(Venue,false);
+    };
+    if(Stage==ECircuitStage::Assembly) {
+        AssemblyAge+=Dt;
+        if(AssemblyAge>=10.f || PC->WasInputKeyJustPressed(EKeys::M)) {
+            if(AssemblyAge>=10.f) CancelGrid();
+            else OpenDistrict(Venue,false);
+        } else Assemble(PC);
+        return;
+    }
     if(GetNetMode()==NM_ListenServer) AssignRemoteSeats();
     if(Stage==ECircuitStage::Selection)
     {
@@ -705,6 +727,18 @@ void ACircuitRoyale::Tick(float Dt)
         if(PC->WasInputKeyJustPressed(EKeys::Enter) || (IsPlaytest() && MenuAge>1.5f)) OpenDistrict(SelectedVenue,true);
         return;
     }
+    if(Stage!=ECircuitStage::Results) {
+        if(!IsValid(Field.Get()) || !Rigs.ContainsByPredicate([](const FCircuitRig& R){return R.Alive();})) {
+            CancelGrid();return;
+        }
+        for(int32 Id=0;Id<Rigs.Num();++Id) {
+            const auto& R=Rigs[Id];
+            if(R.Hull<=0.f || R.Car.IsValid()) continue;
+            if(Stage!=ECircuitStage::Racing) {CancelGrid();return;}
+            Hurt(Id,R.Hull,INDEX_NONE,ECircuitDamageCause::Wall);
+        }
+        if(TeamsAlive<=1) {EndRound();return;}
+    }
     if(Stage==ECircuitStage::PreparingGrid) {
         if(WaitingForGrid){
             if(PC->WasInputKeyJustPressed(EKeys::M)){OpenDistrict(Venue,false);return;}
@@ -715,7 +749,7 @@ void ACircuitRoyale::Tick(float Dt)
         if(GridReadiness.Update(Rigs[0].Car.Get(),Field.Get())){
             Stage=ECircuitStage::Countdown;
             if(IsPlaytest())TestCapture(TEXT("grid-reveal"));
-        }
+        } else if(GridReadiness.WaitSeconds>60.) CancelGrid();
         return;
     }
     if(PC->WasInputKeyJustPressed(EKeys::M)){OpenDistrict(Venue,false);return;}
@@ -901,6 +935,10 @@ void ACircuitRoyale::Tick(float Dt)
     {
         PlayCue(AlertSound,Rigs[0].Position(),.45f,.75f); LastHazardSound=Clock;
     }
-    if(Clock>=FieldAt) { Field->SetBoundary(Zone,Outside(Watched)); FieldAt=Clock+.3f; }
+    if(Clock>=FieldAt) {
+        Field->SetBoundary(Zone,Outside(Watched));
+        FieldAt=Clock+1.f/30.f;
+    }
+    if(Clock>=ClimateAt) { Field->SetClimate(Venue); ClimateAt=Clock+1.f; }
     if(TeamsAlive<=1) EndRound();
 }

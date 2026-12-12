@@ -120,6 +120,7 @@ FString FCircuitRoadRoute::Instruction(FVector2D Car,FVector2D Facing,double Spe
 
 FVector2D FCircuitRoadPlanner::GridExit(int32 Venue,FVector2D Car,FVector2D Facing)
 {
+    if(Venue<0 || Venue>=UE_ARRAY_COUNT(Networks)) return Car;
     const auto& Graph=Networks[Venue];
     double Best=DBL_MAX;
     FVector2D Exit=Car;
@@ -136,6 +137,7 @@ FVector2D FCircuitRoadPlanner::GridExit(int32 Venue,FVector2D Car,FVector2D Faci
 
 FVector2D FCircuitRoadPlanner::SafeRoadPoint(int32 Venue,FVector2D Car,FVector2D Center,double Radius)
 {
+    if(Venue<0 || Venue>=UE_ARRAY_COUNT(Networks)) return Center;
     const auto& Graph=Networks[Venue];
     FVector2D Best=Center;
     double Score=DBL_MAX;
@@ -156,6 +158,7 @@ FVector2D FCircuitRoadPlanner::SafeRoadPoint(int32 Venue,FVector2D Car,FVector2D
 
 bool FCircuitRoadPlanner::DrivingAim(int32 Venue,FVector2D Car,FVector2D Goal,float Speed,FVector2D& Out)
 {
+    if(Venue<0 || Venue>=UE_ARRAY_COUNT(Networks)) return false;
     const auto& Graph=Networks[Venue];
     const double Direct=FVector2D::Distance(Car,Goal);
     if(Direct<(Venue>=6?1700.:4000.)) return false;
@@ -164,7 +167,7 @@ bool FCircuitRoadPlanner::DrivingAim(int32 Venue,FVector2D Car,FVector2D Goal,fl
     double Best=DBL_MAX, CarGap=DBL_MAX;
     const FIntPoint* DestinationEdge=nullptr;
     const FIntPoint* CurrentEdge=nullptr;
-    FVector2D Target=Goal, Foot=Goal;
+    FVector2D Foot=Goal;
     for(const auto& Edge:Graph.Edges) {
         const auto A=Graph.Nodes[Edge.X],B=Graph.Nodes[Edge.Y],AB=B-A;
         const auto P=A+AB*FMath::Clamp(FVector2D::DotProduct(Goal-A,AB)/AB.SizeSquared(),0.,1.);
@@ -174,20 +177,24 @@ bool FCircuitRoadPlanner::DrivingAim(int32 Venue,FVector2D Car,FVector2D Goal,fl
         const double Gap=FVector2D::DistSquared(P,Goal);
         if(Gap>=Best) continue;
         Best=Gap; Foot=P; DestinationEdge=&Edge;
-        Target=FVector2D::DistSquared(Car,A)<FVector2D::DistSquared(Car,B)?A:B;
     }
-    if(FVector2D::Distance(Car,Foot)<1700.) return false;
+    if(!DestinationEdge || FVector2D::Distance(Car,Foot)<1700.) return false;
     if(CurrentEdge==DestinationEdge){Out=Foot;return true;}
-    // A rally or waypoint at a junction is the destination node itself. Choosing
-    // an arbitrary incident edge sends approaching drivers around the wrong branch.
-    const bool Junction=Graph.Nodes.ContainsByPredicate([&](const FVector2D& P){return P.Equals(Goal,2.);});
-    const auto R=Route(Venue,Car,Junction ? Goal : Target);
-    TArray<FVector2D,TInlineAllocator<26>> Path(R.Points);
-    if(!Junction) Path.Add(Foot);
+    // The endpoint nearest in a straight line may be a whole switchback away.
+    // Compare complete road distances including the last stretch to the target.
+    const FVector2D A=Graph.Nodes[DestinationEdge->X], B=Graph.Nodes[DestinationEdge->Y];
+    const bool AtA=Foot.Equals(A,2.), AtB=Foot.Equals(B,2.);
+    auto Path=Route(Venue,Car,AtB?B:A);
+    if(!AtA && !AtB) {
+        auto Other=Route(Venue,Car,B);
+        if(Other.Metres*100.+FVector2D::Distance(B,Foot)<Path.Metres*100.+FVector2D::Distance(A,Foot))
+            Path=MoveTemp(Other);
+        Path.Points.Add(Foot);
+    }
     const double Ahead=FMath::Clamp(650.+Speed*.48,720.,1750.);
     FVector2D Start=Car;
     double Remaining=Ahead;
-    for(const auto& P:Path) {
+    for(const auto& P:Path.Points) {
         const double Gap=FVector2D::Distance(Start,P);
         if(Gap>=Remaining){Out=Start+(P-Start)*(Remaining/Gap);return true;}
         Remaining-=Gap;Start=P;

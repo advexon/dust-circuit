@@ -146,8 +146,8 @@ def main():
     args = parser.parse_args()
     exe = args.exe.resolve(strict=True)
     if args.inspect:
-        return inspect_garage(exe, args.output or ROOT / "output/pc-0.14/garage")
-    args.output = args.output or ROOT / "output/pc-0.14/liveries"
+        return inspect_garage(exe, args.output or ROOT / "output/pc-0.15/garage")
+    args.output = args.output or ROOT / "output/pc-0.15/liveries"
     profile = PROJECT / "Saved/QAProfiles" / ("liveries-" + uuid.uuid4().hex[:10])
     profile.mkdir(parents=True)
     print(f"Testing {exe}\nProfile {profile}", flush=True)

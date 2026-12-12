@@ -288,6 +288,16 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
         if(!V.Contains(P,7) || FVector2D::DistSquared(P,Player)<8*8) continue;
         Diamond(P,5.,Coal);Diamond(P,3.3,Gold);
     }
+    // Speed offsets the car from the centre. Intersect the ray from the
+    // car with the bezel so off-map targets keep their on-map bearings.
+    auto EdgeArrow=[&](FVector2D Target,double Padding,double Size,FLinearColor Color) {
+        const auto D=(Target-Player).GetSafeNormal();
+        if(D.IsNearlyZero()) return;
+        const auto Inset=Player-Center;
+        const double Along=FVector2D::DotProduct(Inset,D);
+        const double Len=-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+FMath::Square(R-Padding)-Inset.SizeSquared()));
+        Paint.Arrow(Player+D*Len,D,Size,Color);
+    };
     for(int I=0;I<Game.Rigs.Num();++I) {
         const auto& Other=Game.Rigs[I];
         if(I==Game.Watched || !Other.Alive()) continue;
@@ -299,26 +309,16 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
             if(V.Contains(P,7)) {
                 Paint.Disk(P,5.1,Coal,16); Paint.Disk(P,3.3,Coral,16);
             } else {
-                const FVector2D Bearing=(P-Center).GetSafeNormal();
-                Paint.Arrow(Center+Bearing*(R-9),Bearing,5.4,Coral);
+                EdgeArrow(P,9.,5.4,Coral);
             }
         }
     }
     if(Goal && Outside<=0) {
         const auto Target=V.Project(FVector2D(Goal->Position));
-        const auto Dir=(Target-Center).GetSafeNormal();
-        const bool Off=!V.Contains(Target,10);
-        const auto Pin=Off ? Center+Dir*(R-9) : Target;
-        if(Off) Paint.Arrow(Pin,Dir,6.5,RouteInk);
-        else if(FVector2D::DistSquared(Pin,Player)>8*8) DrawFlag(Pin,S,RouteInk);
+        if(!V.Contains(Target,10)) EdgeArrow(Target,10.,6.5,RouteInk);
+        else if(FVector2D::DistSquared(Target,Player)>8*8) DrawFlag(Target,S,RouteInk);
     }
-    if(Outside>0) {
-        const auto D=(V.Project(Game.Zone.Center)-Player).GetSafeNormal();
-        const auto Inset=Player-Center;
-        const double Along=FVector2D::DotProduct(Inset,D);
-        const double Len=-Along+FMath::Sqrt(FMath::Max(0.,Along*Along+FMath::Square(R-10)-Inset.SizeSquared()));
-        Paint.Arrow(Player+D*Len,D,8,Mint);
-    }
+    if(Outside>0 && Game.Zone.Radius>0) EdgeArrow(V.Project(Game.Zone.Center),11.,8.,Mint);
     const auto Nose=ClockHand(FMath::FindDeltaAngleDegrees(DialYaw,Yaw));
     Paint.Disk(Player,12,FLinearColor(.01,.02,.022,.48),24);
     Paint.Arrow(Player,Nose,9.4,Ivory);

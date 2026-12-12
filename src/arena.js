@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createLandscape, garageDeck } from './world-art.js';
 import { roadHeight } from './topography.js';
 import { TireEffects } from './tire-effects.js';
+import { StormWall } from './storm-wall.js';
 import { Parts, buggy } from './models.js';
 import { LIMIT, TAU, randomSource, clamp, hasSight } from './simulation.js';
 
@@ -153,18 +154,7 @@ export class Arena {
       12,
     );
     this.scene.add(this.shadows);
-    const zoneMat = new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      uniforms: { t: { value: 0 } },
-      vertexShader:
-        'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:
-        'varying vec2 vUv; uniform float t; void main(){float a=1.-vUv.y;float line=pow(max(0.,cos(vUv.y*71.-t*2.)),24.);gl_FragColor=vec4(1.,.40,.13,a*a*(.22+line*.27)+.03);}',
-    });
-    this.wall = new T.Mesh(new T.CylinderGeometry(1, 1, 12, 144, 1, true), zoneMat);
-    this.wall.position.y = 5;
+    this.wall = new StormWall();
     this.scene.add(this.wall);
     this.pulses = poolMesh(
       new T.SphereGeometry(1, 6, 4),
@@ -392,11 +382,9 @@ export class Arena {
     this.world.userData.surface.uniforms.t.value = m.time;
     if (this.world.userData.weather) {
       this.world.userData.weather.t.value = m.time;
-      this.world.userData.weather.anchor.value.set(player.x, 6, player.z);
+      this.world.userData.weather.anchor.value.set(player.x, yAt(player.x, player.z) + 6, player.z);
     }
-    this.wall.position.set(m.zone.x, 5, m.zone.z);
-    this.wall.scale.set(m.zone.radius, 1, m.zone.radius);
-    this.wall.material.uniforms.t.value = m.time;
+    this.wall.update(m.map, m.zone, m.time);
     this.pulses.count = Math.min(m.shots.length, 100);
     m.shots
       .slice(0, 100)

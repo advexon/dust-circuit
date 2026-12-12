@@ -113,7 +113,13 @@ void ACircuitField::SetBoundary(const FCircuitZone& Z, bool Exposed)
     LastBoundaryCenter = Z.Center;
     LastBoundaryRadius = Z.Radius;
     LastBoundaryExposed = Exposed;
-    constexpr int32 Sides = 128, Rows = 4;
+    // Keep the visible boundary in step with the authoritative zone. Reuse
+    // ground samples at distance and resolve the near side more precisely.
+    constexpr int32 Sides = 192, Rows = 4;
+    if(RingGround.Num()!=Sides) RingGround.SetNum(Sides);
+    const auto* PC=GetWorld()->GetFirstPlayerController();
+    const FVector2D Eye=PC && PC->PlayerCameraManager ?
+        FVector2D(PC->PlayerCameraManager->GetCameraLocation()) : Z.Center;
     TArray<FVector> V;
     TArray<FLinearColor> Colors;
     TArray<int32> Tri;
@@ -124,16 +130,25 @@ void ACircuitField::SetBoundary(const FCircuitZone& Z, bool Exposed)
     {
         const float A = 2*PI*I/Sides;
         const FVector2D P = Z.Center + FVector2D(FMath::Cos(A),FMath::Sin(A))*FMath::Max(Z.Radius,20.f);
-        FHitResult Hit;
-        float Height=0;
-        bool FoundGround=false;
-        for(const auto& Surface:Surfaces) {
-            const auto& B=Surface->Bounds;
-            if(Surface->LineTraceComponent(Hit,FVector(P,B.Origin.Z+B.BoxExtent.Z+500),FVector(P,B.Origin.Z-B.BoxExtent.Z-500),FCollisionQueryParams(SCENE_QUERY_STAT(StormGround),true))) {
-                Height=FoundGround?FMath::Max(double(Height),Hit.ImpactPoint.Z):Hit.ImpactPoint.Z;
-                FoundGround=true;
+        auto& Sample=RingGround[I];
+        const double Tolerance=FMath::Clamp(FVector2D::Distance(P,Eye)*.011,42.,470.);
+        if(!Sample.Valid || FVector2D::DistSquared(P,Sample.XY)>Tolerance*Tolerance) {
+            FHitResult Hit;
+            bool Found=false;
+            for(const auto& Surface:Surfaces) {
+                if(!IsValid(Surface.Get())) continue;
+                const auto& B=Surface->Bounds;
+                if(FMath::Abs(P.X-B.Origin.X)>B.BoxExtent.X || FMath::Abs(P.Y-B.Origin.Y)>B.BoxExtent.Y) continue;
+                if(Surface->LineTraceComponent(Hit,FVector(P,B.Origin.Z+B.BoxExtent.Z+500),FVector(P,B.Origin.Z-B.BoxExtent.Z-500),FCollisionQueryParams(SCENE_QUERY_STAT(StormGround),true))) {
+                    Sample.Z=Found?FMath::Max(Sample.Z,Hit.ImpactPoint.Z):Hit.ImpactPoint.Z;
+                    Found=true;
+                }
             }
+            Sample.XY=P;
+            Sample.Valid=!Surfaces.IsEmpty();
+            if(!Found) Sample.Z=0.;
         }
+        const double Height=Sample.Z;
         const FLinearColor Base = Exposed ? FLinearColor(2.2f,.46f,.12f) : FLinearColor(.18f,1.2f,1.65f);
         const float Heights[Rows] = {-75,36,140,1450};
         const float Alpha[Rows] = {.5f,.72f,.13f,.012f};
@@ -161,7 +176,7 @@ void ACircuitField::Streak(FVector A,FVector B,float Width,float Time)
     const FVector D=B-A;
     if(D.IsNearlyZero() || FlashLifetimes.Num()>=96) return;
     Sparks->AddInstance(FTransform(D.Rotation(),(A+B)*.5,FVector(D.Size()/100,Width/100,Width/100)));
-    FlashLifetimes.Add(Time);
+    FlashLifetimes.Add({Time,GFrameCounter});
 }
 
 void ACircuitField::Discharge_Implementation(FVector_NetQuantize Start,FVector_NetQuantizeNormal Forward,
@@ -219,7 +234,8 @@ void ACircuitField::TickTracers(float Dt)
 {
     for(int I=Rounds.Num()-1;I>=0;--I) {
         auto& Round=Rounds[I];
-        Round.Age+=Dt;
+        // Short paths can otherwise expire before the first drawn frame at 30 Hz.
+        Round.Age=Round.Age==0.f ? FMath::Min(Dt,Round.Travel*.8f) : Round.Age+Dt;
         if(Round.Age>=Round.Travel) {
             BulletImpact(Round.Hit,Round.Venue);
             Tracers->RemoveInstance(I);
@@ -273,8 +289,10 @@ void ACircuitField::Tick(float Dt)
         if(MuzzleLightLife==0) MuzzleLight->SetVisibility(false);
     }
     for(int I=FlashLifetimes.Num()-1;I>=0;--I) {
-        FlashLifetimes[I]-=Dt;
-        if(FlashLifetimes[I]<=0) {
+        auto& Flash=FlashLifetimes[I];
+        if(Flash.CreatedFrame==GFrameCounter) continue;
+        Flash.Remaining-=Dt;
+        if(Flash.Remaining<=0) {
             Sparks->RemoveInstance(I);
             FlashLifetimes.RemoveAtSwap(I,EAllowShrinking::No);
         }

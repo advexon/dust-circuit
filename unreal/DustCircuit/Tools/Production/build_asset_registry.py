@@ -73,6 +73,15 @@ for source in race_effects["sources"].values():
         status="Race effects in /Game/DustCircuit/RaceAudio. Original samples: " + ", ".join(source["files"]),
         credit="CC0. Artist, source, license and adaptations recorded in Credits/RaceAudio.txt.",
         texture="Audio samples", poly="Not applicable", lod="Not applicable")
+add("Industrial hardware, service yards and roadside aggregate", "Dust Circuit",
+    "unreal/DustCircuit/Tools/DepotArt/industrial_detail.py", "Original mesh geometry", "/depot/detail/",
+    date="2026-12-13", cost="Produced in-house", status="Native collision-free details in the eight competition districts",
+    credit="Uses existing game materials. See Credits/Depot.txt and Credits/Environment.txt for source scans.")
+add("Surface response and supply hardware", "Dust Circuit",
+    "unreal/DustCircuit/Tools/Production/author_world_finish.py", "Original material graphs on existing licensed scans",
+    "/m_supplyhardware|/m_field_ground_|/m_course_|/m_mountainsurface", date="2026-12-13", cost="Produced in-house",
+    status="Route masks, terrain grain, wear and supply webbing",
+    credit="Underlying terrain and wood credits retained in the Windows Credits folder.")
 if (docs/"presentation-sources.csv").exists():rows.extend(table(docs/"presentation-sources.csv"))
 out=docs/"ASSET_REGISTRY.csv"
 with out.open("w",encoding="utf-8-sig",newline="") as file:

@@ -19,7 +19,7 @@ constexpr float ReplaySpeed=8.f;
 
 void FCircuitReplay::Record(const FCircuitRaceView& Race)
 {
-    if(Complete || Race.Rigs.Num()!=ACircuitRoyale::Entrants) return;
+    if(Complete || Race.Rigs.Num()!=ACircuitRoyale::Entrants || !Race.Rigs.IsValidIndex(Race.LocalId)) return;
     const bool Final=Race.Stage==ECircuitStage::Results;
     if(!Final && Race.Stage!=ECircuitStage::Racing && Race.Stage!=ECircuitStage::Countdown) return;
     const auto& Local=Race.Rigs[Race.LocalId];
@@ -36,7 +36,9 @@ void FCircuitReplay::Record(const FCircuitRaceView& Race)
     Frame.Kills=Local.Kills;
     for(int32 Id=0;Id<Race.Rigs.Num();++Id){
         const auto& Driver=Race.Rigs[Id];
-        if(Driver.Alive()) Frame.Alive|=1u<<Id;
+        // Network references resolve separately from replicated health. A missing
+        // actor means the position is unknown, not that the driver was eliminated.
+        if(Driver.Hull>0) Frame.Alive|=1u<<Id;
         // A guest may still be waiting for a remote vehicle to resolve.
         Frame.Positions.Add(Driver.Car.IsValid()?FVector2f(FVector2D(Driver.Position())):FVector2f(MAX_flt,MAX_flt));
     }
@@ -63,7 +65,7 @@ void FCircuitReplay::Update()
 {
     if(!Playing) return;
     const double Now=FPlatformTime::Seconds();
-    Cursor+=float(Now-LastUpdate)*ReplaySpeed;
+    if(LastUpdate>0.) Cursor+=float(Now-LastUpdate)*ReplaySpeed;
     LastUpdate=Now;
     if(Cursor>=Frames.Last().Time) Seek(Frames.Last().Time);
 }
@@ -159,12 +161,11 @@ void ACircuitHUD::DrawReplay(const FCircuitRaceView& Race,FVector2D P,float S)
             Marker(Map(Frames[N].Positions[Me]),3,Paper);
     }
     if(Known(Frames[0].Positions[Me])) DrawFlag(P+Map(Frames[0].Positions[Me]),S,Paper);
-    int32 AliveCount=0;
+    const int32 AliveCount=FMath::CountBits(uint64(Here.Alive));
     for(int Pass=0;Pass<2;++Pass) for(int32 Id=0;Id<Race.Rigs.Num();++Id){
         if((Id==Me)!=(Pass==1) || !Known(Here.Positions[Id])) continue;
         const bool Alive=(Here.Alive & (1u<<Id))!=0;
         if(!Alive && Id!=Me) continue;
-        if(Alive) ++AliveCount;
         const auto Pos=Map(Known(Next.Positions[Id])?FMath::Lerp(Here.Positions[Id],Next.Positions[Id],Blend):Here.Positions[Id]);
         if(!Alive){
             Stroke(Pos-FVector2D(5,5),Pos+FVector2D(5,5),3,Paper);

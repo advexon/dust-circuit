@@ -13,8 +13,11 @@ constexpr double Reach=Span*.5;
 
 void ACircuitField::SetClimate(int32 District)
 {
-    if(District==Climate || GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
+    if(GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
+    const int32 Quality=FMath::Clamp(Scalability::GetQualityLevels().EffectsQuality,0,2);
+    if(District==Climate && Quality==ClimateQuality) return;
     Climate=District;
+    ClimateQuality=Quality;
     Airborne->ClearAllMeshSections();
     Wind.Reset();
     const bool Snow=District==1, Ash=District==3, Sand=District==0;
@@ -22,7 +25,6 @@ void ACircuitField::SetClimate(int32 District)
 
     // Separate from match randomness. Every flake shares one translucent mesh section.
     FRandomStream Random(2458+District);
-    const int32 Quality=FMath::Clamp(Scalability::GetQualityLevels().EffectsQuality,0,2);
     const int32 Count=Snow?760+Quality*220:Ash?210+Quality*70:96+Quality*32;
     AirVertices.SetNumZeroed(4*Count);
     AirColors.SetNumZeroed(4*Count);

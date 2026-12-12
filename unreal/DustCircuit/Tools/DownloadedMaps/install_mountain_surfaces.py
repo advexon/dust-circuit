@@ -104,7 +104,12 @@ float relief=saturate((1.-abs(Up.z)) * 3.0);
 float3 stone=Rock*(.52+.85*Fine.g+.24*Broad.g);
 float3 soil=Base*(.55+.72*Fine.r+.30*Broad.r);
 float bare=saturate(.12+relief*.72+(Broad.g-.5)*.72);
-float3 land=lerp(soil,stone,bare);
+// Fade into alpine heath between cliff faces. Break up the low-resolution survey
+// with two scales of stone grain while keeping the road mask independent.
+float meadow=saturate((.94-relief*1.28)+(Broad.r-.56)*1.86+(Fine.g-.5)*.56);
+float3 heath=lerp(float3(.052,.068,.025),float3(.216,.162,.055),saturate(Broad.g*.85+Fine.r*.22));
+float3 slope=lerp(soil,stone,bare)*(.47+.56*Fine.g+.45*Broad.r);
+float3 land=lerp(slope,heath*(.53+.75*Fine.r),meadow*.77);
 float d=Route.r*16.;
 float variation=(Broad.g-.5)*2.25+(Fine.r-.5)*.48;
 float edge=d+variation;
@@ -116,14 +121,14 @@ road=lerp(road,Route.g,distant);
 verge=lerp(verge,Route.g,distant);
 float tread=1.-smoothstep(.16,.53,min(abs(d-1.12),abs(d-3.18)) + .19*(Broad.r-.5));
 float wear=tread*(.53+.47*Broad.r)*(1.-distant);
-float3 grit=Track*(.52+Fine.r*.77+Broad.g*.22);
+float3 grit=Track*(.22+Fine.r*1.16+Broad.g*.34);
 float3 bank=lerp(land,grit*.78,.62)*(.79+.40*Fine.g);
-float3 travelled=grit*(1.02-.42*wear);
+float3 travelled=grit*(1.02-.34*wear);
 return lerp(lerp(land,bank,verge),travelled,road);
 """,[("P",pos,""),("Base",albedo,"RGB"),("Route",route,"RGB"),("Fine",tiny,"RGB"),
      ("Broad",broad,"RGB"),("Up",normals,""),("Rock",mineral,""),("Track",road,"")],kinds.CMOT_FLOAT3,-210,-120)
     normal=shader("""
-float2 relief=(float2(X,Y)*2.-1.)*.62;
+float2 relief=(float2(X,Y)*2.-1.)*.77;
 return float3(relief,sqrt(saturate(1.-dot(relief,relief))));
 """,[("X",tiny,"B"),("Y",tiny,"A")],kinds.CMOT_FLOAT3,-220,280)
     rough=node(u.MaterialExpressionConstant,-210,525)

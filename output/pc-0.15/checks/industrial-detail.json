@@ -1,0 +1,44 @@
+{
+  "CinderBasin": {
+    "Ventilation": 7,
+    "Yards": 7,
+    "AccessRail": 22,
+    "CargoFittings": 43,
+    "Shoulders": 170
+  },
+  "WhiteoutRelay": {
+    "Ventilation": 7,
+    "Yards": 7,
+    "AccessRail": 22,
+    "CargoFittings": 43,
+    "Shoulders": 166
+  },
+  "TidebreakPort": {
+    "Ventilation": 7,
+    "Yards": 7,
+    "AccessRail": 56,
+    "CargoFittings": 243,
+    "Shoulders": 234
+  },
+  "EmberCaldera": {
+    "Ventilation": 7,
+    "Yards": 7,
+    "AccessRail": 22,
+    "CargoFittings": 43,
+    "Shoulders": 173
+  },
+  "Terrain001": {
+    "Ventilation": 2,
+    "AccessRail": 2
+  },
+  "Terrain002": {
+    "Ventilation": 2,
+    "AccessRail": 2
+  },
+  "OsmicRally": {
+    "Ventilation": 7
+  },
+  "SmallCircuit": {
+    "Ventilation": 7
+  }
+}

@@ -1,6 +1,6 @@
 # Dust Circuit asset inventory
 
-Unreal Engine resolved all 558 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
+Unreal Engine resolved all 611 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
 
 The [source-media index](ASSET_SOURCE_FILES.csv) covers 242 authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.
 
@@ -8,7 +8,7 @@ The [source-media index](ASSET_SOURCE_FILES.csv) covers 242 authoring files and 
 
 | Action | Source packages |
 | --- | ---: |
-| KEEP | 388 |
+| KEEP | 441 |
 | IMPROVE | 141 |
 | REPLACE | 4 |
 | REMOVE | 25 |
@@ -30,7 +30,7 @@ CREATE applies to missing assets and has no source package count. REMOVE flags a
 
 ## Geometry and streaming audit
 
-118 of 133 static meshes expose a single native render LOD. 71 textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.
+170 of 185 static meshes expose a single native render LOD. 71 textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.
 
 | Large source mesh | LOD 0 triangles | Native render LODs |
 | --- | ---: | ---: |
@@ -55,7 +55,7 @@ Terrain, mountain backdrops and the active buggy are priorities for measured dis
 | CurveFloat | 2 |
 | InputAction | 7 |
 | InputMappingContext | 2 |
-| Material | 80 |
+| Material | 81 |
 | MaterialFunction | 2 |
 | MaterialInstanceConstant | 30 |
 | MaterialParameterCollection | 1 |
@@ -65,7 +65,7 @@ Terrain, mountain backdrops and the active buggy are priorities for measured dis
 | SkeletalMesh | 2 |
 | Skeleton | 2 |
 | SoundWave | 38 |
-| StaticMesh | 133 |
+| StaticMesh | 185 |
 | Texture2D | 216 |
 | TextureCube | 5 |
 | WidgetBlueprint | 1 |

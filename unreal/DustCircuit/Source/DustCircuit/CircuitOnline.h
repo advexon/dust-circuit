@@ -78,6 +78,10 @@ public:
     FCircuitRaceView View(int32 Seat,int32 Watched,int32 Waypoint,bool Chart,bool Wide,int32 SquadSite=INDEX_NONE);
     const class ACircuitField* GetField() const;
 private:
+    void RefreshDisplay();
+    void RefreshField();
+    float DisplayClock=-1.f;
+    uint8 DisplayStage=255;
     TArray<FCircuitRig> DisplayRigs;
     TArray<FCircuitCache> DisplayBoxes;
     TArray<FCircuitFeed> DisplayFeed;
@@ -160,6 +164,8 @@ private:
     void JoinListing(const FCircuitLobbyListing& Listing);
     void GuestTick(float Dt, ACircuitOnlineState& Match);
     void TestGuest(ACircuitOnlineState& Match,float Dt,uint8& Flags,uint8& Buttons);
+    int32 TestCameraStep=0, CameraChanges=0;
+    double TestResultsSince=0;
     int32 TestTicks=0, PeakHumans=0;
     float TestDistance=0;
     FVector TestStart=FVector::ZeroVector;

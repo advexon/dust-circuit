@@ -156,7 +156,7 @@ void ACircuitHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Server=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
-    if(!Canvas) return;
+    if(!Canvas || Canvas->SizeX<=0 || Canvas->SizeY<=0) return;
     auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>();
     const auto Stage=Server ? Server->Stage : Net ? ECircuitStage(Net->Stage) : ECircuitStage::Assembly;
     if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
@@ -184,6 +184,8 @@ void ACircuitHUD::DrawHUD()
     };
     auto* Driver=Cast<ACircuitDriver>(GetOwningPlayerController());
     if(Server && Driver && Driver->IsPaused()){
+        // A paused options panel must not fast-forward the map replay on resume.
+        Replay.LastUpdate=0.;
         if(Server->Stage==ECircuitStage::Selection) DrawBriefing(*Server,S);
         DrawPausePanel(*Driver,Server->Stage==ECircuitStage::Selection,S);
         return;
@@ -195,8 +197,18 @@ void ACircuitHUD::DrawHUD()
     bool Cover=Stage==ECircuitStage::PreparingGrid || Stage==ECircuitStage::Assembly;
     if(!Server){
         const bool Seated=Net->Drivers.IsValidIndex(Guest->Seat);
-        // Warm the local view even while the host is waiting in the lobby.
-        const bool LocalReady=Seated && GuestGridReadiness.Update(Net->Drivers[Guest->Seat].Car.Get(),Net->GetField());
+        // A late guest may be eliminated before the first frame. Check the
+        // current spectator car instead of waiting for an unseen wreck.
+        const bool Spectating=Seated && Net->Drivers[Guest->Seat].Hull<=0;
+        const int32 ViewSeat=Spectating ? Guest->Watched : Guest->Seat;
+        auto* ViewCar=Net->Drivers.IsValidIndex(ViewSeat) ? Net->Drivers[ViewSeat].Car.Get() : nullptr;
+        bool LocalReady=GuestGridReadiness.Update(ViewCar,Net->GetField());
+        if(!LocalReady && Stage==ECircuitStage::Racing && IsValid(ViewCar) &&
+           (Spectating || GuestGridReadiness.WaitSeconds>=10.)) {
+            // A missing screen timestamp must never cover a live online match.
+            GuestGridReadiness.UsedFallback=true;
+            GuestGridReadiness.Ready=LocalReady=true;
+        }
         Cover|=Waiting || !Seated || (!LocalReady && Stage!=ECircuitStage::Results);
     }
     if(Cover){
@@ -212,9 +224,12 @@ void ACircuitHUD::DrawHUD()
         DrawLabel(Format+TEXT("   /   10 drivers"),{Left,H-78},18,S,White);
         Box(Left,H-51,PhotoW-88,1,CircuitInterface::Rail);
         FString Status=TEXT("Preparing the starting grid");
-        if(Waiting && Server)Status=FString::Printf(TEXT("HOST LOBBY    %s    /    %d of 10 human drivers    /    ENTER  Start    M  Leave"),*Server->LobbyEndpoint,GetWorld()->GetNumPlayerControllers());
+        const bool Pad=Driver && Driver->UsingGamepad();
+        if(Waiting && Server)Status=FString::Printf(TEXT("HOST LOBBY    %s    /    %d of 10 human drivers    /    %s  Start"),
+            *Server->LobbyEndpoint,GetWorld()->GetNumPlayerControllers(),Pad?TEXT("A"):TEXT("ENTER"));
         else if(Waiting)Status=FString::Printf(TEXT("ONLINE GRID    %d of 10 human drivers    /    Waiting for host"),Net->Humans);
-        else if(Server)Status+=TEXT("    /    M  District selection");
+        if(Waiting || Stage==ECircuitStage::PreparingGrid) Status+=Pad?TEXT("    /    B  Leave"):TEXT("    /    M  Leave");
+        else if(!Server && GuestGridReadiness.WaitSeconds>=10.) Status=TEXT("Waiting for the host to assign a vehicle    /    M  Leave");
         DrawLabel(Status,{Left,H-40},17,S,Faint);
         return;
     }
@@ -223,18 +238,19 @@ void ACircuitHUD::DrawHUD()
         Server->TeamsAlive,Server->Winner,Server->Lock,Server->Clock,Server->Countdown,Server->ShowAtlas,Server->WideMinimap,Server->SupplySite,Server->SquadOrderFor(0),Server->GetActiveBotDifficulty()}
         : Net->View(Guest->Seat,Guest->Watched,Guest->Waypoint,Guest->Chart,Guest->Wide,Guest->SquadSite);
     const auto* G=&Race;
-    if(!G->Rigs.IsValidIndex(G->LocalId) || !G->Rigs.IsValidIndex(G->Watched) || !G->Rigs[G->Watched].Car.IsValid())return;
-    RefreshEnemyContacts(Race);
+    if(!G->Rigs.IsValidIndex(G->LocalId)) return;
+    const bool End=G->Stage==ECircuitStage::Results;
+    if(!End && (!G->Rigs.IsValidIndex(G->Watched) || !G->Rigs[G->Watched].Car.IsValid()))return;
     const auto& Human=G->Rigs[G->LocalId];
-    const auto& View=G->Rigs[G->Watched];
     if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
         Audio->SetDistrict(Race.Venue);
         Audio->MatchCues(Race);
     }
     Replay.Record(Race);
-    bool End=G->Stage==ECircuitStage::Results;
     if(!End)
     {
+        RefreshEnemyContacts(Race);
+        const auto& View=G->Rigs[G->Watched];
         using namespace CircuitInterface;
         DrawRaceStatus(Race,S);
         DrawInstruments(Race,S);

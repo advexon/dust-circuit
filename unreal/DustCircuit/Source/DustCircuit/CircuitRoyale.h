@@ -63,6 +63,8 @@ struct FCircuitRig
     float EscapeUntil=0;
     FVector EscapeDirection=FVector::ZeroVector;
     int32 RecoveryAttempts=0, TrafficYields=0;
+    int32 PursuedCache=INDEX_NONE, AvoidedCache=INDEX_NONE, CacheDetours=0;
+    float CacheProgressAt=0.f, CacheDistance=0.f, AvoidCacheUntil=0.f;
     float EliminatedAt=-1.f;
     FString EliminatedBy;
     float RecoverySteer = 1, PreferSide = 1, LastConfirm = -10, DistanceDriven = 0;
@@ -238,7 +240,7 @@ private:
     bool TookOutsideMapShot = false, TookSpectatorMapShot = false;
     FRandomStream Rand;
     int32 Seed = 0;
-    float FieldAt = -1, ResultAge = 0;
+    float FieldAt = -1, ClimateAt = -1, ResultAge = 0;
     FString RunName;
     TArray<double> FrameMs, OpeningMs;
     TArray<double> GameThreadMs, RenderThreadMs, GpuFrameMs;
@@ -267,7 +269,7 @@ private:
     void TestBotMenuInput();
     void SetTestKey(const FKey& Key, bool Down);
     float LastActiveRadius = FCircuitZone::OpeningRadius;
-    float MenuAge = 0;
+    float MenuAge = 0, AssemblyAge = 0;
     FCircuitGridReadiness GridReadiness;
     bool SuppressedMenuWorld = false;
     bool Assemble(APlayerController* PC);

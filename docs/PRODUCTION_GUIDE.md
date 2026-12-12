@@ -4,8 +4,8 @@ Open `unreal/DustCircuit/DustCircuit.uproject` with Unreal Engine 5.5.1. The edi
 
 ```powershell
 $engine = 'D:/Program Files/Epic Games/UE_5.5'
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-014 -Configuration Shipping
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-014-Development -Configuration Development
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-015 -Configuration Shipping
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-015-Development -Configuration Development
 ```
 
 Build the configurations sequentially because UAT uses the same staging directory. The script cooks the eight levels and their runtime content, stages IoStore and the UE prerequisites, includes player instructions and credits, and creates a portable ZIP. The Shipping launcher handles DX12 startup and its DX11 retry. The Development build uses Epic's bootstrap executable. Both run from the extracted Windows directory.
@@ -15,24 +15,49 @@ Build the configurations sequentially because UAT uses the same staging director
 The playtests use private user directories. The regression runner launches the actual Unreal executable, drives the simulation through real controls and validates the completed match reports. It can run multiple matches concurrently for functionality. Use an isolated real-time match for performance. The Python checks use Pillow and the resource sampler requires psutil. On NVIDIA systems the sampler also uses nvidia-smi.
 
 ```powershell
-$game = '../../release/Dust-Circuit-PC-014/Windows/DustCircuit.exe'
-$dev = '../../release/Dust-Circuit-PC-014-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
-python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.14/matches --representative --workers 2
-python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.14/driving-audio
+$game = '../../release/Dust-Circuit-PC-015/Windows/DustCircuit.exe'
+$dev = '../../release/Dust-Circuit-PC-015-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
+python Tools/Production/audit_sources.py ../../output/pc-0.15/source-audit.json
+python Tools/playtest-matrix.py --exe $game --output Saved/TestMatrix --workers 4
+python Tools/playtest-practice.py --exe $game --click-return --livery 3
+python Tools/playtest-handling.py --exe $game --fixed-hz 30
+python Tools/playtest-collisions.py --exe $game
+python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.15/driving-audio
 python Tools/playtest-armory.py --exe $game
-python Tools/playtest-practice.py --exe $game --click-return
-python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.14/quality/tiers.json
-python Tools/Production/benchmark_windows.py $game ../../output/pc-0.14/after
-python Tools/Production/profile_windows.py $dev ../../output/pc-0.14/profiling D:/DustCircuit-Production
-python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.14/media/menu
+python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.15/quality/tiers.json
+python Tools/Production/benchmark_windows.py $game ../../output/pc-0.15/after
+python Tools/Production/profile_windows.py $dev ../../output/pc-0.15/profiling D:/DustCircuit-Production
+python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.15/media/menu
 python Tools/playtest-liveries.py --exe $game
 python Tools/playtest-liveries.py --exe $game --inspect
 python Tools/playtest-player-settings.py --exe $game
 python Tools/playtest-network.py --exe $game --arena TidebreakPort --mode duos --seed 91431 --verify-squad --verify-liveries --width 1280 --height 720
-python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-014/Windows ../../release/Dust-Circuit-PC-014-Windows.zip ../../output/pc-0.14/package.json
+python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-015/Windows ../../release/Dust-Circuit-PC-015-Windows.zip ../../output/pc-0.15/package.json
 ```
 
 Use a fresh matrix output directory after recompilation. The resume index compares the build signature before accepting stored results.
+
+## District finishing pass
+
+Use the editor Python commandlet after importing the base districts, downloaded courses, depot and terrain grain. The checked-in levels already include these changes. Rebuild lighting before the industrial dressing so that both layers retain their own tags. Save work in the editor before regenerating shared assets.
+
+```powershell
+$project = (Get-Item DustCircuit.uproject).FullName
+$cmd = Join-Path $engine 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+function Invoke-DistrictAuthoring([string]$file) {
+    $path = (Get-Item $file).FullName
+    & $cmd $project -run=PythonScript "-script=$path" -unattended -NoSplash -nosound -nop4 -nullrhi
+    if ($LASTEXITCODE) { throw "Failed to run $file" }
+}
+Invoke-DistrictAuthoring Tools/Production/author_world_finish.py
+Invoke-DistrictAuthoring Tools/Production/author_district_light.py
+$env:DUST_TRIM_ALL = '1'
+Invoke-DistrictAuthoring Tools/DepotArt/industrial_detail.py
+Invoke-DistrictAuthoring Tools/DepotArt/inventory_depot.py
+python Tools/Production/build_asset_registry.py
+```
+
+The lighting pass uses the generated Saved/DistrictExpansion/layouts.json from Tools/DownloadedMaps/bake_routes.py. The industrial detail pass uses the four original route graphs in Source/DustCircuit/DistrictRoads.inl. Setting DUST_TRIM_REUSE to 1 reuses baked geometry and checks its triangle counts. Inspect the commandlet logs for WORLD_SHADER_COMPLETE, LIGHTING_VERIFIED and TRIM_VERIFIED. The Windows package verifier checks the new crate shader, surfaces and all detail mesh names.
 
 ## Art and audio sources
 

@@ -105,6 +105,12 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
         assert standings[client["winner"]]["name"] == server["winner"]
         assert abs(server["matchSeconds"] - client["clock"]) < .6
         assert client["viewResolved"] and client["distanceM"] > 10
+        alive_mask = sum(1 << index for index, driver in enumerate(standings) if driver["alive"])
+        assert client.get("replayFrames", 0) > 2, "Guest did not record a map replay"
+        assert client["guestCameraSwitches"] == 2, "Guest camera did not switch to hood and back"
+        for guest in clients:
+            if "replayAliveMask" in guest:  # Extra clients can run without a renderer.
+                assert guest["replayAliveMask"] == alive_mask, (guest["seat"], guest["replayAliveMask"], alive_mask)
         for record in clients:
             driver = standings[record["seat"]]
             assert record["shots"] == driver["shots"] and record["boxes"] == driver["boxesBroken"]

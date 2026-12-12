@@ -74,6 +74,7 @@ public:
     uint8 DamageHudKinds=0;
     bool HandleReplayKey(FKey Key);
     int32 ReplayFrameCount() const { return Replay.Frames.Num(); }
+    int32 FinalReplayMask() const { return Replay.Complete && !Replay.Frames.IsEmpty() ? int32(Replay.Frames.Last().Alive) : INDEX_NONE; }
     void CheckReplay(class ACircuitRoyale& Match);
     bool ReplayControlsVerified() const { return Replay.CheckedControls; }
     bool HasSpottedEnemy() const {return !EnemyContacts.IsEmpty();}

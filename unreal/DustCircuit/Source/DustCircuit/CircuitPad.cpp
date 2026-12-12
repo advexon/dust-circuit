@@ -38,8 +38,9 @@ bool ACircuitOnlineDriver::HandleControllerKey(const FInputKeyParams& P)
     } else if(Stage==ECircuitStage::Results){
         if(Key==EKeys::Gamepad_FaceButton_Bottom && Match)Alias=EKeys::Enter;
         else if(Key==EKeys::Gamepad_FaceButton_Right)Alias=EKeys::M;
-    } else if(Stage==ECircuitStage::PreparingGrid && Key==EKeys::Gamepad_FaceButton_Bottom){
-        Alias=EKeys::Enter;
+    } else if(Stage==ECircuitStage::PreparingGrid || (!Match && Net && Net->Lobby)){
+        if(Key==EKeys::Gamepad_FaceButton_Bottom && Match) Alias=EKeys::Enter;
+        else if(Key==EKeys::Gamepad_FaceButton_Right) Alias=EKeys::M;
     } else {
         const bool Atlas=Match?Match->ShowAtlas:Chart;
         if(Key==EKeys::Gamepad_Special_Left)Alias=EKeys::V;

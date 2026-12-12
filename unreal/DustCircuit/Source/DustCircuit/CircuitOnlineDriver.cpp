@@ -1,4 +1,5 @@
 #include "CircuitOnline.h"
+#include "Camera/CameraComponent.h"
 #include "CircuitDriveAudio.h"
 #include "CircuitBodyDamage.h"
 #include "CircuitField.h"
@@ -22,6 +23,7 @@
 #include "Misc/FileHelper.h"
 #include "ImageUtils.h"
 #include "UnrealClient.h"
+#include "RHI.h"
 #include "HAL/FileManager.h"
 
 void UCircuitSession::Init(){
@@ -168,7 +170,7 @@ void ACircuitOnlineDriver::ServerTriggers_Implementation(uint8 Buttons){
     if(auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>())G->RemoteTriggers(*this);
 }
 void ACircuitOnlineDriver::ServerSlot_Implementation(uint8 Action){
-    if(Action<=5)if(auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>())G->RemoteSlot(*this,Action);
+    if(Action<=6)if(auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>())G->RemoteSlot(*this,Action);
 }
 bool ACircuitOnlineDriver::InputKey(const FInputKeyParams& Params)
 {
@@ -234,7 +236,7 @@ void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
             if(Net.Drivers[J].Hull>0 && (!TeamAlive || Net.Drivers[J].Team==Mine.Team)){Watched=J;break;}
         }
     }
-    if(Net.Drivers.IsValidIndex(Watched) && Net.Drivers[Watched].Car && GetViewTarget()!=Net.Drivers[Watched].Car)
+    if(Net.Drivers.IsValidIndex(Watched) && IsValid(Net.Drivers[Watched].Car.Get()) && GetViewTarget()!=Net.Drivers[Watched].Car)
         SetViewTarget(Net.Drivers[Watched].Car);
     if(Results) Chart=false;
     else if(WasInputKeyJustPressed(EKeys::V)) Chart=!Chart;
@@ -252,6 +254,25 @@ void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
     }
     if(Chart && WasInputKeyJustPressed(EKeys::X))Waypoint=-1;
     if(!Chart && WasInputKeyJustPressed(EKeys::Z))Wide=!Wide;
+    // Guests view a server-owned vehicle, so the pawn's enhanced input camera
+    // action never runs for them. Change only the local camera components.
+    if(!Results && !Chart && WasInputKeyJustPressed(EKeys::Tab) && Net.Drivers.IsValidIndex(Watched)){
+        if(auto* TargetCar=Net.Drivers[Watched].Car.Get(); IsValid(TargetCar)){
+            TInlineComponentArray<UCameraComponent*> Cameras(TargetCar);
+            UCameraComponent *Back=nullptr, *Front=nullptr;
+            for(auto* Camera:Cameras){
+                const FString Name=Camera->GetName();
+                if(Name.StartsWith(TEXT("BackCamera"))) Back=Camera;
+                else if(Name.StartsWith(TEXT("FrontCamera"))) Front=Camera;
+            }
+            if(Back && Front){
+                const bool UseFront=Back->IsActive();
+                Back->SetActive(!UseFront);
+                Front->SetActive(UseFront);
+                if(Back->IsActive()!=UseFront && Front->IsActive()==UseFront) ++CameraChanges;
+            }
+        }
+    }
     uint8 Flags=0, Buttons=0, Gas=0, Brake=0;
     int8 Steering=0;
     if(!Chart && ECircuitStage(Net.Stage)==ECircuitStage::Racing && Mine.Hull>0){
@@ -264,6 +285,7 @@ void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
         Gas=FMath::RoundToInt(FMath::Clamp(GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis),0.f,1.f)*255);
         Brake=FMath::RoundToInt(FMath::Clamp(GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis),0.f,1.f)*255);
         Buttons=WeaponButtons();
+        if(WasInputKeyJustPressed(EKeys::BackSpace)) ServerSlot(6);
         const FKey Actions[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::R,EKeys::X};
         for(int I=0;I<5;++I)if(WasInputKeyJustPressed(Actions[I]))ServerSlot(I);
     }
@@ -290,6 +312,10 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitSquadCheck")) && ECircuitStage(Net.Stage)==ECircuitStage::Racing && Net.Clock>.1f) {
         if(!TestSquadPressed) {InputKey(FInputKeyParams(EKeys::G,IE_Pressed,1.,false));TestSquadPressed=true;}
         else if(!TestSquadReleased && SawSquadOrder) {InputKey(FInputKeyParams(EKeys::G,IE_Released,0.,false));TestSquadReleased=true;}
+    }
+    if(TestCameraStep<4 && ECircuitStage(Net.Stage)==ECircuitStage::Racing && Net.Clock>(TestCameraStep<2?.5f:2.f)){
+        const bool Pressed=(TestCameraStep++%2)==0;
+        InputKey(FInputKeyParams(EKeys::Tab,Pressed?IE_Pressed:IE_Released,Pressed?1.:0.,false));
     }
     if(!TestTicks){TestStart=Car->GetActorLocation();++TestTicks;}
     if(!CapturedGuest && FApp::CanEverRender() && Net.Clock>5 && GetViewTarget()==Car){
@@ -318,11 +344,18 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
             ++TestTicks;
         }
     }
-    if(ECircuitStage(Net.Stage)==ECircuitStage::Results && Net.Winner>=0){
+    if(ECircuitStage(Net.Stage)==ECircuitStage::Results && Net.Drivers.IsValidIndex(Net.Winner)){
+        const auto* RaceHUD=Cast<ACircuitHUD>(GetHUD());
+        // GuestTick precedes DrawHUD. Wait for the rendered report before
+        // comparing the final replay sample to the authoritative standings.
+        if(RaceHUD && FApp::CanEverRender() && !GUsingNullRHI && RaceHUD->FinalReplayMask()==INDEX_NONE){
+            const double Now=FPlatformTime::Seconds();
+            if(TestResultsSince==0.) TestResultsSince=Now;
+            if(Now-TestResultsSince<.65) return;
+        }
         const FString Dir=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Playtests/Network"));
         IFileManager::Get().MakeDirectory(*Dir,true);
         const auto* Field=Net.GetField();
-        const auto* RaceHUD=Cast<ACircuitHUD>(GetHUD());
         FString Record=FString::Printf(TEXT("{\"seat\":%d,\"entrants\":%d,\"humans\":%d,\"winner\":%d,\"teams\":%d,\"shots\":%d,\"boxes\":%d,\"distanceM\":%.1f,\"clock\":%.2f,\"localTireClouds\":%d,\"localCrateEffects\":%d,\"nearbyCrashes\":%d,\"nearbyWreckBlasts\":%d,\"nearbyDischarges\":%d,\"spottedSamples\":%d,\"viewResolved\":%s}"),Seat,Net.Drivers.Num(),PeakHumans,Net.Winner,Net.Teams,R.Shots,R.Boxes,TestDistance*.01,Net.Clock,Field?Field->RenderedTireClouds:0,Field?Field->RenderedCrates:0,Field?Field->SeenCrashes:0,Field?Field->SeenWrecks:0,Field?Field->SeenDischarges:0,RaceHUD?RaceHUD->SpottedSamples:0,GetViewTarget()==Net.Drivers[Net.Winner].Car?TEXT("true"):TEXT("false"));
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"supplySite\":%d,\"surgeWarning\":%s,\"surgeActive\":%s}"),Net.SupplySite,SawSurgeWarning?TEXT("true"):TEXT("false"),SawActiveSurge?TEXT("true"):TEXT("false"));
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"damageHudEvents\":%d,\"damageHudKinds\":%d}"),RaceHUD?RaceHUD->DamageHudEvents:0,RaceHUD?int32(RaceHUD->DamageHudKinds):0);
@@ -337,6 +370,10 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
                 HostBody ? HostBody->GetLivery() : INDEX_NONE, HostBody && HostBody->HasExpectedLivery() ? TEXT("true") : TEXT("false"),
                 GuestBody ? GuestBody->GetLivery() : INDEX_NONE, GuestBody && GuestBody->HasExpectedLivery() ? TEXT("true") : TEXT("false"));
         }
+        if(FApp::CanEverRender() && !GUsingNullRHI)
+            Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"replayFrames\":%d,\"replayAliveMask\":%d}"),
+                RaceHUD?RaceHUD->ReplayFrameCount():0,RaceHUD?RaceHUD->FinalReplayMask():INDEX_NONE);
+        Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"guestCameraSwitches\":%d}"),CameraChanges);
         const int32 LanPort=GetGameInstance<UCircuitSession>()->DiscoveredPort;
         if(LanPort)Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"discoveredGamePort\":%d}"),LanPort);
         FFileHelper::SaveStringToFile(Record,*FPaths::Combine(Dir,TEXT("guest.json")));TestWrote=true;
