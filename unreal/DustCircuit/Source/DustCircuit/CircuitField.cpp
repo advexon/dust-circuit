@@ -98,6 +98,12 @@ ACircuitField::ACircuitField()
     Vapor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Vapor->SetCanEverAffectNavigation(false);
     Vapor->SetCastShadow(false);
+    Airborne=CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("DistrictWeather"));
+    Airborne->SetupAttachment(RootComponent);
+    Airborne->SetMaterial(0,Dust.Object);
+    Airborne->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Airborne->SetCanEverAffectNavigation(false);
+    Airborne->SetCastShadow(false);
 }
 
 void ACircuitField::SetBoundary(const FCircuitZone& Z, bool Exposed)
@@ -260,6 +266,7 @@ void ACircuitField::Tick(float Dt)
     Super::Tick(Dt);
     TickBlast(Dt);
     TickParticles(Dt);
+    if(!Wind.IsEmpty()) TickClimate();
     TickTracers(Dt);
     if(MuzzleLightLife>0) {
         MuzzleLightLife=FMath::Max(0.f,MuzzleLightLife-Dt);

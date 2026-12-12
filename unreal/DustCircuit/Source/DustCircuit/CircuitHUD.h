@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerController.h"
 #include "CircuitRoadRoute.h"
 #include "CircuitGridReadiness.h"
+#include "CircuitReplay.h"
 #include "CircuitHUD.generated.h"
 class UInputMappingContext;
 
@@ -71,6 +72,10 @@ public:
     int32 SpottedSamples=0, CoveredSamples=0, OutsideViewSamples=0;
     int32 DamageHudEvents=0;
     uint8 DamageHudKinds=0;
+    bool HandleReplayKey(FKey Key);
+    int32 ReplayFrameCount() const { return Replay.Frames.Num(); }
+    void CheckReplay(class ACircuitRoyale& Match);
+    bool ReplayControlsVerified() const { return Replay.CheckedControls; }
     bool HasSpottedEnemy() const {return !EnemyContacts.IsEmpty();}
     virtual void NotifyHitBoxClick(FName Name) override;
 private:
@@ -84,6 +89,11 @@ private:
     int32 ReticleShots=0;
     double ShotPulseAt=-10.;
     void DrawWeaponSight(const struct FCircuitRaceView& Race,float Scale);
+    void DrawRaceStatus(const struct FCircuitRaceView& Race,float Scale);
+    void DrawStartLights(const struct FCircuitRaceView& Race,float Scale);
+    FCircuitReplay Replay;
+    bool HandleReplayClick(FName Name);
+    void DrawReplay(const struct FCircuitRaceView& Race,FVector2D TopLeft,float Scale);
     void DrawInstruments(const struct FCircuitRaceView& Race,float Scale);
     void DrawResults(const struct FCircuitRaceView& Race,float Scale,bool Host);
     void DrawPausePanel(class ACircuitDriver& Driver,bool InMenu,float Scale);

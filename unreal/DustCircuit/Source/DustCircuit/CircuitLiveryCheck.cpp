@@ -102,10 +102,23 @@ void ACircuitDriver::RunLiveryCheck()
                 Report->SetNumberField(TEXT("selected"),Selected);
                 Match->TestCapture(TEXT("briefing"),*Folder);
                 break;
-            case 6:
+            case 5:
+                if(CheckLive){
+                    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,
+                        [this,Elapsed=0.f](float Dt) mutable {
+                            Elapsed+=Dt;
+                            InputKey(FInputKeyParams(EKeys::Gamepad_RightX,Elapsed<.85f?1.f:0.f,Dt,1,true));
+                            return Elapsed<.85f;
+                        }));
+                }
+                break;
+            case 9:
+                if(CheckLive) Match->TestCapture(TEXT("inspection"),*Folder);
+                break;
+            }
+            if(MenuStep==(CheckLive?12:7)){
                 SaveLiveryReport(Folder,TEXT("menu.json"),Report);
                 Match->TestClick(TEXT("Deploy"));
-                break;
             }
             return true;
         }

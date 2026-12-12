@@ -60,6 +60,11 @@ struct FCircuitRig
     int32 StandardShots = 0;
     float Hull = 100, FireReady = 0, ThinkAt = 0, ReversingUntil = 0, CheckAt = 0, AimSince = 0;
     FCircuitDamageCue DamageCue;
+    float EscapeUntil=0;
+    FVector EscapeDirection=FVector::ZeroVector;
+    int32 RecoveryAttempts=0, TrafficYields=0;
+    float EliminatedAt=-1.f;
+    FString EliminatedBy;
     float RecoverySteer = 1, PreferSide = 1, LastConfirm = -10, DistanceDriven = 0;
     FVector LastCheck = FVector::ZeroVector, LastPosition = FVector::ZeroVector;
     FVector ApproachVelocity = FVector::ZeroVector;
@@ -244,6 +249,7 @@ private:
     TArray<FCircuitElimination> Eliminations;
     double LastFrameWall = 0;
     float TurnCaptureSpeed=0.f, TurnCaptureYawRate=0.f;
+    bool CheckedReplay=false;
     bool WroteReport = false, TookHorizonShot = false, TookDriveShot = false, TookRingShot = false, TookResultShot = false;
     bool TookCombatShot = false, TookAtlasShot = false;
     TSet<FKey> TestKeys;

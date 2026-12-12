@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.13.0
+DUST CIRCUIT  |  WINDOWS 0.14.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
@@ -33,6 +33,9 @@ The standard blaster stays fitted. The mounted loot weapons and the illustrated 
 
 Drive through a wooden supply crate to collect a random repeater, missile pack, scatter gun or repair kit. Each pack takes one of three slots. A full rack leaves the box intact. Roadside crates restock after 30 seconds. Wreck crates can hold a destroyed buggy's remaining packs. Left click always fires the standard gun. Right click uses the selected pack. Release and press again after a pack runs out to use another one.
 
+RACE REPORT
+After the finish, see your route, survival time and the final standings. Press R or controller X to play or pause the map replay at 8x. Use left and right arrows or D-pad left and right to jump ten seconds. Click the timeline to seek. The map uses amber for you, mint for teammates, coral for opponents and blue for the storm boundary. Recordings start when you join the grid and last until you leave the report.
+
 DRIVING AUDIO
 The buggy engine follows accelerator pressure, engine RPM and gear shifts. Wheel contact drives the sound of loose sand, packed snow and pavement. The tires scrub during slides and go quiet when the buggy is airborne. Master volume controls these effects. Music volume adjusts the soundtrack separately.
 
@@ -45,6 +48,7 @@ Wheel down / up    Next / previous occupied slot
 1 / 2 / 3          Select a slot
 R / X              Next occupied slot / discard selected pack while driving
 F                  Use selected pack, or fire standard gun if the slot is empty
+R / Left / Right   Play or pause / step ten seconds on the race report
 Z / V              Zoom minimap / open or close district chart
 G / D-pad down     Call or cancel a team rally in Duos and 5 vs 5
 P / X              Cycle / clear waypoint in briefing or on chart

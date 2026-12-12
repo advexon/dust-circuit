@@ -39,6 +39,9 @@ void ACircuitOnlineState::Tick(float Dt)
         for(int I=0;I<Drivers.Num();++I){
             auto& D=Drivers[I];const auto& R=G->Rigs[I];
             D.Car=R.Car.Get();D.Name=R.Name;D.Team=R.Team;D.Hull=R.Hull;D.Kills=R.Kills;D.Place=R.Place;
+            D.EliminatedAt=R.EliminatedAt;
+            D.EliminatedBy=R.EliminatedBy;
+            if(G->Stage==ECircuitStage::Results) D.FinalMetres=FMath::RoundToInt(R.DistanceDriven*.01f);
             D.Shots=R.Shots;D.Hits=R.Hits;D.Selected=R.Selected;D.Locked=R.Target;D.Boxes=R.BoxesBroken;
             auto Pack=[](const FCircuitItem& S){return uint16((int(S.Gear)<<8)|FMath::Clamp(S.Charges,0,255));};
             D.Slot0=Pack(R.Slots[0]);D.Slot1=Pack(R.Slots[1]);D.Slot2=Pack(R.Slots[2]);
@@ -51,6 +54,9 @@ void ACircuitOnlineState::Tick(float Dt)
     DisplayRigs.SetNum(Drivers.Num());
     for(int I=0;I<Drivers.Num();++I){
         const auto& D=Drivers[I];auto& R=DisplayRigs[I];R.Car=D.Car;R.Name=D.Name;R.Team=D.Team;
+        R.EliminatedAt=D.EliminatedAt;
+        R.EliminatedBy=D.EliminatedBy;
+        R.DistanceDriven=D.FinalMetres*100.f;
         R.Hull=D.Hull;R.Kills=D.Kills;R.Place=D.Place;R.Shots=D.Shots;R.Hits=D.Hits;R.BoxesBroken=D.Boxes;R.Selected=D.Selected;
         const uint16 Slots[]={D.Slot0,D.Slot1,D.Slot2};
         for(int K=0;K<3;++K) R.Slots[K]={ECacheGear(Slots[K]>>8),Slots[K]&255};
@@ -70,6 +76,7 @@ void ACircuitOnlineState::Tick(float Dt)
     auto* P=Cast<ACircuitOnlineDriver>(GetWorld()->GetFirstPlayerController());
     if(Field.IsValid() && P && DisplayRigs.IsValidIndex(P->Watched)){
         const auto V=View(P->Seat,P->Watched,P->Waypoint,P->Chart,P->Wide);
+        Field->SetClimate(Venue);
         Field->SetBoundary(V.Zone,V.Outside(P->Watched));
     }
 }

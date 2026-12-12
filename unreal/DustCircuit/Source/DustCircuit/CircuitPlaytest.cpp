@@ -48,6 +48,25 @@ TSharedPtr<FJsonObject> Timing(const TArray<double>& Ms)
     return Stats;
 }
 }
+void ACircuitHUD::CheckReplay(ACircuitRoyale& Match)
+{
+    if(!Replay.Complete || Replay.Frames.Num()<2 || Replay.Frames.Last().Time<11.f) return;
+    const auto Key=[this](FKey Button){
+        PlayerOwner->InputKey(FInputKeyParams(Button,IE_Pressed,1.,Button.IsGamepadKey()));
+        PlayerOwner->InputKey(FInputKeyParams(Button,IE_Released,0.,Button.IsGamepadKey()));
+    };
+    const float End=Replay.Cursor;
+    if(!Match.TestClick(TEXT("ReplayBack")) || !FMath::IsNearlyEqual(Replay.Cursor,End-10,.01f)) return;
+    Key(EKeys::Right);
+    if(!FMath::IsNearlyEqual(Replay.Cursor,End,.01f)) return;
+    Key(EKeys::Gamepad_FaceButton_Left);
+    if(!Replay.Playing || Replay.Cursor>1.f) return;
+    if(!Match.TestClick(TEXT("ReplayForward")) || Replay.Playing || Replay.Cursor<10.f) return;
+    Key(EKeys::R);
+    Replay.CheckedControls=Replay.Playing;
+    Match.TestCapture(TEXT("replay"));
+}
+
 bool ACircuitRoyale::TestMouseLoadout(FCircuitRig& R)
 {
     // The normal match driver still drives into crates and aims. Exercise physical mouse keys
@@ -356,6 +375,8 @@ void ACircuitRoyale::WriteReport() const
     J->SetNumberField(TEXT("dustImpactEffects"),Field->SeenGroundHits);
     if(const auto* HUD=Cast<ACircuitHUD>(GetWorld()->GetFirstPlayerController()->GetHUD())) {
         J->SetNumberField(TEXT("visibleEnemySamples"),HUD->SpottedSamples);
+        J->SetNumberField(TEXT("replayFrames"),HUD->ReplayFrameCount());
+        J->SetBoolField(TEXT("replayControls"),HUD->ReplayControlsVerified());
         J->SetNumberField(TEXT("damageHudEvents"),HUD->DamageHudEvents);
         J->SetNumberField(TEXT("damageHudKinds"),HUD->DamageHudKinds);
         J->SetNumberField(TEXT("occludedEnemySamples"),HUD->CoveredSamples);
@@ -434,6 +455,8 @@ void ACircuitRoyale::WriteReport() const
         C->SetArrayField(TEXT("inventory"),Inventory);
         C->SetNumberField(TEXT("roadsideBoxesBroken"),R.DepotBoxes);
         C->SetNumberField(TEXT("routedDecisions"),R.RoutedDecisions);
+        C->SetNumberField(TEXT("recoveryAttempts"),R.RecoveryAttempts);
+        C->SetNumberField(TEXT("trafficYields"),R.TrafficYields);
         C->SetNumberField(TEXT("botDecisions"),R.BotDecisions);
         C->SetNumberField(TEXT("botDecisionSeconds"),R.BotDecisionSeconds);
         C->SetNumberField(TEXT("botFirstShots"),R.BotFirstShots);

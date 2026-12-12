@@ -16,6 +16,7 @@ public:
     ACircuitShowroom();
     static bool Baking();
     bool IsShowingLivery(int32 Index) const { return Lit && PaintedLivery==Index && CapturesSinceSelection>=2; }
+    void Inspect(APlayerController& Driver,const FBox2D& Bounds,double Now,bool Interactive);
     UTextureRenderTarget2D* Portrait(double Now,bool Paused,int32 Livery);
 private:
     UPROPERTY() TObjectPtr<USceneCaptureComponent2D> Capture;
@@ -32,4 +33,6 @@ private:
     int32 BakeIndex=0;
 #endif
     bool Checked=false, Lit=false;
+    bool Dragging=false, ManualOrbit=false;
+    double LastPointerX=0, LastInputTime=0, OrbitYaw=-47, DisplayYaw=-47, LastCapturedYaw=-47;
 };

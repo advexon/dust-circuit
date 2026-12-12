@@ -334,10 +334,11 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
             Paint.Line(Center+D*(R+2),Center+D*(R+2+Length),Deg%15==0?Ivory:Trim,1);
         }
     }
-    const auto Index=Center-FVector2D(0,Bezel+1);
-    Paint.Fill({Paint.Tri(Index+FVector2D(-4,-4),Index+FVector2D(4,-4),Index+FVector2D(0,1.3),Gold)});
-    const int Heading=FMath::RoundToInt(FRotator::ClampAxis(DialYaw))%360;
-    DrawLabel(FString::Printf(TEXT("%03d°"),Heading),Index-FVector2D(0,23),15,S,Ivory,TEXT("Bold"),.5,true);
+    // The tape shows the exact heading. Move the bezel pointer with the nose
+    // as the rotating map eases into a turn so both instruments agree.
+    const auto Index=Center+Nose*(Bezel+1);
+    const FVector2D Tangent(-Nose.Y,Nose.X);
+    Paint.Fill({Paint.Tri(Index+Nose*4-Tangent*4,Index+Nose*4+Tangent*4,Index-Nose*1.3,Gold)});
     const double ScaleM=Game.WideMinimap?100.:50.;
     const double ScaleWidth=ScaleM*100.*K;
     const auto Bar=Center+FVector2D(0,R*.65);
@@ -353,13 +354,15 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
     }
     const bool Arrived=Goal && FVector2D::Distance(Car,FVector2D(Goal->Position))<=2500.;
     if(Goal && Outside<=0 && !Arrived && !Route.Points.IsEmpty()) {
-        const auto Cue=Center-FVector2D(74,Bezel+52);
+        const auto Cue=Center-FVector2D(74,Bezel+34);
         DrawRect(Coal,Cue.X*S,Cue.Y*S,148*S,22*S);
         DrawLabel(Route.Instruction(Car,Fwd,Velocity.Size()),Cue+FVector2D(74,2),15,S,RouteInk,TEXT("Bold"),.5);
     }
-    const FString Title=Outside>0 ? TEXT("Safe zone") : (Goal ? Goal->Name : (Nearest ? Nearest->Name : Game.VenueName(Game.Venue)));
-    const FString Value=Outside>0 ? DistanceText(Outside*.01) : (Goal ? (Arrived ? TEXT("Arrived") : DistanceText(Route.Metres)) : (Nearest ? DistanceText(FMath::Sqrt(Distance)*.01) : FString()));
-    const auto Accent=Outside>0 ? Mint : (Goal ? RouteInk : Gold);
+    const bool Overtime=Game.Zone.Radius<=0;
+    const FString Title=Overtime ? TEXT("Overtime") : Outside>0 ? TEXT("Safe zone") : (Goal ? Goal->Name : (Nearest ? Nearest->Name : Game.VenueName(Game.Venue)));
+    const FString Value=Overtime ? FString::Printf(TEXT("-%.0f/s"),Game.Zone.Damage) :
+        Outside>0 ? DistanceText(FMath::CeilToDouble(Outside*.01)) : (Goal ? (Arrived ? TEXT("Arrived") : DistanceText(Route.Metres)) : (Nearest ? DistanceText(FMath::Sqrt(Distance)*.01) : FString()));
+    const auto Accent=Overtime ? Coral : Outside>0 ? Mint : (Goal ? RouteInk : Gold);
     const auto L=Center+FVector2D(-108,Bezel+6);
     if((SquadGoal || (Rally && RouteSite==Game.SupplySite)) && Outside<=0) {
         const auto Tag=L+FVector2D(4,-16);
@@ -369,7 +372,12 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
     // Compact destination strip uses the same charcoal and amber as the instruments and briefing.
     DrawRect(Coal,L.X*S,L.Y*S,216*S,30*S);
     DrawRect(Accent,L.X*S,L.Y*S,3*S,30*S);
-    if(Outside>0) Paint.Arrow(L+FVector2D(14,15),{0,-1},5.8,Accent);
+    if(Overtime) DrawLabel(TEXT("!"),L+FVector2D(14,5),17,S,Accent,TEXT("Bold"),.5);
+    else if(Outside>0) {
+        const auto Delta=Game.Zone.Center-Car;
+        const double Heading=FMath::RadiansToDegrees(FMath::Atan2(Delta.Y,Delta.X));
+        Paint.Arrow(L+FVector2D(14,15),ClockHand(Heading-Yaw),6.8,Accent);
+    }
     else if(Goal) DrawFlag(L+FVector2D(12,21),S,Accent);
     else {Diamond(L+FVector2D(14,15),4.6,Accent);Diamond(L+FVector2D(14,15),2.2,Coal);}
     DrawLabel(Title,L+FVector2D(26,5),17,S,Ivory,TEXT("Bold"));

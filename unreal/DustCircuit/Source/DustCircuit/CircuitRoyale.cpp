@@ -347,6 +347,10 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
             Heading.Add(Grid[I]->GetActorRotation().Yaw);
         }
     }
+    TArray<AActor*> GroundActors;
+    UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGround"),GroundActors);
+    FCollisionQueryParams LaunchQuery(SCENE_QUERY_STAT(CircuitLaunch),false);
+    LaunchQuery.AddIgnoredActors(GroundActors);
     const float StartAngle=FMath::Atan2(Slots[0].Y,Slots[0].X);
     for(int32 I=Slots.Num(); I<Entrants; ++I)
     {
@@ -365,6 +369,14 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
             FVector Spot, Edge;
             if(!BareRoad(XY,Spot) || !BareRoad(XY+FVector2D(300,0),Edge) || !BareRoad(XY-FVector2D(300,0),Edge) ||
                !BareRoad(XY+FVector2D(0,300),Edge) || !BareRoad(XY-FVector2D(0,300),Edge)) continue;
+            // Five clear ground samples can still straddle a gap between containers.
+            // Check the full chassis and first 14 m of travel against physics collision.
+            const FVector Inward=(-Spot).GetSafeNormal2D();
+            FVector Exit;
+            if(!BareRoad(XY+FVector2D(Inward)*1400.,Exit) || FMath::Abs(Exit.Z-Spot.Z)>350.) continue;
+            const FVector Lift(0,0,118);
+            if(GetWorld()->SweepTestByObjectType(Spot+Lift,Exit+Lift,Inward.Rotation().Quaternion(),
+                FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeBox(FVector(255,195,118)),LaunchQuery)) continue;
             Found=!Slots.ContainsByPredicate([&](FVector Other){return FVector::DistSquared2D(Other,Spot)<FMath::Square(2200.f);});
             if(Found) Slots.Add(Spot+FVector(0,0,125));
         }
@@ -395,8 +407,7 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
         Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);
     }
     Field=GetWorld()->SpawnActor<ACircuitField>();
-    TArray<AActor*> GroundActors;
-    UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGround"),GroundActors);
+    Field->SetClimate(Venue);
     for(auto* A:GroundActors) {
         if(auto* C=A->FindComponentByClass<UStaticMeshComponent>()){
             Field->Surfaces.Add(C);
@@ -590,6 +601,8 @@ void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamag
     R.LastPosition=R.Position();
     if(Attacker!=INDEX_NONE) ++Rigs[Attacker].Kills;
     const FString Source=Attacker!=INDEX_NONE?Rigs[Attacker].Name:(Cause==ECircuitDamageCause::Wall?TEXT("Crash"):TEXT("Storm"));
+    R.EliminatedAt=Clock;
+    R.EliminatedBy=Source;
     Feed.Add({Source+TEXT("  >  ")+R.Name,Clock+4.5f});
     Eliminations.Add({R.Name,Source,Clock,R.Place});
     DropLoadout(Victim);
@@ -726,7 +739,6 @@ void ACircuitRoyale::Tick(float Dt)
                 if(FParse::Value(FCommandLine::Get(),TEXT("CircuitTestRate="),Rate))
                     UGameplayStatics::SetGlobalTimeDilation(this,FMath::Clamp(Rate,1.f,3.f));
             }
-            PlayCue(AlertSound,Rigs[0].Position(),.65f);
             LastFrameWall=FPlatformTime::Seconds();
         }
         return;
@@ -737,6 +749,10 @@ void ACircuitRoyale::Tick(float Dt)
         if(PC->WasInputKeyJustPressed(EKeys::Enter)) {OpenDistrict(Venue,true); return;}
         if(PC->WasInputKeyJustPressed(EKeys::Q)) {UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);return;}
         if(IsPlaytest() && ResultAge>.8f && !TookResultShot){TestCapture(TEXT("result")); TookResultShot=true;}
+        if(IsPlaytest() && ResultAge>1.35f && !CheckedReplay && PendingCaptures.IsEmpty()){
+            if(auto* HUD=Cast<ACircuitHUD>(PC->GetHUD())) HUD->CheckReplay(*this);
+            CheckedReplay=true;
+        }
         if(IsPlaytest() && ResultAge>2.8f && !WroteReport)
         {
             WriteReport();

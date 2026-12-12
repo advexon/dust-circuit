@@ -54,6 +54,14 @@ add("Foundry, Breakwater, Alpine and Night Signal buggy liveries and five garage
     "/liveries/|/t_garageportrait", date="2026-11-28", cost="Produced in-house",
     status="Painted UV atlases and material instances for the race buggy. Studio portraits used by the garage.",
     credit="See Credits/Fleet.txt for paint, portrait and vehicle provenance. Fitted equipment is credited in Credits/Armory.txt.")
+add("Race start, storm, victory and finish cues", "Dust Circuit", "unreal/DustCircuit/Tools/Production/author_match_cues.py",
+    "Original synthesized audio", date="2026-12-13", cost="Produced in-house",
+    status="Five stereo sound effects in /Game/DustCircuit/Soundscape", credit="Generated in-house from original synthesis code.",
+    texture="Audio recording", poly="Not applicable", lod="Not applicable")
+add("Granite Pass, Slate Highlands, Osmic Rally and Pavel Circuit district cards", "Dust Circuit with OpenAI ImageGen",
+    "output/pc-0.14/garage/district-art.json", "Original generated artwork", date="2026-12-13", cost="Produced in-house",
+    status="Briefing, district loading screen and results background", credit="Source images in assets/briefing.",
+    texture="See ASSET_INVENTORY.csv", poly="Not applicable", lod="Not applicable")
 rows.extend(new_env)
 add("Darkness Road (165 BPM)", "MintoDog", "https://opengameart.org/content/darkness-roadremake", cc0,
     "/raceaudio/s_darknessroad", date="2026-11-28", status="In-match music on the Windows build",

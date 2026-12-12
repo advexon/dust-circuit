@@ -4,6 +4,7 @@ import configparser
 import itertools
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import time
 import uuid
@@ -106,13 +107,47 @@ def publish(profile, output, runs):
     return {"briefing": different_pixels(portraits), "raceDoor": different_pixels(doors)}
 
 
+def inspect_garage(exe, output):
+    """Start from a clean High preset and turn the live showroom car using the right stick."""
+    profile = PROJECT / "Saved/QAProfiles" / ("inspection-" + uuid.uuid4().hex[:10])
+    settings = profile / "Saved/Config/Windows/GameUserSettings.ini"
+    settings.parent.mkdir(parents=True)
+    groups = ("ViewDistance", "AntiAliasing", "Shadow", "GlobalIllumination", "Reflection",
+              "PostProcess", "Texture", "Effects", "Foliage", "Shading", "Landscape")
+    settings.write_text("[ScalabilityGroups]\n" + "".join(f"sg.{key}Quality=2\n" for key in groups)
+                        + "\n[/Script/Engine.GameUserSettings]\nVersion=5\nFullscreenMode=2\n"
+                          "ResolutionSizeX=1920\nResolutionSizeY=1080\n", encoding="utf-8")
+    subprocess.run([str(exe), "-RenderOffScreen", "-windowed", "-ForceRes", "-ResX=1920", "-ResY=1080",
+                    "-d3d12", "-NoSound", "-unattended", "-NoSplash", "-CircuitLiveryCheck",
+                    "-CircuitLiveryGoal=4", "-CircuitCheckLivePortrait", f"-UserDir={profile.as_posix()}/"],
+                   cwd=exe.parent, check=True, timeout=110)
+    folder = profile / "Saved/Playtests/Liveries/4"
+    report = validate(folder, profile, 4, 0)
+    assert report["menu"]["livePortrait"], report["menu"]
+    views = {}
+    for name in ("briefing", "inspection"):
+        with Image.open(folder / (name + ".png")) as capture:
+            assert capture.size == (1920, 1080), capture.size
+            views[name] = capture.convert("RGB").crop((620, 170, 1280, 585))
+    change = ImageChops.difference(*views.values()).convert("L").histogram()
+    assert sum(change[32:]) > sum(change) * .05, "Garage view failed to rotate"
+    output.mkdir(parents=True, exist_ok=True)
+    for name in ("briefing.png", "inspection.png", "menu.json"):
+        shutil.copyfile(folder / name, output / name)
+    print("High preset garage inspection passed", folder)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", type=Path, default=ROOT / "release/Dust-Circuit-PC/Windows/DustCircuit.exe")
-    parser.add_argument("--output", type=Path, default=ROOT / "output/pc-0.13/liveries")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--inspect", action="store_true", help="Check the 1080p High preset turntable only")
     parser.add_argument("--targets", nargs="+", type=int, choices=range(len(NAMES)), default=[1, 3, 4, 2, 0])
     args = parser.parse_args()
     exe = args.exe.resolve(strict=True)
+    if args.inspect:
+        return inspect_garage(exe, args.output or ROOT / "output/pc-0.14/garage")
+    args.output = args.output or ROOT / "output/pc-0.14/liveries"
     profile = PROJECT / "Saved/QAProfiles" / ("liveries-" + uuid.uuid4().hex[:10])
     profile.mkdir(parents=True)
     print(f"Testing {exe}\nProfile {profile}", flush=True)

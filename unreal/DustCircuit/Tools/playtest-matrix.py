@@ -70,7 +70,7 @@ def archive(report_dir, destination, result):
                   lastHit=round(report["lastCombatAt"], 2), gridSpan=round(report["spawnSpanM"], 1),
                   surgeWarning=round(report["duelWarningAt"], 2), surgeStarted=round(report["duelSurgeAt"], 2),
                   stormScheduleSeconds=round(report["stormScheduleSeconds"], 2))
-    for scene in ("menu", "grid-reveal", "drive", "rally", "surge", "atlas", "result"):
+    for scene in ("menu", "grid-reveal", "drive", "rally", "surge", "atlas", "result", "replay"):
         source = report_dir / (scene + ".png")
         if source.is_file():
             with Image.open(source) as image:
@@ -111,7 +111,7 @@ def run_suite(binary, folder, workers, worker_limit=None, representative=False):
     cases = trials()
     if representative:
         cases = [("Terrain002","duos",29201),("Terrain001","duos",29101),
-                 ("CinderBasin","solo",28700),("WhiteoutRelay","duos",28801),
+                 ("WhiteoutRelay","duos",28801),("CinderBasin","solo",28700),
                  ("TidebreakPort","5v5",28902),("EmberCaldera","solo",29000),
                  ("OsmicRally","duos",29301),("SmallCircuit","5v5",29402)]
     pending = [trial for trial in cases if not state["matches"].get(label(trial), {}).get("passed")]

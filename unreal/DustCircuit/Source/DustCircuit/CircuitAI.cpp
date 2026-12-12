@@ -36,6 +36,22 @@ const FCircuitBotPace& PaceFor(ECircuitBotDifficulty Difficulty)
         default: return Medium;
     }
 }
+
+// Squad telemetry is shared. Estimate the closest pass over the next second
+// and leave a braking gap to a slower wingmate or one crossing the lane.
+float SquadSpeedLimit(const FVector& Delta,const FVector& Forward,const FVector& Velocity,
+                      const FVector& WingmateVelocity)
+{
+    const float Ahead=FVector::DotProduct(Delta,Forward);
+    if(Ahead<=0.f || Ahead>3600.f || FMath::Abs(Delta.Z)>350.) return MAX_flt;
+    const FVector Relative=Velocity-WingmateVelocity;
+    const double Closing=FVector::DotProduct(Relative,Forward);
+    if(Closing<80.) return MAX_flt;
+    const double Time=FMath::Clamp((Relative.X*Delta.X+Relative.Y*Delta.Y)/Relative.SizeSquared2D(),0.,1.2);
+    if((Delta-Relative*Time).SizeSquared2D()>FMath::Square(405.)) return MAX_flt;
+    const float LeadSpeed=FMath::Max(0.,FVector::DotProduct(WingmateVelocity,Forward));
+    return FMath::Max(350.f,LeadSpeed+FMath::Max(0.f,Ahead-620.f)*.52f);
+}
 }
 
 int32 ACircuitRoyale::PerceiveRival(int32 Id,FVector Pos,FVector Fwd)
@@ -84,10 +100,13 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     const float Speed=FMath::Abs(Move->GetForwardSpeed());
     int Ally=INDEX_NONE;
     double AllyRange=DBL_MAX;
+    float TrafficLimit=MAX_flt;
     for(int J=0;J<Rigs.Num();++J) {
         if(J==Id || !Allied(Id,J) || !Rigs[J].Alive()) continue;
-        const double Gap=FVector::Dist2D(Pos,Rigs[J].Position());
+        const FVector Delta=Rigs[J].Position()-Pos;
+        const double Gap=Delta.Size2D();
         if(Gap<AllyRange){Ally=J;AllyRange=Gap;}
+        if(Gap<3800.) TrafficLimit=FMath::Min(TrafficLimit,SquadSpeedLimit(Delta,Fwd,R.ApproachVelocity,Rigs[J].ApproachVelocity));
     }
     const int32 Enemy=PerceiveRival(Id,Pos,Fwd);
     R.Target=Enemy;
@@ -138,7 +157,7 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
         // Two isolated wingmates need one leader to keep advancing toward the safe area.
         if(Enemy==INDEX_NONE && (Id<Ally || (Mountain() && AllyRange>17000))) Goal=FVector(Shelter,Pos.Z);
     }
-    if(!Retreat && !HoldAttack)
+    if(!Retreat && !HoldAttack && (R.RecoveryAttempts==0 || Clock>R.EscapeUntil+2.f))
     {
         const int32 Loot=DesiredCache(Id);
         if(Loot!=INDEX_NONE) Goal=Caches[Loot].Position;
@@ -163,31 +182,44 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
         Desired=FVector(AimPoint-FVector2D(Pos),0).GetSafeNormal2D();
         ++R.RoutedDecisions;
     }
-    if(Desired.IsNearlyZero()) Desired=Fwd;
+    if(Clock<R.EscapeUntil) Desired=R.EscapeDirection;
+    else if(Desired.IsNearlyZero()) Desired=Fwd;
     const float Look=FMath::Clamp(680+Speed*.95f,780.f,2600.f);
+    const float Deceleration=920.f*R.ContactGrip;
+    const float ReactionDistance=Speed*(ThinkDelay+.15f);
+    // Keep the steering fan local, but allow enough distance to stop on loose
+    // shoulders at cruise speed. Units are centimetres and seconds.
+    const float BrakeLook=FMath::Clamp(300.f+ReactionDistance+Speed*Speed/(2.f*Deceleration),Look,6800.f);
     // Rank short, drivable headings on a fan. Traces use the same canyon collision as the tires.
     const FVector Origin=Pos+FVector(0,0,98);
     FCollisionQueryParams Query(SCENE_QUERY_STAT(CircuitSteering),true,Car);
     // The roadway itself is drivable. A horizontal chassis probe otherwise mistakes uphill
     // road surfaces for walls. Prop, vehicle and perimeter avoidance still apply.
     if(Field) for(const auto& Surface:Field->Surfaces) Query.AddIgnoredActor(Surface->GetOwner());
-    float BestRoute=-1.e8f,ForwardClear=1.f; FVector Direction=Fwd;
+    float BestRoute=-1.e8f,ForwardSpace=MAX_flt;
+    float LeftSpace=0.f,RightSpace=0.f;
+    FVector Direction=Fwd;
     for(float Angle : {0.f,24.f,-24.f,52.f,-52.f,82.f,-82.f})
     {
         const FVector Axis=Fwd.RotateAngleAxis(Angle,FVector::UpVector);
         FHitResult H;
-        bool Blocked=GetWorld()->SweepSingleByObjectType(H,Origin,Origin+Axis*Look,FQuat::Identity,
-            FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(89),Query);
-        float Clear=Blocked?H.Time:1;
-        if(Angle==0.f) ForwardClear=Clear;
+        const float Range=Angle==0.f ? BrakeLook : Look;
+        const bool Blocked=GetWorld()->SweepSingleByObjectType(H,Origin,Origin+Axis*Range,FQuat::Identity,
+            FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(112),Query);
+        const float Clear=Blocked ? FMath::Min(1.f,H.Distance/Look) : 1.f;
+        if(Angle==0.f && Blocked) ForwardSpace=H.Distance;
+        if(Angle==52.f) RightSpace=Clear;
+        if(Angle==-52.f) LeftSpace=Clear;
         float Score=1.8f*FVector::DotProduct(Axis,Desired)+2.8f*Clear-.18f*FMath::Abs(Angle)/82;
-        if(Blocked && H.Time<.48f) Score-=2.4f;
+        if(Clear<.48f) Score-=2.4f;
+        if(ForwardSpace<Look && Angle*R.PreferSide>0.f) Score+=.12f;
         for(int32 J=0;J<Rigs.Num();++J)
         {
             if(J==Id || !Rigs[J].Alive()) continue;
             FVector D=Rigs[J].Position()-Pos;
             float Along=FVector::DotProduct(D,Axis);
-            if(Along>0 && Along<850 && (D-Axis*Along).SizeSquared2D()<FMath::Square(240.f)) Score-=1.35f;
+            if(Along>0 && Along<850 && FMath::Abs(D.Z)<350. && (D-Axis*Along).SizeSquared2D()<FMath::Square(240.f))
+                Score-=Allied(Id,J) ? 2.4f : 1.35f;
         }
         if(Score>BestRoute){BestRoute=Score; Direction=Axis;}
     }
@@ -195,24 +227,39 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     float Steer=FMath::Clamp((Direction.Equals(Fwd,.02f)?AimYaw:FMath::Atan2(FVector::DotProduct(Right,Direction),FVector::DotProduct(Fwd,Direction)))*1.06f,-1.f,1.f);
     if(Clock>=R.CheckAt)
     {
-        if(R.CheckAt>0 && FVector::DistSquared2D(Pos,R.LastCheck)<FMath::Square(115.f))
+        const bool Tipped=Car->GetActorUpVector().Z<.35f;
+        const bool Stalled=Speed<250.f && FVector::DistSquared2D(Pos,R.LastCheck)<FMath::Square(240.f);
+        if(R.CheckAt>0 && Stalled && !Tipped)
         {
-            // Back toward the clearer rear quarter so a wall does not trap the rig in a repeat loop.
-            float Room=-1;
+            // Turning the rear wheels' path to the left swings the nose right.
+            // Choose both halves of the maneuver before backing out of a pocket.
+            const bool Retry=R.RecoveryAttempts>0 && Clock-R.EscapeUntil<4.f;
+            const float Preferred=Retry ? -R.PreferSide : R.PreferSide;
+            float BestEscape=-1.f,Room=0.f;
             for(float Side : {-1.f,1.f}){
-                const FVector Back=(-Fwd+Right*(.55f*Side)).GetSafeNormal();
+                const FVector Back=(-Fwd-Right*(.55f*Side)).GetSafeNormal();
                 FHitResult Rear;
-                const bool Hit=GetWorld()->SweepSingleByObjectType(Rear,Origin,Origin+Back*620,FQuat::Identity,
-                    FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(83),Query);
+                const bool Hit=GetWorld()->SweepSingleByObjectType(Rear,Origin,Origin+Back*860,FQuat::Identity,
+                    FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(102),Query);
                 const float Space=Hit?Rear.Time:1.f;
-                if(Space>Room){ Room=Space; R.RecoverySteer=Side; }
+                const float ExitSpace=Side>0.f ? RightSpace : LeftSpace;
+                const float Score=Space+ExitSpace+(Side==Preferred ? (Retry?.85f:.1f) : 0.f);
+                if(Score<=BestEscape) continue;
+                BestEscape=Score;
+                Room=Space;
+                R.RecoverySteer=-Side;
+                R.EscapeDirection=Fwd.RotateAngleAxis(Side*(Retry ? 98.f : 66.f),FVector::UpVector);
             }
-            R.ReversingUntil=Clock+FMath::Lerp(.45f,1.45f,Room);
-            R.PreferSide=R.RecoverySteer;
+            if(Retry) Car->GetMesh()->WakeAllRigidBodies();
+            ++R.RecoveryAttempts;
+            R.PreferSide=-R.RecoverySteer;
+            R.ReversingUntil=Clock+FMath::Lerp(.45f,Retry ? 1.9f : 1.4f,Room);
+            R.EscapeUntil=R.ReversingUntil+1.65f;
         }
-        R.LastCheck=Pos; R.CheckAt=Clock+2.5f;
+        R.LastCheck=Pos;
+        R.CheckAt=FMath::Max(Clock+2.1f,R.EscapeUntil+.25f);
         // Uprighting uses the same on-track recovery available to a human driver.
-        if(Car->GetActorUpVector().Z<.35f && Speed<220)
+        if(Tipped && Speed<220)
         {
             FVector Surface;
             if(BareRoad(FVector2D(Pos),Surface))
@@ -220,15 +267,20 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
                 Car->GetMesh()->SetPhysicsLinearVelocity(FVector::ZeroVector);
                 Car->GetMesh()->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
                 Car->SetActorLocationAndRotation(Surface+FVector(0,0,120),FRotator(0,Desired.Rotation().Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
+                R.ReversingUntil=R.EscapeUntil=0.f;
             }
         }
     }
     const bool Reverse=R.ReversingUntil>Clock;
     const bool Transit=FVector::DistSquared2D(Goal,Pos)>FMath::Square(9500.f);
     const float Cruise=Transit?(Mountain()?3550.f:2850.f):(Retreat?2100.f:1400.f*(Enemy!=INDEX_NONE ? Pace.PursuitSpeedScale : 1.f));
-    const float TurnLimit=Cruise-FMath::Abs(Steer)*(550.f/R.ContactGrip);
-    const float BrakingLimit=FMath::Sqrt(2.f*1150.f*R.ContactGrip*FMath::Max(60.f,Look*ForwardClear-250.f));
-    const float Limit=ForwardClear<1.f?FMath::Min(TurnLimit,BrakingLimit):TurnLimit;
+    const float CornerSpeed=FMath::Min(1200.f*FMath::Sqrt(R.ContactGrip),Cruise-450.f);
+    float Limit=FMath::Lerp(Cruise,CornerSpeed,FMath::Abs(Steer));
+    if(ForwardSpace<MAX_flt) {
+        const float Available=FMath::Max(70.f,ForwardSpace-215.f-ReactionDistance);
+        Limit=FMath::Min(Limit,FMath::Sqrt(2.f*Deceleration*Available));
+    }
+    if(!Reverse && TrafficLimit<Limit) { Limit=TrafficLimit; ++R.TrafficYields; }
     const int32 Aim=AimTarget(Id,Id==0 ? 20.f : Pace.AimCone,Pace.TriggerRange);
     if(Id && R.Occupied()==R.SlotCount && R.Slots[0].Gear==ECacheGear::Repair && R.Slots[1].Gear==ECacheGear::Repair && R.Slots[2].Gear==ECacheGear::Repair && R.Hull>62) {
         R.Selected=2;DiscardItem(Id);

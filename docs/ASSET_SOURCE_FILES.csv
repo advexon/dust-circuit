@@ -1,4 +1,8 @@
 source_path,family,file_type,action,rationale,bytes,sha256
+assets/briefing/Briefing_OsmicRally.png,briefing,.png,IMPROVE,Briefing reference. Recheck terrain and landmarks against the cooked district.,3397741,b0324fa0da3d276d9680ca7ba9c9a62c3c88766d83459f2c1d77e6a153d681b5
+assets/briefing/Briefing_SmallCircuit.png,briefing,.png,IMPROVE,Briefing reference. Recheck terrain and landmarks against the cooked district.,3151771,760e07f4220637d0f9436883e14f0274d4207be99b98bcd0159626cbf1812c73
+assets/briefing/Briefing_Terrain001.png,briefing,.png,IMPROVE,Briefing reference. Recheck terrain and landmarks against the cooked district.,3656298,61dc00f2105bc01c9451b33a4465f49e2d1dcb58fb4890a9d6450066ba39fc70
+assets/briefing/Briefing_Terrain002.png,briefing,.png,IMPROVE,Briefing reference. Recheck terrain and landmarks against the cooked district.,2903805,b3b58d34f224e196efbe1acb7bc961f89c208daffc0e46fbae3a16f031c09f75
 assets/briefing/Briefing_caldera.png,briefing,.png,IMPROVE,Briefing reference. Recheck terrain and landmarks against the cooked district.,3559244,4f5805b604819ce25127fd05feef999e47c311f609210ba9e0be98c137c6a32d
 assets/briefing/Briefing_cinder.png,briefing,.png,IMPROVE,Briefing reference. Recheck terrain and landmarks against the cooked district.,3690642,f2a7a0a042d7801f7dc4bea51aedcebc0b06014ae4016653d29ed52bc445c35b
 assets/briefing/Briefing_port.png,briefing,.png,IMPROVE,Briefing reference. Recheck terrain and landmarks against the cooked district.,3574387,f1c427d54ca831996b7f72e77d79bf9affd1435fc15ffb4720f5d9c7deb82dbb
@@ -202,9 +206,14 @@ assets/soundscape/README.md,soundscape,.md,KEEP,"Retain the reproducible source,
 assets/soundscape/Waves/S_CinderAir.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",3175244,e8dd6544e0d2e4a4ce35f80985feab62a748faa9bafbb639752edd143ba4353f
 assets/soundscape/Waves/S_Confirm.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",53846,b121e95dcdec245a851db38547b90a6951c4bb849911e67cd7569f12b93677a2
 assets/soundscape/Waves/S_DispatchTheme.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",3848772,13cdd5743a2b022e75b4e96e5d772c801b6187882b802d903b35f0089dfa61da
+assets/soundscape/Waves/S_Finish.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",245804,70697af69796ad57affc645b2f5ad05785ff46e06ed5d895a00d6aacf800f030
+assets/soundscape/Waves/S_GridGo.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",113324,e7439d06a35b9ae79bcd0c8ffc1b07f3c0b7eea7c00fd6d36057c16012e942f9
+assets/soundscape/Waves/S_GridTick.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",36524,0ed6818416ba6e706796886805e3b62030e8f4aeea18bc2f186458a9ecbfb2ac
 assets/soundscape/Waves/S_PortAir.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",3175244,0e823ebd107d2bd52276dca15ecbc3521900fc264b7d8a7959ba58c113316992
 assets/soundscape/Waves/S_RelayWind.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",3175244,8608e209ef949bf1839422d7a28202d50e79f9e560733bce08644bddcc1531f0
 assets/soundscape/Waves/S_Select.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",15038,d3dc2291bff6c322ebb28d23f64ffabab66d2960ba2da5f0587b308af20b7576
+assets/soundscape/Waves/S_StormWarning.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",119084,43407363fecf41fc563bfa799965f52d38f25d0d9f0fdabf228e55032fb22cf2
+assets/soundscape/Waves/S_Victory.wav,soundscape,.wav,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",332204,17b7f47dbf4ba41fbe0a356fc61b7aa08ab672be387893c3f4da598bcd35f9cc
 assets/soundscape/author_dispatch.py,soundscape,.py,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",2308,df25ec869da352b66589190ace50a9284ee60190f6bf7fda5936a5c4603e6314
 assets/soundscape/author_soundscape.py,soundscape,.py,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",3103,1576d59e23066498d0a57f59c75d49a8740156ebabc04cff0ed3d17bb680d199
 assets/vehicle-art/CREDITS.txt,vehicle-art,.txt,KEEP,"Retain the reproducible source, attribution, artwork or authoring reference.",981,f5a3dddea0c91910279b46f8f03fcef8011de82930dd425e198aa310dd7d870e

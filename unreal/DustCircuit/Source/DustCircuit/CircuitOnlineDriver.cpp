@@ -173,6 +173,8 @@ void ACircuitOnlineDriver::ServerSlot_Implementation(uint8 Action){
 bool ACircuitOnlineDriver::InputKey(const FInputKeyParams& Params)
 {
     MarkInputDevice(Params);
+    if(Params.Event==IE_Pressed && IsLocalController() && !IsPaused() && !JoinOpen())
+        if(auto* RaceHUD=Cast<ACircuitHUD>(GetHUD()); RaceHUD && RaceHUD->HandleReplayKey(Params.Key)) return true;
     if(!JoinOpen() && IsLocalController() && HandleControllerKey(Params))return true;
     // Slate sends a press and release for each wheel notch, often within one game frame.
     const bool Forward=Params.Key==EKeys::MouseScrollDown;
@@ -244,7 +246,10 @@ void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
     }
     if(!Results && Mine.Hull>0 && Net.Format!=uint8(ECircuitFormat::Solo) &&
        (WasInputKeyJustPressed(EKeys::G) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))) ServerCallSquad(Waypoint);
-    if(Chart && WasInputKeyJustPressed(EKeys::P))Waypoint=(Waypoint+1)%7;
+    if(Chart && WasInputKeyJustPressed(EKeys::P)){
+        const int32 Count=ACircuitRoyale::PreviewSites(Net.Venue).Num();
+        Waypoint=Count ? (Waypoint+1)%Count : INDEX_NONE;
+    }
     if(Chart && WasInputKeyJustPressed(EKeys::X))Waypoint=-1;
     if(!Chart && WasInputKeyJustPressed(EKeys::Z))Wide=!Wide;
     uint8 Flags=0, Buttons=0, Gas=0, Brake=0;

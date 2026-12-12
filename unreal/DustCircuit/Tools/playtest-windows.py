@@ -35,6 +35,9 @@ def run(seed, width, height, executable=None, verify_player_loadout=False, arena
 def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=False,
                   verify_player_loadout=False, verify_surface=False, verify_combat=False, verify_damage=False, verify_squad=False):
     report = json.loads((output / "match.json").read_text(encoding="utf-8"))
+    if "replayFrames" in report:
+        assert report["replayFrames"] > 2 and report["replayControls"], "Replay did not record or seek"
+        assert (output / "replay.png").stat().st_size > 10000
     if verify_squad:
         assert mode != "solo" and report["squadCalls"] >= 2 and report["squadCancels"] >= 1 and report["wingmanRouteDecisions"] > 0, {k: report[k] for k in ("squadCalls","squadCancels","wingmanRouteDecisions")}
     cars = report["standings"]
@@ -67,6 +70,8 @@ def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=Fa
     assert all(e["by"] in environmental or by_name[e["by"]]["team"]!=by_name[e["eliminated"]]["team"] for e in report["eliminations"])
     assert sum(car["kills"] for car in cars) == sum(e["by"] not in environmental for e in report["eliminations"])
     assert min(car["drivenMetres"] for car in cars) > 1
+    stranded = [c["name"] for c in cars if c.get("recoveryAttempts", 0) >= 6 and c["drivenMetres"] < 30]
+    assert not stranded, f"Repeated recovery without clearing the grid: {stranded}"
     assert report["map"].endswith(arena) and report["landmarks"] == 7
     courses={"Terrain001":(1650,500,42),"Terrain002":(1650,500,42),"OsmicRally":(390,400,30),"SmallCircuit":(285,300,30)}
     radius,grid_span,stops=courses.get(arena,(900,1000,25))

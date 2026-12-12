@@ -1,4 +1,5 @@
 #include "CircuitSoundscape.h"
+#include "CircuitRaceView.h"
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -11,6 +12,16 @@ UCircuitSoundscape::UCircuitSoundscape()
     static ConstructorHelpers::FObjectFinder<USoundWave> Select(TEXT("/Game/DustCircuit/Soundscape/S_Select"));
     static ConstructorHelpers::FObjectFinder<USoundWave> Confirm(TEXT("/Game/DustCircuit/Soundscape/S_Confirm"));
     static ConstructorHelpers::FObjectFinder<USoundWave> Track(TEXT("/Game/DustCircuit/RaceAudio/S_DarknessRoad"));
+    static ConstructorHelpers::FObjectFinder<USoundWave> TickSound(TEXT("/Game/DustCircuit/Soundscape/S_GridTick"));
+    static ConstructorHelpers::FObjectFinder<USoundWave> GoSound(TEXT("/Game/DustCircuit/Soundscape/S_GridGo"));
+    static ConstructorHelpers::FObjectFinder<USoundWave> WarningSound(TEXT("/Game/DustCircuit/Soundscape/S_StormWarning"));
+    static ConstructorHelpers::FObjectFinder<USoundWave> WinSound(TEXT("/Game/DustCircuit/Soundscape/S_Victory"));
+    static ConstructorHelpers::FObjectFinder<USoundWave> FinishSound(TEXT("/Game/DustCircuit/Soundscape/S_Finish"));
+    GridTick=TickSound.Object;
+    GridGo=GoSound.Object;
+    StormWarning=WarningSound.Object;
+    Victory=WinSound.Object;
+    Finish=FinishSound.Object;
     RaceTrack=Track.Object;
     Theme=Score.Object;
     SelectCue=Select.Object;
@@ -66,6 +77,39 @@ void UCircuitSoundscape::Panel(bool Confirm)
     if(!Cue) return;
     if(Confirm) UGameplayStatics::SpawnSound2D(GetWorld(),Cue,.33f,1.f,0.f,nullptr,true,true);
     else UGameplayStatics::PlaySound2D(GetWorld(),Cue,.33f);
+}
+
+void UCircuitSoundscape::MatchCues(const FCircuitRaceView& Race)
+{
+    // One world per match. Sample the replicated clock so a pause, late join
+    // or dropped frame never replays earlier lights or a completed phase.
+    auto Play=[&](USoundWave* Cue,float Gain,float Pitch=1.f) {
+        if(!Cue) return;
+        UGameplayStatics::PlaySound2D(GetWorld(),Cue,Gain,Pitch);
+        UE_LOG(LogTemp,Verbose,TEXT("Race cue %s at %.2f, phase %d (%.2f left), grid %.2f"),
+            *Cue->GetName(),Race.Clock,Race.Zone.Phase,Race.Zone.Seconds,Race.Countdown);
+    };
+    if(Race.Stage==ECircuitStage::Countdown) {
+        const int32 Count=FMath::CeilToInt(Race.Countdown);
+        if(Count>0 && Count<LastGridCount) {
+            LastGridCount=Count;
+            Play(GridTick,.38f,1.f+.025f*(3-Count));
+        }
+    } else if(Race.Stage==ECircuitStage::Racing) {
+        if(!RaceStarted) {
+            RaceStarted=true;
+            if(Race.Clock<.85f) Play(GridGo,.52f);
+        }
+        const auto& Zone=Race.Zone;
+        if(!Zone.Closing && Zone.Seconds>0.f && Zone.Seconds<=5.f && Zone.Phase>WarnedPhase) {
+            WarnedPhase=Zone.Phase;
+            Play(StormWarning,.31f);
+        }
+    } else if(Race.Stage==ECircuitStage::Results && !ResultsPlayed && Race.Rigs.IsValidIndex(Race.Winner)) {
+        ResultsPlayed=true;
+        const bool Won=Race.Allied(Race.LocalId,Race.Winner);
+        Play(Won?Victory.Get():Finish.Get(),Won?.44f:.36f);
+    }
 }
 
 void UCircuitSoundscape::Deinitialize()

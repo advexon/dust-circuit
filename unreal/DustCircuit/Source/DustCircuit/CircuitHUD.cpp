@@ -222,126 +222,101 @@ void ACircuitHUD::DrawHUD()
         Server->Zone,Server->Stage,Server->Format,Server->Venue,0,Server->Watched,Server->Waypoint,Server->AliveCount,
         Server->TeamsAlive,Server->Winner,Server->Lock,Server->Clock,Server->Countdown,Server->ShowAtlas,Server->WideMinimap,Server->SupplySite,Server->SquadOrderFor(0),Server->GetActiveBotDifficulty()}
         : Net->View(Guest->Seat,Guest->Watched,Guest->Waypoint,Guest->Chart,Guest->Wide,Guest->SquadSite);
-    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->SetDistrict(Race.Venue);
     const auto* G=&Race;
     if(!G->Rigs.IsValidIndex(G->LocalId) || !G->Rigs.IsValidIndex(G->Watched) || !G->Rigs[G->Watched].Car.IsValid())return;
     RefreshEnemyContacts(Race);
     const auto& Human=G->Rigs[G->LocalId];
     const auto& View=G->Rigs[G->Watched];
+    if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
+        Audio->SetDistrict(Race.Venue);
+        Audio->MatchCues(Race);
+    }
+    Replay.Record(Race);
     bool End=G->Stage==ECircuitStage::Results;
     if(!End)
     {
         using namespace CircuitInterface;
-        Box(24,20,282,74,Panel); Box(24,20,3,74,Amber);
-        DrawLabel(Race.MatchTitle(),{38,28},15,S,Amber,TEXT("Bold"));
-        const float CountWidth=DrawLabel(FString::Printf(TEXT("%02d"),G->AliveCount),{37,43},37,S,Paper,TEXT("Bold Italic"));
-        DrawLabel(TEXT("ALIVE"),{43+CountWidth,62},15,S,Muted,TEXT("Bold"));
-        DrawLabel(G->TeamSize()==1 ? FString::Printf(TEXT("%d ELIMS"),Human.Kills) : FString::Printf(TEXT("%d %s"),G->TeamsAlive,G->TeamsAlive==1?TEXT("TEAM"):TEXT("TEAMS")),
-                  {291,61},16,S,Paper,TEXT("Bold"),1);
-        const bool Outside=G->Outside(G->Watched);
-        const FLinearColor Signal=Outside?Danger:(G->Zone.Closing?Amber:Mint);
-        Box(W-232,20,208,74,Panel); Box(W-27,20,3,74,Signal);
-        DrawLabel(FString::Printf(TEXT("STORM  /  PHASE %d"),G->Zone.Phase),{W-218,28},15,S,Muted,TEXT("Bold"));
-        if(G->Zone.DuelIn>=0) {
-            Box(W-232,98,208,52,Panel); Box(W-27,98,3,52,Amber);
-            DrawLabel(TEXT("FINAL TWO"),{W-218,103},13,S,Amber,TEXT("Bold"));
-            const FString Surge=G->Zone.DuelIn>0
-                ? FString::Printf(TEXT("Storm surge in %ds"),FMath::CeilToInt(G->Zone.DuelIn)) : TEXT("Storm surge active");
-            DrawLabel(Surge,{W-218,122},18,S,Paper,TEXT("Bold"));
+        DrawRaceStatus(Race,S);
+        DrawInstruments(Race,S);
+        if(G->ShowAtlas) {
+            DrawDistrictChart(*G,S);
+            return;
         }
-        const int Seconds=FMath::Max(0,FMath::CeilToInt(G->Zone.Seconds));
-        DrawLabel(FString::Printf(TEXT("%d:%02d"),Seconds/60,Seconds%60),{W-218,46},32,S,Paper,TEXT("Bold Italic"));
-        DrawLabel(G->Zone.Closing?TEXT("CLOSING"):TEXT("HOLDING"),{W-38,61},14,S,Signal,TEXT("Bold"),1);
-        int32 Row=0;
-        for(int I=G->Feed.Num()-1; I>=0 && Row<3;--I,++Row)
-        {
-            Box(24,104+Row*24,240,21,Ink); Txt(G->Feed[I].Text,34,105+Row*24,15,White);
+
+        DrawDrivingDial(*G,S);
+        DrawStartLights(Race,S);
+        const bool Gamepad=Driver && Driver->UsingGamepad();
+        if(!Human.Alive()) {
+            const FString Place=G->TeamSize()==1 ? FString::Printf(TEXT("PLACED #%d"),Human.Place) : FString(TEXT("BUGGY OUT"));
+            const FString Source=Human.EliminatedBy.IsEmpty() ? FString() : TEXT("    /    ")+Human.EliminatedBy;
+            Box(W*.5f-204,H-62,408,40,Panel);
+            DrawLabel(Place+Source,{W*.5f-190,H-53},17,S,Paper,TEXT("Bold"));
+            DrawLabel(Gamepad?TEXT("D-pad up   Next buggy"):TEXT("E   Next buggy"),{W*.5f+190,H-51},15,S,Mint,TEXT("Bold"),1);
+            return;
         }
+        if(G->Stage!=ECircuitStage::Racing) return;
+        if(G->Clock<Human.LootFlashUntil) {
+            const float Travel=FMath::Clamp(1.f-(Human.LootFlashUntil-G->Clock)*4.f,0.f,1.f);
+            const float Y=H-59-Travel*8;
+            Box(W*.5f-132,Y,264,34,Ink);
+            Box(W*.5f-132,Y,3,34,Amber);
+            DrawLabel(Human.LootMessage,{W*.5f,Y+7},17,S,Paper,TEXT("Bold"),.5f);
+        } else if(G->Clock<8 && !G->Outside(G->Watched)) {
+            Box(W*.5f-161,H-54,322,30,Panel);
+            DrawLabel(Gamepad?TEXT("RB  Fire     Ram crates for loot     View  Map"):TEXT("LMB  Fire     Ram crates for loot     V  Map"),
+                {W*.5f,H-49},16,S,Paper,TEXT("Regular"),.5f);
+        }
+
         const FCircuitCache* Nearby=nullptr;
         double Best=2600;
-        for(const auto& Cache:G->Caches)
-        {
+        const auto Forward=View.Car->GetActorForwardVector();
+        for(const auto& Cache:G->Caches) {
             if(!Cache.Available) continue;
-            const double Distance=FVector::Dist2D(View.Position(),Cache.Position);
-            if(Distance>=Best) continue;
             const FVector ToCache=Cache.Position-View.Position();
-            if(FVector::DotProduct(View.Car->GetActorForwardVector(),ToCache)>0)
-            {Nearby=&Cache; Best=Distance;}
-        }
-        if(Outside && G->Stage==ECircuitStage::Racing) {
-            Box(W/2-154,26,308,35,Ink);
-            Txt(FString::Printf(TEXT("OUTSIDE ZONE   /   -%.1f HULL/S"),G->Zone.Damage),W/2,32,19,Red,true);
-        }
-        DrawInstruments(Race,S);
-        if(Human.Alive())
-        {
-            if(G->Clock<10 && !G->ShowAtlas){
-                Box(W/2-161,H-54,322,30,Panel);
-                DrawLabel(Driver && Driver->UsingGamepad()?TEXT("RB  Fire     Ram crates for loot     View  Map"):TEXT("LMB  Fire     Ram crates for loot     V  Map"),{W/2,H-49},16,S,Paper,TEXT("Regular"),.5f);
-            }
-            if(G->Clock<Human.LootFlashUntil)
-            {
-                Box(W/2-160,H-113,320,31,Ink);
-                Txt(Human.LootMessage,W/2,H-108,16,White,true);
-            }
-            if(Nearby && G->Stage!=ECircuitStage::Results)
-            {
-                FVector2D P;
-                if(PlayerOwner->ProjectWorldLocationToScreen(Nearby->Position+FVector(0,0,115),P))
-                {
-                    float X=P.X/S,Y=P.Y/S;
-                    if(X>110 && X<W-110 && Y>116 && Y<H-180)
-                    {
-                        const bool Salvage=Nearby->IsSalvage;
-                        Box(X-83,Y-9,166,22,Ink);
-                        Txt(FString::Printf(TEXT("%s  %dm"),View.FirstEmpty()==INDEX_NONE?TEXT("RACK FULL"):Salvage?TEXT("WRECK CRATE"):TEXT("SUPPLY CRATE"),FMath::RoundToInt(Best*.01)),X,Y-8,14,Gold,true);
-                    }
-                }
-            }
-            if(G->TeamSize()>1 && !G->ShowAtlas) for(int I=0;I<G->Rigs.Num();++I) {
-                const auto& Ally=G->Rigs[I];
-                if(I==G->LocalId || !G->Allied(G->LocalId,I) || !Ally.Alive() || FVector::DistSquared2D(Human.Position(),Ally.Position())>FMath::Square(14000.)) continue;
-                FVector2D Point;
-                if(!PlayerOwner->ProjectWorldLocationToScreen(Ally.Position()+FVector(0,0,205),Point)) continue;
-                const auto P=Point/S;
-                if(P.X<65 || P.X>W-65 || P.Y<105 || P.Y>H-155) continue;
-                DrawLabel(Ally.Name,P-FVector2D(0,18),14,S,Teal,TEXT("Bold"),.5,true);
-                Line(P.X-4,P.Y-3,P.X,P.Y+1,Teal,2);Line(P.X,P.Y+1,P.X+4,P.Y-3,Teal,2);
-            }
-            if(G->Rigs.IsValidIndex(G->Lock) && G->Rigs[G->Lock].Alive())
-            {
-                const auto& R=G->Rigs[G->Lock];
-                FVector2D Pixel;
-                if(PlayerOwner->ProjectWorldLocationToScreen(R.Position()+FVector(0,0,105),Pixel))
-                {
-                    float X=Pixel.X/S,Y=Pixel.Y/S;
-                    Circle({X,Y},18,Gold,20);
-                    Txt(R.Name,X,Y-45,15,White,true);
-                    Box(X-20,Y+24,40,3,Ink); Box(X-20,Y+24,.4f*R.Hull,3,Gold);
-                }
-            }
-            if(G->Stage==ECircuitStage::Racing) {
-                DrawWeaponSight(Race,S);
-                if(!G->ShowAtlas) DrawDamageCue(Race,S);
+            const double Distance=ToCache.Size2D();
+            if(Distance<Best && FVector::DotProduct(Forward,ToCache)>0) {
+                Nearby=&Cache;
+                Best=Distance;
             }
         }
-        else Txt(G->TeamSize()==1?FString::Printf(TEXT("PLACED #%d     /     E  Next buggy"),Human.Place):TEXT("BUGGY ELIMINATED     /     E  Next buggy"),W/2,H-50,21,White,true);
-        if(G->ShowAtlas) DrawDistrictChart(*G,S);
-        else DrawDrivingDial(*G,S);
-        if(G->Stage==ECircuitStage::Countdown)
-        {
-            const float L=W*.5f-162,T=104;
-            const int32 Count=FMath::Clamp(FMath::CeilToInt(G->Countdown),1,4);
-            Box(L,T,324,98,FLinearColor(.012,.02,.022,.94));
-            DrawLabel(FString(G->VenueName(G->Venue)).ToUpper(),{L+14,T+8},14,S,Gold,TEXT("Bold"));
-            DrawLabel(FString::Printf(TEXT("START IN %d"),Count),{L+14,T+28},30,S,White,TEXT("Bold Italic"));
-            DrawLabel(G->TeamSize()==1 ? FString(TEXT("Outlast the other 9 buggies")) : G->TeamName(Human.Team)+TEXT(" squad  /  Last team standing wins"),{L+15,T+67},16,S,Faint);
-            for (int32 I=0; I<4; ++I)
-                Box(L+204+I*27,T+34,19,14,I<=4-Count?Gold:FLinearColor(.11,.15,.15,1));
-        } else if(G->Stage==ECircuitStage::Racing && G->Clock<.85f) {
-            Box(W*.5f-49,109,98,43,Teal);
-            DrawLabel(TEXT("GO"),{W*.5f,110},35,S,FLinearColor(.014,.035,.038,1),TEXT("Bold Italic"),.5f);
+        FVector2D Pixel;
+        if(Nearby && PlayerOwner->ProjectWorldLocationToScreen(Nearby->Position+FVector(0,0,155),Pixel)) {
+            const float X=Pixel.X/S,Y=Pixel.Y/S;
+            const bool UnderStatus=(X<321 || X>W-336) && Y<286;
+            const bool UnderMap=X>W-342 && Y>H-360;
+            if(!UnderStatus && !UnderMap && X>110 && X<W-110 && Y>116 && Y<H-208) {
+                const bool Full=View.FirstEmpty()==INDEX_NONE;
+                const auto Caption=Full ? TEXT("RACK FULL") : Nearby->IsSalvage ? TEXT("WRECK CRATE") : TEXT("SUPPLY CRATE");
+                const auto Marker=Full?Red:Gold;
+                Box(X-79,Y-26,158,22,Ink);
+                DrawLabel(FString::Printf(TEXT("%s   %dm"),Caption,FMath::RoundToInt(Best*.01)),{X,Y-23},14,S,Marker,TEXT("Bold"),.5f);
+                Line(X-4,Y-3,X,Y+1,Marker,2);
+                Line(X,Y+1,X+4,Y-3,Marker,2);
+            }
         }
+        if(G->TeamSize()>1) for(int I=0;I<G->Rigs.Num();++I) {
+            const auto& Ally=G->Rigs[I];
+            if(I==G->LocalId || !G->Allied(G->LocalId,I) || !Ally.Alive() || FVector::DistSquared2D(Human.Position(),Ally.Position())>FMath::Square(14000.)) continue;
+            FVector2D Point;
+            if(!PlayerOwner->ProjectWorldLocationToScreen(Ally.Position()+FVector(0,0,205),Point)) continue;
+            const auto P=Point/S;
+            if(P.X<65 || P.X>W-65 || P.Y<105 || P.Y>H-205) continue;
+            if((P.X<292 && P.Y<222) || (P.X>W-311 && (P.Y<301 || P.Y>H-339))) continue;
+            DrawLabel(Ally.Name,P-FVector2D(0,18),14,S,Teal,TEXT("Bold"),.5,true);
+            Line(P.X-4,P.Y-3,P.X,P.Y+1,Teal,2);Line(P.X,P.Y+1,P.X+4,P.Y-3,Teal,2);
+        }
+        if(G->Rigs.IsValidIndex(G->Lock) && G->Rigs[G->Lock].Alive()) {
+            const auto& Rival=G->Rigs[G->Lock];
+            if(PlayerOwner->ProjectWorldLocationToScreen(Rival.Position()+FVector(0,0,105),Pixel)) {
+                const float X=Pixel.X/S,Y=Pixel.Y/S;
+                Circle({X,Y},18,Gold,20);
+                Txt(Rival.Name,X,Y-45,15,White,true);
+                Box(X-20,Y+24,40,3,Ink);
+                Box(X-20,Y+24,.4f*Rival.Hull,3,Gold);
+            }
+        }
+        DrawWeaponSight(Race,S);
+        DrawDamageCue(Race,S);
         return;
     }
     DrawResults(Race,S,Server!=nullptr);

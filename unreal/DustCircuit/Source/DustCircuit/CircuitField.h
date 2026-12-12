@@ -41,6 +41,7 @@ public:
     ACircuitField();
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Ground;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Surfaces;
+    void SetClimate(int32 District);
     void SetBoundary(const FCircuitZone& Zone, bool Outside);
     UFUNCTION(NetMulticast,Unreliable) void Discharge(FVector_NetQuantize Start,FVector_NetQuantizeNormal Forward,ECircuitDischarge Kind,const TArray<FCircuitShotHit>& Hits,uint8 Venue,UStaticMeshComponent* Weapon,class UStaticMesh* ShotMesh);
     UFUNCTION(NetMulticast,Unreliable) void Burst(FVector_NetQuantize Point,bool Wreck);
@@ -61,6 +62,14 @@ private:
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Sparks;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Splinters;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Vapor;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Airborne;
+    struct FWindParticle { FVector Seed,Velocity; float Size; FColor Tint; };
+    int32 Climate=INDEX_NONE;
+    TArray<FWindParticle> Wind;
+    TArray<FVector> AirVertices;
+    TArray<FVector2D> AirUV;
+    TArray<FColor> AirColors;
+    void TickClimate();
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Embers;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> WreckTires;
     UPROPERTY() TArray<TObjectPtr<class UPointLightComponent>> BlastLights;

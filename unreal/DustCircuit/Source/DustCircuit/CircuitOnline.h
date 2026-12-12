@@ -14,6 +14,9 @@ struct FOnlineRig
     UPROPERTY() FString Name;
     UPROPERTY() int32 Team=0;
     UPROPERTY() float Hull=100;
+    UPROPERTY() float EliminatedAt=-1.f;
+    UPROPERTY() FString EliminatedBy;
+    UPROPERTY() int32 FinalMetres=0;
     UPROPERTY() int32 Kills=0;
     UPROPERTY() int32 Hits=0;
     UPROPERTY() int32 Shots=0;

@@ -1,5 +1,6 @@
 #include "CircuitShowroom.h"
 #include "CircuitLivery.h"
+#include "GameFramework/PlayerController.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -120,6 +121,37 @@ bool ACircuitShowroom::Baking()
 #endif
 }
 
+void ACircuitShowroom::Inspect(APlayerController& Driver,const FBox2D& Bounds,double Now,bool Interactive)
+{
+    const double Dt=FMath::Clamp(Now-LastInputTime,0.,.08);
+    LastInputTime=Now;
+    if(!Interactive || !Lit || Baking()){
+        Dragging=false;
+        return;
+    }
+    float PointerX=0,PointerY=0;
+    const bool HasCursor=Driver.GetMousePosition(PointerX,PointerY);
+    if(!HasCursor || !Driver.IsInputKeyDown(EKeys::LeftMouseButton)) Dragging=false;
+    else if(Driver.WasInputKeyJustPressed(EKeys::LeftMouseButton) && Bounds.IsInside(FVector2D(PointerX,PointerY))){
+        Dragging=true;
+        LastPointerX=PointerX;
+    }
+    const float Stick=Driver.GetInputAnalogKeyState(EKeys::Gamepad_RightX);
+    double Delta=0;
+    if(Dragging){
+        Delta=(LastPointerX-PointerX)*180./Bounds.GetSize().X;
+        LastPointerX=PointerX;
+    }else if(FMath::Abs(Stick)>.2f){
+        Delta=-FMath::Sign(Stick)*(FMath::Abs(Stick)-.2f)*110.*Dt;
+    }
+    if(!FMath::IsNearlyZero(Delta)){
+        if(!ManualOrbit) OrbitYaw=DisplayYaw;
+        ManualOrbit=true;
+        OrbitYaw=FMath::Clamp(OrbitYaw+Delta,-92.,2.);
+    }
+    if(ManualOrbit) DisplayYaw=FMath::FInterpTo(DisplayYaw,OrbitYaw,Dt,19.);
+}
+
 UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 Livery)
 {
     if(!Rig->GetSkeletalMeshAsset() || !FApp::CanEverRender()) return nullptr;
@@ -208,10 +240,15 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 
 #endif
         }
     }
-    if(LastFrame<0 || (!Paused && Now-LastFrame>=.12)){
-        const double Angle=FMath::DegreesToRadians(Baking()?-47.:-47.+6.*FMath::Sin((Now-Start)*.11));
+    // The turntable idles at low cost. Only a moving inspection camera needs quicker refreshes.
+    const bool Moving=ManualOrbit && !FMath::IsNearlyEqual(DisplayYaw,LastCapturedYaw,.01);
+    const bool Due=Moving ? Now-LastFrame>=1./30. : (!ManualOrbit || CapturesSinceSelection<2) && Now-LastFrame>=.12;
+    if(LastFrame<0 || (!Paused && Due)){
+        if(!ManualOrbit) DisplayYaw=Baking()?-47.:-47.+6.*FMath::Sin((Now-Start)*.11);
+        LastCapturedYaw=DisplayYaw;
+        const double Angle=FMath::DegreesToRadians(DisplayYaw);
         const FVector LookAt(0,8,78);
-        const double Radius=1000;
+        const double Radius=1000.+FMath::Max(0.,FMath::Abs(DisplayYaw+47.)-8.)*2.;
         const FVector Eye=LookAt+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Radius*.25);
         Capture->SetRelativeLocationAndRotation(Eye,(LookAt-Eye).Rotation());
         Capture->CaptureScene();

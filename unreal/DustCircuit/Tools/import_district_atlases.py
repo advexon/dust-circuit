@@ -1,4 +1,4 @@
-"""Refresh the four baked navigation textures without rebuilding level geometry."""
+"""Refresh district maps and briefing illustrations without rebuilding level geometry."""
 from pathlib import Path
 import unreal
 
@@ -7,8 +7,10 @@ source = project / "Saved/Authoring/districts"
 directory = "/Game/DustCircuit/Navigation"
 tasks = []
 art_only = unreal.SystemLibrary.parse_param(unreal.SystemLibrary.get_command_line(), "CircuitBriefingArtOnly")
-for key in ("cinder", "relay", "port", "caldera"):
-    for prefix in (("Briefing_",) if art_only else ("Atlas_", "Briefing_")):
+expanded_art = unreal.SystemLibrary.parse_param(unreal.SystemLibrary.get_command_line(), "CircuitExpandedBriefings")
+keys = ("Terrain001", "Terrain002", "OsmicRally", "SmallCircuit") if expanded_art else ("cinder", "relay", "port", "caldera")
+for key in keys:
+    for prefix in (("Briefing_",) if art_only or expanded_art else ("Atlas_", "Briefing_")):
         name = prefix + key
         task = unreal.AssetImportTask()
         folder = project.parents[1] / "assets/briefing" if prefix == "Briefing_" else source

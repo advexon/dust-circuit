@@ -216,7 +216,8 @@ def navigation(key):
     for prefix in ("Atlas_","Briefing_"):
         name=prefix+key
         task=u.AssetImportTask()
-        task.filename=str(scratch/(name+".png")); task.destination_name=name
+        source=project.parents[1]/"assets/briefing" if prefix=="Briefing_" else scratch
+        task.filename=str(source/(name+".png")); task.destination_name=name
         task.destination_path="/Game/DustCircuit/Navigation"
         task.automated=True; task.replace_existing=True; task.save=True
         assets.import_asset_tasks([task])
@@ -224,6 +225,8 @@ def navigation(key):
         assert tex,name
         tex.set_editor_property("lod_group",u.TextureGroup.TEXTUREGROUP_UI)
         tex.set_editor_property("never_stream",True)
+        if prefix=="Briefing_":
+            tex.set_editor_property("power_of_two_mode",u.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO)
         tex.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_BC7)
         assert lib.save_loaded_asset(tex,False)
 
