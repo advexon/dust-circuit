@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.19.0
+DUST CIRCUIT  |  WINDOWS 0.20.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
@@ -7,6 +7,9 @@ Click one of the five paint swatches in the briefing. Press C or the left face b
 
 FIRST DRIVE
 Choose Driving school in the district briefing (K on keyboard, LB on a controller). Drive down the Cinder Basin lane, break both marked boxes, fire the standard gun, select the missile pack and launch it. The dashboard shows your current slot and remaining charges. Choose Back to briefing when finished or leave early with M / controller B. Your district, format and waypoint selections carry back to the briefing.
+
+TREE IMPACTS
+Hit a thin sapling squarely at about 53 km/h or faster to snap it. Skimming past the trunk or nudging it slowly leaves it standing. Rocks and mature trunks stay solid. The reinforced front takes less damage than the sides.
 
 MATCHES
 Choose a district by clicking it, pressing 1–8 or using the arrow keys. Choose Solo, Duos or 5 vs 5 (T cycles formats). In Solo, choose Easy, Medium or Hard before deploying. Click a difficulty, press F or tap the controller's right bumper to cycle it. Medium uses the original opponents. The game remembers your choice. Click Deploy or press Enter to play locally. Ten buggies enter and bots fill the open seats. Solo goes to the last running buggy. In Duos and 5 vs 5, the last team with a running buggy wins. An eliminated teammate can spectate. Mint arrows on the map mark allies. After a match finishes, the briefing shows your local record for that format, including finishes, wins and your best single-match elimination count.

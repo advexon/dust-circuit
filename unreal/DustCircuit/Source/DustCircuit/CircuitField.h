@@ -45,7 +45,9 @@ public:
     void SetBoundary(const FCircuitZone& Zone, bool Outside);
     UFUNCTION(NetMulticast,Unreliable) void Discharge(FVector_NetQuantize Start,FVector_NetQuantizeNormal Forward,ECircuitDischarge Kind,const TArray<FCircuitShotHit>& Hits,uint8 Venue,UStaticMeshComponent* Weapon,class UStaticMesh* ShotMesh);
     UFUNCTION(NetMulticast,Unreliable) void Burst(FVector_NetQuantize Point,bool Wreck);
-    UFUNCTION(NetMulticast,Unreliable) void CrashImpact(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,float Strength,AActor* First,AActor* Second);
+    UFUNCTION(NetMulticast,Unreliable) void CrashImpact(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,float Strength,AActor* First,AActor* Second,bool Tree,bool Rock);
+    void TreeImpact(FVector Point,FVector Direction,float Severity,float Height,bool Broken,const UStaticMesh* SourceTreeMesh);
+    int32 RenderedLeaves=0, RenderedWood=0, RenderedStones=0, RenderedImpactClouds=0;
     void EngineSmoke(FVector Source,FVector Velocity,bool Critical);
     int32 SeenCrashes=0, SeenWrecks=0;
     UFUNCTION(NetMulticast,Unreliable) void TireWakes(const TArray<FTireWake>& Events);
@@ -63,6 +65,29 @@ private:
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Splinters;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Vapor;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Airborne;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Debris;
+    UFUNCTION(NetMulticast,Unreliable) void Rustle(FVector_NetQuantize Point,FVector_NetQuantizeNormal Direction,float Severity,float Height,uint8 Species);
+    void ScatterTree(FVector Point,FVector Direction,float Severity,float Height,bool Broken,uint8 Species);
+    void ScatterStone(FVector Point,FVector Normal,float Severity);
+    void ImpactDust(FVector Point,FVector Direction,float Severity,bool Broken);
+    struct FFragment
+    {
+        FVector Start,Velocity,Size;
+        FRotator Spin;
+        FColor Color;
+        float Phase,Age,Life;
+        bool Flutters;
+        uint8 Tile;
+    };
+    struct FFragmentBatch
+    {
+        TArray<FFragment> Pieces;
+        TArray<FVector> Positions,Normals;
+        TArray<FVector2D> UV;
+        TArray<FColor> Colors;
+    };
+    FFragmentBatch Loose, Broadleaf, Evergreen;
+    void TickFragments(float Dt);
     struct FWindParticle { FVector Seed,Velocity; float Size; FColor Tint; };
     int32 Climate=INDEX_NONE, ClimateQuality=INDEX_NONE;
     TArray<FWindParticle> Wind;

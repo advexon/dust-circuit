@@ -9,6 +9,12 @@
 #include "UObject/ConstructorHelpers.h"
 #include "WheeledVehiclePawn.h"
 
+namespace
+{
+    constexpr uint8 NoseFold=28;
+    constexpr uint8 RearFold=24;
+}
+
 UCircuitBodyDamage::UCircuitBodyDamage()
 {
     SetIsReplicatedByDefault(true);
@@ -45,6 +51,8 @@ void UCircuitBodyDamage::BeginPlay()
     if(const auto* Car=Cast<AWheeledVehiclePawn>(GetOwner()); Car && Car->IsLocallyControlled() && WearMaterial) {
         Part->SetStaticMesh(BodyShapes[1]);
         Part->SetOverlayMaterial(WearMaterial);
+        Part->PrecachePSOs();
+        Part->SetStaticMesh(TrimShapes[1]);
         Part->PrecachePSOs();
         Part->SetOverlayMaterial(nullptr);
     }
@@ -112,14 +120,34 @@ bool UCircuitBodyDamage::HasExpectedLivery() const
 {
     return CircuitLivery::Matches(FindChassis(Cast<AWheeledVehiclePawn>(GetOwner())),Livery);
 }
-void UCircuitBodyDamage::Mark(const FVector& Point,float Damage)
+void UCircuitBodyDamage::Mark(const FVector& Point,float Damage,float Abrasion)
 {
+    if(Damage<=0.f) return;
     const FVector P=GetOwner()->GetActorTransform().InverseTransformPosition(Point);
     auto& Center=P.X>=0 ? Wear.Front : Wear.Rear;
     auto& Radius=P.X>=0 ? Wear.FrontRadius : Wear.RearRadius;
-    // Wheel contacts sit outside the narrow roll cage. Mark the adjacent body panel.
-    Center=FVector(FMath::Clamp(P.X,-154.,166.),FMath::Clamp(P.Y,-58.,58.),FMath::Clamp(P.Z,62.,97.));
-    Radius=FMath::Clamp(FMath::RoundToInt(36+Damage*2.3f+Radius*.35f),0,162);
+    auto& Crush=P.X>=0 ? Wear.FrontCrush : Wear.RearCrush;
+    // The bumper shells deform only under direct load at their ends. A
+    // sideswipe across the middle of the cage cannot fold the entire hood.
+    const float End=FMath::Clamp(float((FMath::Abs(P.X)-55.)/80.),0.f,1.f);
+    Crush=FMath::Min(255,Crush+FMath::RoundToInt(2.f*End*FMath::Max(0.f,Damage-Abrasion)));
+
+    // Two local wear patches stay with the vehicle across shape changes.
+    // Overlapping hits grow the existing patch. A tiny new scratch elsewhere
+    // must not move a deep scar to the opposite corner or uncrumple the shell.
+    const FVector Panel(FMath::Clamp(P.X,-179.,199.),FMath::Clamp(P.Y,-68.,68.),FMath::Clamp(P.Z,52.,107.));
+    const float Fresh=19.f+13.f*FMath::Sqrt(Damage);
+    if(Radius && FVector::DistSquared(Center,Panel)<FMath::Square(.6f*(Fresh+Radius)))
+    {
+        const float Area=FMath::Square(Fresh), Total=Area+FMath::Square(float(Radius));
+        Center=FMath::Lerp(FVector(Center),Panel,Area/Total);
+        Radius=FMath::Min(145,FMath::RoundToInt(FMath::Sqrt(Total)));
+    }
+    else if(Fresh>Radius)
+    {
+        Center=Panel;
+        Radius=FMath::Min(145,FMath::RoundToInt(Fresh));
+    }
     Refresh();
 }
 void UCircuitBodyDamage::SetHull(float Hull,float Repaired)
@@ -132,8 +160,11 @@ void UCircuitBodyDamage::SetHull(float Hull,float Repaired)
     if (Repaired>0)
     {
         const float Remaining=FMath::Clamp((100-Hull)/(100-Hull+Repaired),0.f,1.f);
-        Wear.FrontRadius=FMath::RoundToInt(Wear.FrontRadius*Remaining);
-        Wear.RearRadius=FMath::RoundToInt(Wear.RearRadius*Remaining);
+        Wear.FrontCrush=FMath::RoundToInt(Wear.FrontCrush*Remaining);
+        Wear.RearCrush=FMath::RoundToInt(Wear.RearCrush*Remaining);
+        const float RadiusScale=FMath::Sqrt(Remaining);
+        Wear.FrontRadius=FMath::RoundToInt(Wear.FrontRadius*RadiusScale);
+        Wear.RearRadius=FMath::RoundToInt(Wear.RearRadius*RadiusScale);
     }
     Refresh();
 }
@@ -160,7 +191,7 @@ void UCircuitBodyDamage::Refresh()
     if(!ChassisBody.IsValid())ChassisBody=FindChassis(Car);
     auto* Body=ChassisBody.Get();
     if (!Body) return;
-    const int Shape=(Wear.FrontRadius>=65 ? 1:0) | (Wear.RearRadius>=65 ? 2:0);
+    const int Shape=(Wear.FrontCrush>=NoseFold ? 1:0) | (Wear.RearCrush>=RearFold ? 2:0);
     if(auto* Part=Trim.Get(); Part && TrimShapes[Shape] && Part->GetStaticMesh()!=TrimShapes[Shape])
         Part->SetStaticMesh(TrimShapes[Shape]);
     if (BodyShapes[Shape] && Body->GetStaticMesh()!=BodyShapes[Shape])
@@ -168,20 +199,46 @@ void UCircuitBodyDamage::Refresh()
         Body->SetStaticMesh(BodyShapes[Shape]);
         RefreshLivery();
     }
-    if (!(Wear.FrontRadius || Wear.RearRadius)) { Body->SetOverlayMaterial(nullptr); return; }
-    auto* MID=Cast<UMaterialInstanceDynamic>(Body->GetOverlayMaterial());
-    if (!MID) { MID=UMaterialInstanceDynamic::Create(WearMaterial,Body); Body->SetOverlayMaterial(MID); }
-    const auto ToBody=[&](FVector P){return FLinearColor(Body->GetComponentTransform().InverseTransformPosition(Car->GetActorTransform().TransformPosition(P)));};
-    MID->SetVectorParameterValue(TEXT("A"),ToBody(Wear.Front));
-    MID->SetVectorParameterValue(TEXT("B"),ToBody(Wear.Rear));
-    MID->SetScalarParameterValue(TEXT("RA"),Wear.FrontRadius);
-    MID->SetScalarParameterValue(TEXT("RB"),Wear.RearRadius);
+    const auto ApplyWear=[&](UStaticMeshComponent* Part,bool Hardware)
+    {
+        if(!Part) return;
+        if(!(Wear.FrontRadius || Wear.RearRadius)) { Part->SetOverlayMaterial(nullptr); return; }
+        auto* MID=Cast<UMaterialInstanceDynamic>(Part->GetOverlayMaterial());
+        if(!MID) {
+            MID=UMaterialInstanceDynamic::Create(WearMaterial,Part);
+            // Keep the distant silhouette, cull the extra translucent pass.
+            Part->SetOverlayMaterialMaxDrawDistance(6000.f);
+            Part->SetOverlayMaterial(MID);
+        }
+        // Match the baked inward shift on the guard and engine cage. The
+        // painted panels are narrower and sit inside the tubular trim.
+        const auto LocalPatch=[&](FVector P)
+        {
+            if(!Hardware) {
+                P.X=FMath::Clamp(P.X,-154.,166.);
+                P.Y=FMath::Clamp(P.Y,-58.,58.);
+            }
+            if(Shape & (P.X>0 ? 1:2)) {
+                const double Blend=FMath::SmoothStep(0.,100.,FMath::Abs(P.X)-(P.X>0?62.:57.));
+                P.X-=FMath::Sign(P.X)*Blend*(25.+8.*FMath::Cos(P.Y*.055));
+                P.Z+=8.*Blend;
+            }
+            return FLinearColor(Part->GetComponentTransform().InverseTransformPosition(Car->GetActorTransform().TransformPosition(P)));
+        };
+        MID->SetVectorParameterValue(TEXT("A"),LocalPatch(Wear.Front));
+        MID->SetVectorParameterValue(TEXT("B"),LocalPatch(Wear.Rear));
+        MID->SetScalarParameterValue(TEXT("RA"),Wear.FrontRadius);
+        MID->SetScalarParameterValue(TEXT("RB"),Wear.RearRadius);
+    };
+    ApplyWear(Body,false);
+    ApplyWear(Trim.Get(),true);
 }
 void UCircuitBodyDamage::TickComponent(float Dt,ELevelTick Kind,FActorComponentTickFunction* Tick)
 {
     Super::TickComponent(Dt,Kind,Tick);
     if (!Wear.Smoke || GetOwner()->IsHidden()) return;
     if (!Field.IsValid()) for(TActorIterator<ACircuitField> It(GetWorld());It;++It){Field=*It;break;}
-    if (Field.IsValid()) Field->EngineSmoke(GetOwner()->GetActorTransform().TransformPosition(FVector(-74,0,100)),
+    const double Offset=Wear.RearCrush>=RearFold ? Wear.Rear.Y*.6 : 0.;
+    if (Field.IsValid()) Field->EngineSmoke(GetOwner()->GetActorTransform().TransformPosition(FVector(-74,Offset,100)),
         GetOwner()->GetVelocity(),Wear.Smoke==2);
 }

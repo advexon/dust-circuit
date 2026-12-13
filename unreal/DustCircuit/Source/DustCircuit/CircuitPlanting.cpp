@@ -36,3 +36,16 @@ ACircuitPlanting::ACircuitPlanting()
     Instances->SetCastShadow(false);
     Instances->bAffectDistanceFieldLighting = false;
 }
+
+void ACircuitPlanting::BeginPlay()
+{
+    Super::BeginPlay();
+    if(!ActorHasTag(TEXT("CircuitTree")) || GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
+    // The falling copy uses a movable, non-instanced vertex factory. Prepare
+    // that pipeline once per species before a first collision on a cold GPU.
+    auto* Falling=NewObject<UStaticMeshComponent>(this);
+    Falling->SetMobility(EComponentMobility::Movable);
+    Falling->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Falling->SetStaticMesh(Instances->GetStaticMesh());
+    Falling->PrecachePSOs();
+}

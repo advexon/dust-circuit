@@ -491,6 +491,7 @@ void ACircuitRoyale::WriteReport() const
         C->SetNumberField(TEXT("obstacleDetours"),R.ObstacleDetours);
         C->SetNumberField(TEXT("obstacleBrakes"),R.ObstacleBrakes);
         C->SetNumberField(TEXT("treeContacts"),R.TreeContacts);
+        C->SetNumberField(TEXT("treeBreaks"),R.TreeBreaks);
         C->SetNumberField(TEXT("rockContacts"),R.RockContacts);
         C->SetNumberField(TEXT("botDecisions"),R.BotDecisions);
         C->SetNumberField(TEXT("botDecisionSeconds"),R.BotDecisionSeconds);

@@ -1,4 +1,4 @@
-"""Drive into a real trunk and boulder on each cooked map and check for tunnelling."""
+"""Drive into a mature tree, a boulder and the same sapling at two speeds on each cooked map."""
 import argparse
 from hashlib import sha256
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +13,44 @@ from PIL import Image
 spec=importlib.util.spec_from_file_location('matrix',Path(__file__).with_name('playtest-matrix.py'))
 matrix=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(matrix)
+
+def check_impacts(rows):
+    """Keep all failed measurements in the report, including missing fixtures."""
+    expected=['tree','rock','sapling','break']
+    by_type={r['type']:r for r in rows}
+    for row in rows:
+        kind=row['type']
+        errors=[]
+        if not row['clearApproach']:
+            errors.append('no safe run-up')
+        else:
+            if not row['matchingCue'] or not row['contacts'] or row['hullLoss']<=0:
+                errors.append('contact, damage or cue missing')
+            if not row['dust'] or not (row['stone'] if kind=='rock' else row['leaves']):
+                errors.append('surface particles missing')
+            if kind=='break':
+                slow=by_type.get('sapling',{})
+                if (slow.get('group'),slow.get('instance'))!=(row['group'],row['instance']):
+                    errors.append('different sapling used at low speed')
+                if row['closingKmh']<52.2 or row['breaks']!=1 or not row['wood']:
+                    errors.append('missing high-speed break or splinters')
+                if row['stillSolid'] or row['minCentreToFaceCm']>=0:
+                    errors.append('blocked after break')
+                if not row['crownDrawn'] or not row['fallenCaptured']:
+                    errors.append('falling tree not rendered')
+                if row['hullLoss']>=by_type.get('tree',{}).get('hullLoss',0):
+                    errors.append('no damage reduction for yielding tree')
+            else:
+                speed=row['closingKmh']
+                if not (18<speed<52.2 if kind=='sapling' else speed>(52.2 if kind=='tree' else 40)):
+                    errors.append('contact outside test speed range')
+                if not row['stillSolid'] or row['minCentreToFaceCm']<=0 or row['breaks']:
+                    errors.append('solid obstacle failed to stop buggy')
+        if not row['captured']:
+            errors.append('missing screenshot')
+        row['errors']=errors
+        row['passed']=not errors
+    return [r['type'] for r in rows]==expected and all(r['passed'] for r in rows)
 
 def run(arena,exe,out,fixed_hz=None):
     name=f'Scenery-{arena}-{uuid4().hex[:8]}'
@@ -32,13 +70,19 @@ def run(arena,exe,out,fixed_hz=None):
     rows=report['impacts']
     for row in rows:
         source=evidence/(row['type']+'.png')
-        if source.is_file():
+        row['captured']=source.is_file()
+        if row['type']=='break':
+            fallen=evidence/'fallen.png'
+            row['fallenCaptured']=fallen.is_file()
+            if row['fallenCaptured']:
+                with Image.open(fallen) as im:
+                    im.convert('RGB').save(out/(arena+'-fallen.jpg'),quality=92)
+        if row['captured']:
             with Image.open(source) as im:
-                im.thumbnail((960,540))
-                im.convert('RGB').save(out/(arena+'-'+row['type']+'.jpg'),quality=90)
-        row['passed']=bool(row['clearApproach'] and row['matchingCue'] and row['contacts']>0 and row['closingKmh']>40 and
-                           row['minCentreToFaceCm']>0 and row['hullLoss']>0 and source.is_file())
-    report['passed']=[r['type'] for r in rows]==['tree','rock'] and all(r['passed'] for r in rows)
+                if row['type']!='break':
+                    im.thumbnail((960,540))
+                im.convert('RGB').save(out/(arena+'-'+row['type']+'.jpg'),quality=92)
+    report['passed']=check_impacts(rows)
     report['arena']=arena
     report['requestedFixedHz']=fixed_hz
     print(arena,rows,flush=True)

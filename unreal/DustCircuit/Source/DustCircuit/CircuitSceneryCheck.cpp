@@ -1,6 +1,8 @@
 #include "CircuitRoyale.h"
+#include "CircuitBodyDamage.h"
 #include "CircuitField.h"
 #include "CircuitPlanting.h"
+#include "CircuitTimber.h"
 #include "Camera/CameraActor.h"
 #include "ChaosVehicleMovementComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -8,6 +10,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/HUD.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -18,6 +21,11 @@
 // level run-up to a planted instance, then let Chaos resolve the impact.
 void ACircuitRoyale::TickSceneryCheck(float Dt)
 {
+    struct FSceneryTrial { const TCHAR* Label; float Speed; bool Tree, Small, Break; };
+    static constexpr FSceneryTrial Cases[]={
+        {TEXT("tree"),2000,true,false,false}, {TEXT("rock"),1800,false,false,false},
+        {TEXT("sapling"),950,true,true,false}, {TEXT("break"),2250,true,true,true}
+    };
     Clock+=Dt;
     auto& R=Rigs[0];
     auto* Car=R.Car.Get();
@@ -27,7 +35,7 @@ void ACircuitRoyale::TickSceneryCheck(float Dt)
         GetWorld()->GetFirstPlayerController()->SetViewTarget(TrialCamera.Get());
         CrashTrial=0;
     }
-    if(CrashTrial>=2)
+    if(CrashTrial>=UE_ARRAY_COUNT(Cases))
     {
         if(!PendingCaptures.IsEmpty()) return;
         const FString Dir=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Playtests"),RunName);
@@ -41,8 +49,9 @@ void ACircuitRoyale::TickSceneryCheck(float Dt)
         FPlatformMisc::RequestExit(false);
         return;
     }
-    const bool Tree=CrashTrial==0;
-    const TCHAR* Label=Tree?TEXT("tree"):TEXT("rock");
+    const auto& Trial=Cases[CrashTrial];
+    const bool Tree=Trial.Tree;
+    const TCHAR* Label=Trial.Label;
     if(TrialAge==0)
     {
         TArray<AActor*> Groups;
@@ -52,6 +61,7 @@ void ACircuitRoyale::TickSceneryCheck(float Dt)
         const FCollisionObjectQueryParams Objects(ECC_WorldStatic);
         TrialWall.Reset();
         FVector Start;
+        int32 Instance=INDEX_NONE;
         for(auto* Group:Groups)
         {
             if(!Group->IsA<ACircuitPlanting>() || Group->ActorHasTag(TEXT("Scree"))) continue;
@@ -62,8 +72,10 @@ void ACircuitRoyale::TickSceneryCheck(float Dt)
             {
                 FTransform Pose;
                 if(!Plants->GetInstanceTransform(Index,Pose,true)) continue;
+                if(Tree && ACircuitTimber::IsSmall(Plants,Index)!=Trial.Small) continue;
                 if(!Tree && Pose.GetScale3D().Z*Box.GetSize().Z<255.) continue;
-                const FVector Focus=Pose.TransformPosition(Tree?FVector(0,0,85):Box.GetCenter());
+                // Aim near bumper height even on instances much smaller than the source mesh.
+                const FVector Focus=Tree?Pose.GetLocation()+FVector(0,0,109):Pose.TransformPosition(Box.GetCenter());
                 for(int Bearing=0;Bearing<8;++Bearing)
                 {
                     const FVector Axis=FRotator(0,Bearing*45,0).Vector();
@@ -81,10 +93,22 @@ void ACircuitRoyale::TickSceneryCheck(float Dt)
                     FHitResult Sweep;
                     if(!GetWorld()->SweepSingleByObjectType(Sweep,Origin,Origin+Axis*1050,FQuat::Identity,Objects,
                        FCollisionShape::MakeSphere(138),Probe) || Sweep.GetActor()!=Group || Sweep.Item!=Index || Sweep.Distance<450) continue;
+                    if(Trial.Small)
+                    {
+                        // The exit also needs to be open. Ignore only the intended trunk,
+                        // not its entire planting group, when checking for other blockers.
+                        TArray<FHitResult> Exit;
+                        GetWorld()->SweepMultiByObjectType(Exit,Origin,Face.ImpactPoint+Axis*1060,
+                            FQuat::Identity,Objects,FCollisionShape::MakeSphere(150),Probe);
+                        if(Exit.ContainsByPredicate([Group,Index](const FHitResult& Hit){
+                            return Hit.GetActor()!=Group || Hit.Item!=Index;
+                        })) continue;
+                    }
                     Start=Floor+FVector(0,0,85);
                     SceneryFace=Face.ImpactPoint;
                     SceneryHeading=Axis;
                     TrialWall=Group;
+                    Instance=Index;
                     break;
                 }
             }
@@ -96,37 +120,83 @@ void ACircuitRoyale::TickSceneryCheck(float Dt)
         TrialResults.Add(MakeShared<FJsonValueObject>(Row));
         if(!TrialWall.IsValid()) { ++CrashTrial; return; }
         Row->SetStringField(TEXT("mesh"),TrialWall->FindComponentByClass<UStaticMeshComponent>()->GetStaticMesh()->GetName());
+        Row->SetStringField(TEXT("group"),TrialWall->GetName());
+        Row->SetNumberField(TEXT("instance"),Instance);
         Row->SetNumberField(TEXT("approachCm"),FVector::Dist2D(SceneryFace,Start));
         R.RecentContacts.Reset();
-        R.TreeContacts=R.RockContacts=0;
+        R.TreeContacts=R.RockContacts=R.TreeBreaks=0;
+        R.DamageCue=FCircuitDamageCue{};
+        if(R.BodyDamage.IsValid()) R.BodyDamage->SetHull(100,100-R.Hull);
         R.Hull=100;
+        Field->RenderedLeaves=Field->RenderedWood=Field->RenderedStones=Field->RenderedImpactClouds=0;
         Car->SetActorLocationAndRotation(Start,SceneryHeading.Rotation(),false,nullptr,ETeleportType::TeleportPhysics);
         Car->GetMesh()->SetPhysicsLinearVelocity(FVector::ZeroVector);
         Car->GetMesh()->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
         Car->GetVehicleMovementComponent()->SetHandbrakeInput(false);
-        const FVector Eye=SceneryFace-SceneryHeading*620+FVector::CrossProduct(FVector::UpVector,SceneryHeading)*455+FVector(0,0,205);
-        TrialCamera->SetActorLocationAndRotation(Eye,(SceneryFace-SceneryHeading*155-Eye).Rotation());
+        const FVector Side=FVector::CrossProduct(FVector::UpVector,SceneryHeading);
+        const FVector Eye=SceneryFace+(Trial.Break?-SceneryHeading*305+Side*825+FVector(0,0,195):
+            -SceneryHeading*620+Side*455+FVector(0,0,205));
+        const FVector Aim=SceneryFace+(Trial.Break?SceneryHeading*220+FVector(0,0,89):-SceneryHeading*155);
+        TrialCamera->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
+        if(auto* HUD=GetWorld()->GetFirstPlayerController()->GetHUD()) HUD->bShowHUD=!Trial.Break;
         FirstContactAt=-1;
         TrialStartRecord=CrashRecords.Num();
         ClosestApproach=MAX_flt;
     }
     const float Before=TrialAge;
     TrialAge+=Dt;
-    if(Before<.58f && TrialAge>=.58f) Car->GetMesh()->SetPhysicsLinearVelocity(SceneryHeading*1800.);
+    if(Before<.58f && TrialAge>=.58f) Car->GetMesh()->SetPhysicsLinearVelocity(SceneryHeading*Trial.Speed);
     R.ApproachVelocity=Car->GetVelocity();
     ClosestApproach=FMath::Min(ClosestApproach,float(FVector::DotProduct(SceneryFace-R.Position(),SceneryHeading)));
     if(FirstContactAt<0 && (Tree?R.TreeContacts:R.RockContacts)>0)
     {
         FirstContactAt=TrialAge;
-        TestCapture(Label);
+        // A broken trunk allows further travel. Sample the intended hit now,
+        // before a later bump can replace its HUD cue or add to the loss.
+        const auto Hit=TrialResults.Last()->AsObject();
+        Hit->SetNumberField(TEXT("hullLoss"),100.f-R.Hull);
+        Hit->SetBoolField(TEXT("matchingCue"),R.DamageCue.Cause==(Tree?ECircuitDamageCause::Tree:ECircuitDamageCause::Rock));
     }
-    if(TrialAge<1.7f || !PendingCaptures.IsEmpty()) return;
+    if(FirstContactAt>=0)
+    {
+        const float Snapshot=FirstContactAt+(Trial.Break?.25f:.11f);
+        if(Before<Snapshot && TrialAge>=Snapshot) TestCapture(Label);
+        if(Trial.Break)
+        {
+            if(Before<FirstContactAt+1.05f && TrialAge>=FirstContactAt+1.05f) TestCapture(TEXT("fallen"));
+            if(TrialAge<FirstContactAt+1.13f) return;
+        }
+        else if(TrialAge<FirstContactAt+.53f) return;
+    }
+    else if(TrialAge<2.4f) return;
+    if(!PendingCaptures.IsEmpty()) return;
     auto Row=TrialResults.Last()->AsObject();
+    FCollisionQueryParams Check(SCENE_QUERY_STAT(SceneryRecheck),true,Car);
+    for(const auto& Surface:Field->Surfaces) if(Surface) Check.AddIgnoredActor(Surface->GetOwner());
+    FHitResult Recheck;
+    const bool Blocked=GetWorld()->LineTraceSingleByObjectType(Recheck,SceneryFace-SceneryHeading*90,
+        SceneryFace+SceneryHeading*90,FCollisionObjectQueryParams(ECC_WorldStatic),Check);
+    Row->SetBoolField(TEXT("stillSolid"),Blocked);
+    if(Trial.Break)
+    {
+        const auto* Timber=Cast<ACircuitTimber>(UGameplayStatics::GetActorOfClass(this,ACircuitTimber::StaticClass()));
+        Row->SetBoolField(TEXT("crownDrawn"),Timber && Timber->CrownDrawn());
+    }
+    Row->SetNumberField(TEXT("breaks"),R.TreeBreaks);
+    Row->SetNumberField(TEXT("leaves"),Field->RenderedLeaves);
+    Row->SetNumberField(TEXT("wood"),Field->RenderedWood);
+    Row->SetNumberField(TEXT("stone"),Field->RenderedStones);
+    Row->SetNumberField(TEXT("dust"),Field->RenderedImpactClouds);
     Row->SetNumberField(TEXT("contacts"),Tree?R.TreeContacts:R.RockContacts);
-    Row->SetBoolField(TEXT("matchingCue"),R.DamageCue.Cause==(Tree?ECircuitDamageCause::Tree:ECircuitDamageCause::Rock));
+    if(FirstContactAt<0)
+    {
+        Row->SetBoolField(TEXT("matchingCue"),false);
+        Row->SetNumberField(TEXT("hullLoss"),0);
+    }
     Row->SetNumberField(TEXT("closingKmh"),CrashRecords.Num()>TrialStartRecord?CrashRecords[TrialStartRecord].Speed*.036f:0.f);
     Row->SetNumberField(TEXT("minCentreToFaceCm"),ClosestApproach);
-    Row->SetNumberField(TEXT("hullLoss"),100.f-R.Hull);
+    Row->SetNumberField(TEXT("totalHullLoss"),100.f-R.Hull);
+    Row->SetBoolField(TEXT("visibleWear"),R.BodyDamage.IsValid() && R.BodyDamage->HasVisibleWear());
     ++CrashTrial;
     TrialAge=0;
 }

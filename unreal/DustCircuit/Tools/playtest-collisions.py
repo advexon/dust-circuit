@@ -22,6 +22,9 @@ def verify(out):
     assert rows["ram_convoy"]["driverLoss"] == rows["ram_convoy"]["targetLoss"] == 0
     assert rows["teammate"]["driverLoss"] == rows["teammate"]["targetLoss"] == 0
     assert rows["wall_square"]["repairedHull"] == 100 and rows["wall_square"]["repairedWearRadius"] == 0
+    assert rows["wall_square"]["frontCrush"] >= 14 and rows["wall_square"]["rearCrush"] == 0
+    assert rows["wall_square"]["repairedCrush"] == 0 and rows["wall_glance"]["frontCrush"] < 14
+    assert rows["ram_square"]["targetRearCrush"] >= 12 and rows["teammate"]["targetRearCrush"] == 0
     assert report["wreckBlasts"] == report["ramKills"] == 1 and rows["ram_wreck"]["targetLoss"] == 8
     # Both square impacts arrive from +X on this fixture. Friendly contact carries no damaging cue.
     assert rows["wall_square"]["cueCause"]==4 and rows["ram_square"]["cueCause"]==3

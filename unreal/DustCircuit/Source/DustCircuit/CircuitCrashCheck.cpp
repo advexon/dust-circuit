@@ -130,11 +130,16 @@ void ACircuitRoyale::TickCrashCheck(float Dt)
     Row->SetNumberField(TEXT("driverLoss"),100-Rigs[0].Hull);
     Row->SetNumberField(TEXT("targetLoss"),Trial.Target>=0?(Trial.Fragile?8:100)-Rigs[Trial.Target].Hull:0);
     Row->SetBoolField(TEXT("wear"),Rigs[0].BodyDamage->HasVisibleWear());
+    Row->SetNumberField(TEXT("frontCrush"),Rigs[0].BodyDamage->Wear.FrontCrush*.5f);
+    Row->SetNumberField(TEXT("rearCrush"),Rigs[0].BodyDamage->Wear.RearCrush*.5f);
+    if(Trial.Target>=0)
+        Row->SetNumberField(TEXT("targetRearCrush"),Rigs[Trial.Target].BodyDamage->Wear.RearCrush*.5f);
     if(CrashTrial==1)
     {
         auto& R=Rigs[0]; R.Selected=0;R.Slots[0]={ECacheGear::Repair,1};UseItem(0,INDEX_NONE);
         Row->SetNumberField(TEXT("repairedHull"),R.Hull);
         Row->SetNumberField(TEXT("repairedWearRadius"),R.BodyDamage->Wear.FrontRadius);
+        Row->SetNumberField(TEXT("repairedCrush"),R.BodyDamage->Wear.FrontCrush);
     }
     TrialResults.Add(MakeShared<FJsonValueObject>(Row));
     ++CrashTrial; TrialAge=0;

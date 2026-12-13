@@ -104,6 +104,17 @@ ACircuitField::ACircuitField()
     Airborne->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Airborne->SetCanEverAffectNavigation(false);
     Airborne->SetCastShadow(false);
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Grain(TEXT("/Game/DustCircuit/Districts/Art/Verge/M_AlpineLeaf"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Aspen(TEXT("/Game/DustCircuit/Districts/Art/Verge/M_Broadleaf"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Pine(TEXT("/Game/DustCircuit/Districts/Art/Verge/M_Conifer"));
+    Debris=CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("SceneryFragments"));
+    Debris->SetupAttachment(RootComponent);
+    Debris->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Debris->SetCanEverAffectNavigation(false);
+    Debris->SetCastShadow(false);
+    Debris->SetMaterial(0,Grain.Object);
+    Debris->SetMaterial(1,Aspen.Object);
+    Debris->SetMaterial(2,Pine.Object);
 }
 
 void ACircuitField::SetBoundary(const FCircuitZone& Z, bool Exposed)
@@ -282,6 +293,7 @@ void ACircuitField::Tick(float Dt)
     Super::Tick(Dt);
     TickBlast(Dt);
     TickParticles(Dt);
+    TickFragments(Dt);
     if(!Wind.IsEmpty()) TickClimate();
     TickTracers(Dt);
     if(MuzzleLightLife>0) {

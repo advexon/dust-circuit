@@ -2,6 +2,7 @@
 #include "CircuitBodyDamage.h"
 #include "CircuitField.h"
 #include "CircuitPlanting.h"
+#include "CircuitTimber.h"
 #include "Components/PrimitiveComponent.h"
 #include "WheeledVehiclePawn.h"
 
@@ -23,7 +24,10 @@ void ACircuitRoyale::ChassisHit(UPrimitiveComponent* Chassis,AActor* Other,UPrim
     // velocities so matching speeds and sideways scrapes do not read as head-on crashes.
     const FVector Relative=First.ApproachVelocity-(Ram?Rigs[B].ApproachVelocity:FVector::ZeroVector);
     const float Closing=-FVector::DotProduct(Relative,N);
-    const FCircuitRig::FContactKey Key(Other,Other->IsA<ACircuitPlanting>()?Contact.Item:INDEX_NONE);
+    const bool Tree=!Ram && Other->ActorHasTag(TEXT("CircuitTree"));
+    const bool Rock=!Ram && Other->ActorHasTag(TEXT("CircuitRock"));
+    const int32 TreeIndex=Tree ? ACircuitTimber::ResolveTree(OtherPart,Contact.Item,P) : INDEX_NONE;
+    const FCircuitRig::FContactKey Key(Other,Tree ? TreeIndex : Other->IsA<ACircuitPlanting>()?Contact.Item:INDEX_NONE);
     const auto* Last=First.RecentContacts.Find(Key);
     if (Last && Clock-*Last<.48f)
     {
@@ -34,19 +38,39 @@ void ACircuitRoyale::ChassisHit(UPrimitiveComponent* Chassis,AActor* Other,UPrim
     if (Closing<80.f) return;
     First.RecentContacts.Add(Key,Clock);
     ECircuitDamageCause Cause=Ram?ECircuitDamageCause::Ram:ECircuitDamageCause::Wall;
+    bool Broke=false;
     if(Ram) {Rigs[B].RecentContacts.Add({First.Car.Get(),INDEX_NONE},Clock); ++RamHits;}
     else {
         ++WallHits;
-        if(Other->ActorHasTag(TEXT("CircuitTree"))) { ++First.TreeContacts; Cause=ECircuitDamageCause::Tree; }
-        if(Other->ActorHasTag(TEXT("CircuitRock"))) { ++First.RockContacts; Cause=ECircuitDamageCause::Rock; }
+        if(Tree) {
+            ++First.TreeContacts;
+            Cause=ECircuitDamageCause::Tree;
+            Broke=ACircuitTimber::TryBreak(OtherPart,TreeIndex,P,First.ApproachVelocity,Closing,First.Car.Get(),Field);
+            if(Broke) ++First.TreeBreaks;
+        }
+        else if(Rock) { ++First.RockContacts; Cause=ECircuitDamageCause::Rock; }
     }
     const float Energy=FMath::Square(FMath::Clamp((Closing-385.f)/1540.f,0.f,1.28f));
-    const float Severity=FMath::Clamp(Closing/2100.f,.055f,1.f);
-    Field->CrashImpact(P,N,Severity,First.Car.Get(),Ram?Other:nullptr);
+    // A fast brush can score paint without crushing a bumper. Relative motion
+    // along the surface only contributes a small, pressure-limited abrasion.
+    const float Slide=(Relative+N*Closing).Size2D();
+    const float Scrape=1.8f*FMath::Clamp((Slide-700.f)/1200.f,0.f,1.f)
+        *FMath::Clamp((Closing-240.f)/400.f,0.f,1.f);
+    const float Severity=FMath::Clamp(Closing/2100.f+.05f*Scrape,.055f,1.f)*(Broke?.52f:1.f);
+    Field->CrashImpact(P,N,Severity,First.Car.Get(),Ram?Other:nullptr,Tree,Rock);
     const auto Loss=[&](int32 Id,FVector IntoContact)
     {
-        const float Nose=FMath::Clamp(float(FVector::DotProduct(Rigs[Id].Car->GetActorForwardVector(),IntoContact)),0.f,1.f);
-        return Energy*(Ram ? FMath::Lerp(35.f,20.f,Nose) : 42.f);
+        // The tubular nose guard absorbs the most load. Side rails expose the
+        // cabin and the rear exposes the engine. A snapped trunk yields early.
+        const float Facing=FVector::DotProduct(Rigs[Id].Car->GetActorForwardVector(),IntoContact);
+        const float Front=FMath::Max(0.f,Facing), Rear=FMath::Max(0.f,-Facing);
+        const float Panel=Ram ? 38.f-18.f*Front-3.f*Rear : 51.f-10.f*Front-4.f*Rear;
+        const float Resistance=Rock ? 1.08f : Tree ? .88f : 1.f;
+        const float Load=Panel*Energy*Resistance+Scrape;
+        const float Damage=Broke ? FMath::Min(10.f,Load*.24f) : Load;
+        // Below the visible scuff threshold, do not keep shaving the hull or
+        // replace the driver's impact cue with a secondary contact.
+        return Damage<.5f ? 0.f : Damage;
     };
     const bool Friendly=Ram && Allied(A,B);
     float DA=Friendly?0:Loss(A,-N), DB=Ram && !Friendly?Loss(B,N):0;
@@ -59,7 +83,7 @@ void ACircuitRoyale::ChassisHit(UPrimitiveComponent* Chassis,AActor* Other,UPrim
     }
     auto Mark=[&](int32 Id,float Amount)
     {
-        if (Amount>=.5f && Rigs[Id].BodyDamage.IsValid()) Rigs[Id].BodyDamage->Mark(P,Amount);
+        if (Amount>=.5f && Rigs[Id].BodyDamage.IsValid()) Rigs[Id].BodyDamage->Mark(P,Amount,Scrape*(Broke?.24f:1.f));
     };
     Mark(A,DA); if(Ram) Mark(B,DB);
     if(IsPlaytest() && CrashRecords.Num()<512)

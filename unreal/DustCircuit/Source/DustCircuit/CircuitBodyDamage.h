@@ -6,10 +6,13 @@ USTRUCT()
 struct FCircuitBodyWear
 {
     GENERATED_BODY()
-    UPROPERTY() FVector_NetQuantize Front;
-    UPROPERTY() FVector_NetQuantize Rear;
+    UPROPERTY() FVector_NetQuantize Front=FVector::ZeroVector;
+    UPROPERTY() FVector_NetQuantize Rear=FVector::ZeroVector;
     UPROPERTY() uint8 FrontRadius=0;
     UPROPERTY() uint8 RearRadius=0;
+    // Packed in half hull points, independent of the visible scuff radii.
+    UPROPERTY() uint8 FrontCrush=0;
+    UPROPERTY() uint8 RearCrush=0;
     UPROPERTY() uint8 Smoke=0;
 };
 
@@ -25,7 +28,7 @@ public:
     int32 GetLivery() const { return Livery; }
     void SetLivery(int32 Index);
     bool HasExpectedLivery() const;
-    void Mark(const FVector& Point,float Damage);
+    void Mark(const FVector& Point,float Damage,float Abrasion=0.f);
     void SetHull(float Hull,float Repaired=0.f);
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     virtual void TickComponent(float Dt,ELevelTick Kind,FActorComponentTickFunction* Tick) override;

@@ -15,6 +15,7 @@ class ACircuitPlanting final : public AActor
 
 public:
     ACircuitPlanting();
+    virtual void BeginPlay() override;
 
 private:
     UPROPERTY(VisibleAnywhere, Category="Scenery")

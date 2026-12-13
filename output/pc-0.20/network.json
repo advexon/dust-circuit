@@ -1,0 +1,18 @@
+{
+  "build": "16142c8b6c87eedbd17c958a943e3d55457ca10aceb17671c075e15b99d7c581",
+  "connection": "127.0.0.1",
+  "arena": "WhiteoutRelay",
+  "format": "Duos",
+  "entrants": 10,
+  "hostAndGuest": 2,
+  "winner": "Switchback",
+  "winningTeam": 2,
+  "teamsLeft": 1,
+  "hostSeconds": 177.212890625,
+  "guestSeconds": 177.21,
+  "guestSeat": 1,
+  "guestMetres": 82.0,
+  "guestReplayFrames": 404,
+  "treeContacts": 26,
+  "treeBreaks": 0
+}

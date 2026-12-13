@@ -76,7 +76,7 @@ struct FCircuitRig
     // district shares one actor for this species.
     using FContactKey=TPair<TWeakObjectPtr<AActor>,int32>;
     TMap<FContactKey,float> RecentContacts;
-    int32 TreeContacts=0, RockContacts=0;
+    int32 TreeContacts=0, TreeBreaks=0, RockContacts=0;
     TWeakObjectPtr<class UCircuitBodyDamage> BodyDamage;
     TWeakObjectPtr<class UCircuitDriveAudio> DriveAudio;
     int32 Target = INDEX_NONE, Sighted = INDEX_NONE, Kills = 0, Shots = 0, Hits = 0, Place = 0;

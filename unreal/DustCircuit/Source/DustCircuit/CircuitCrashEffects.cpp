@@ -53,14 +53,15 @@ void ACircuitField::ThrowEmbers(FVector P,FVector N,int32 Count,float Speed)
         Embers->AddInstance(FTransform(V.Rotation(),P,FVector(.12,.02,.02)));
     }
 }
-void ACircuitField::CrashImpact_Implementation(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,float Strength,AActor* First,AActor* Second)
+void ACircuitField::CrashImpact_Implementation(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,float Strength,AActor* First,AActor* Second,bool Tree,bool Rock)
 {
     if(!NearViewer(Point)) return;
     ++SeenCrashes;
     const bool Ram=Second!=nullptr;
-    USoundBase* Impact=Strength<.23f ? TapCue.Get() : Ram ? RamCue.Get() : WallCue.Get();
-    PlayImpactSound(Impact,Point,.18f+.67f*Strength,1.12f-.28f*Strength);
-    if(Strength>.23f)
+    USoundBase* Impact=Strength<.23f && !Tree && !Rock ? TapCue.Get() : Ram ? RamCue.Get() : WallCue.Get();
+    PlayImpactSound(Impact,Point,.18f+.67f*Strength,(Tree?.93f:1.12f)-.28f*Strength);
+    if(Rock) ScatterStone(Point,Normal,Strength);
+    else if(!Tree && Strength>.23f)
     {
         ThrowEmbers(Point,Normal,Ram?3+int(Strength*10):2+int(Strength*6),210+Strength*470);
         AddCloud(Point,Normal*85.+FVector(0,0,75),Ram?FColor(100,91,79):FColor(144,131,112),40+62*Strength,.63f,.64f);
