@@ -3,7 +3,7 @@
 #include "CircuitDamageCue.generated.h"
 
 UENUM()
-enum class ECircuitDamageCause : uint8 { Storm, Gun, Missile, Ram, Wall };
+enum class ECircuitDamageCause : uint8 { Storm, Gun, Missile, Ram, Wall, Tree, Rock };
 
 USTRUCT()
 struct FCircuitDamageCue

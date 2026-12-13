@@ -1,0 +1,31 @@
+{
+  "impacts": [
+    {
+      "type": "tree",
+      "clearApproach": true,
+      "mesh": "SM_SnowFir",
+      "approachCm": 804.9949644781082,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.59581756591797,
+      "minCentreToFaceCm": 198.61839294433594,
+      "hullLoss": 28.583526611328125,
+      "passed": true
+    },
+    {
+      "type": "rock",
+      "clearApproach": true,
+      "mesh": "SM_Field_GraniteOutcrop",
+      "approachCm": 804.3211526199426,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 60.524803161621094,
+      "minCentreToFaceCm": 233.81375122070312,
+      "hullLoss": 29.756500244140625,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "arena": "WhiteoutRelay",
+  "requestedFixedHz": 60
+}

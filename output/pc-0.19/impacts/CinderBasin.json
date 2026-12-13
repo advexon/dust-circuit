@@ -1,0 +1,31 @@
+{
+  "impacts": [
+    {
+      "type": "tree",
+      "clearApproach": true,
+      "mesh": "SM_Acacia",
+      "approachCm": 805.4578574506357,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 58.89754104614258,
+      "minCentreToFaceCm": 197.5148468017578,
+      "hullLoss": 27.717384338378906,
+      "passed": true
+    },
+    {
+      "type": "rock",
+      "clearApproach": true,
+      "mesh": "SM_Field_GraniteOutcrop",
+      "approachCm": 809.9236402731476,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.39229965209961,
+      "minCentreToFaceCm": 224.56581115722656,
+      "hullLoss": 28.329696655273438,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "arena": "CinderBasin",
+  "requestedFixedHz": 60
+}

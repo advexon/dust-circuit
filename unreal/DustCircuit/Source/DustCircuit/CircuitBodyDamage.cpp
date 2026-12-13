@@ -39,6 +39,15 @@ void UCircuitBodyDamage::BeginPlay()
     Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Part->SetGenerateOverlapEvents(false);
     Part->SetCanEverAffectNavigation(false);
+    // Prepare the common damaged panel and wear overlay pipelines while the
+    // grid is loading. Otherwise D3D12 can hide the body on the first impact
+    // until the new mesh's draw state is ready. No extra registered meshes.
+    if(const auto* Car=Cast<AWheeledVehiclePawn>(GetOwner()); Car && Car->IsLocallyControlled() && WearMaterial) {
+        Part->SetStaticMesh(BodyShapes[1]);
+        Part->SetOverlayMaterial(WearMaterial);
+        Part->PrecachePSOs();
+        Part->SetOverlayMaterial(nullptr);
+    }
     Part->SetStaticMesh(TrimShapes[0]);
     Part->SetupAttachment(GetOwner()->GetRootComponent());
     Part->SetCullDistance(16000.f);

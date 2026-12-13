@@ -233,6 +233,7 @@ void ACircuitRoyale::BeginPlay()
         CheckHandling=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitHandlingCheck"));
         CheckDriveAudio=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitDriveAudioCheck"));
         CheckCrashes=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitCollisionCheck"));
+        CheckScenery=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitSceneryCheck"));
         int32 Preset;
         if (FParse::Value(FCommandLine::Get(),TEXT("CircuitQuality="),Preset) && Preset>=0 && Preset<=(PLATFORM_DESKTOP ? 4 : 3))
         {
@@ -607,7 +608,7 @@ void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamag
     }
     R.LastPosition=R.Position();
     if(Attacker!=INDEX_NONE) ++Rigs[Attacker].Kills;
-    const FString Source=Attacker!=INDEX_NONE?Rigs[Attacker].Name:(Cause==ECircuitDamageCause::Wall?TEXT("Crash"):TEXT("Storm"));
+    const FString Source=Attacker!=INDEX_NONE?Rigs[Attacker].Name:(Cause==ECircuitDamageCause::Storm?TEXT("Storm"):TEXT("Crash"));
     R.EliminatedAt=Clock;
     R.EliminatedBy=Source;
     Feed.Add({Source+TEXT("  >  ")+R.Name,Clock+4.5f});
@@ -803,6 +804,7 @@ void ACircuitRoyale::Tick(float Dt)
     }
     if(CheckArmory){TickArmoryCheck(Dt);return;}
     if(CheckCrashes){TickCrashCheck(Dt);return;}
+    if(CheckScenery){TickSceneryCheck(Dt);return;}
     if(CheckHandling){TickHandlingCheck(Dt);return;}
     if(CheckDriveAudio){TickDriveAudioCheck(Dt);return;}
     if(IsPlaytest())

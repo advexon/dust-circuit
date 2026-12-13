@@ -1,0 +1,123 @@
+[
+  {
+    "impacts": [
+      {
+        "type": "tree",
+        "clearApproach": true,
+        "mesh": "SM_Aspen",
+        "approachCm": 805.0050048870726,
+        "contacts": 1,
+        "matchingCue": true,
+        "closingKmh": 59.13310623168945,
+        "minCentreToFaceCm": 195.1457977294922,
+        "hullLoss": 28.008087158203125,
+        "passed": true
+      },
+      {
+        "type": "rock",
+        "clearApproach": true,
+        "mesh": "SM_Field_GraniteOutcrop",
+        "approachCm": 807.4370318888565,
+        "contacts": 0,
+        "matchingCue": false,
+        "closingKmh": 0,
+        "minCentreToFaceCm": 228.61984252929688,
+        "hullLoss": 0,
+        "passed": false
+      }
+    ],
+    "passed": false,
+    "arena": "SmallCircuit"
+  },
+  {
+    "impacts": [
+      {
+        "type": "tree",
+        "clearApproach": true,
+        "mesh": "SM_Aspen",
+        "approachCm": 805.0050048870726,
+        "contacts": 1,
+        "matchingCue": true,
+        "closingKmh": 59.25211715698242,
+        "minCentreToFaceCm": 191.983154296875,
+        "hullLoss": 28.155532836914062,
+        "passed": true
+      },
+      {
+        "type": "rock",
+        "clearApproach": true,
+        "mesh": "SM_Field_GraniteOutcrop",
+        "approachCm": 807.4370318888565,
+        "contacts": 1,
+        "matchingCue": true,
+        "closingKmh": 59.251556396484375,
+        "minCentreToFaceCm": 219.64227294921875,
+        "hullLoss": 28.15483856201172,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "arena": "SmallCircuit"
+  },
+  {
+    "impacts": [
+      {
+        "type": "tree",
+        "clearApproach": true,
+        "mesh": "SM_Aspen",
+        "approachCm": 805.0050048870726,
+        "contacts": 1,
+        "matchingCue": true,
+        "closingKmh": 58.602779388427734,
+        "minCentreToFaceCm": 191.90704345703125,
+        "hullLoss": 27.355758666992188,
+        "passed": true
+      },
+      {
+        "type": "rock",
+        "clearApproach": true,
+        "mesh": "SM_Field_GraniteOutcrop",
+        "approachCm": 807.4370318888565,
+        "contacts": 1,
+        "matchingCue": true,
+        "closingKmh": 59.00273895263672,
+        "minCentreToFaceCm": 219.74717712402344,
+        "hullLoss": 27.847023010253906,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "arena": "SmallCircuit"
+  },
+  {
+    "impacts": [
+      {
+        "type": "tree",
+        "clearApproach": true,
+        "mesh": "SM_Aspen",
+        "approachCm": 805.0050048870726,
+        "contacts": 1,
+        "matchingCue": true,
+        "closingKmh": 57.974849700927734,
+        "minCentreToFaceCm": 194.91465759277344,
+        "hullLoss": 26.59331512451172,
+        "passed": true
+      },
+      {
+        "type": "rock",
+        "clearApproach": true,
+        "mesh": "SM_Field_GraniteOutcrop",
+        "approachCm": 807.4370318888565,
+        "contacts": 1,
+        "matchingCue": true,
+        "closingKmh": 59.08127975463867,
+        "minCentreToFaceCm": 220.92832946777344,
+        "hullLoss": 27.944000244140625,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "arena": "SmallCircuit",
+    "requestedFixedHz": null
+  }
+]

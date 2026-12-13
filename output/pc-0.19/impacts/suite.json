@@ -1,0 +1,13 @@
+{
+  "build": "972ffe1922b3ab50422fd66cedff8bff2802e64cb0c4e1f5967ee5dc122e4623",
+  "results": {
+    "CinderBasin": true,
+    "WhiteoutRelay": true,
+    "TidebreakPort": true,
+    "EmberCaldera": true,
+    "Terrain001": true,
+    "Terrain002": true,
+    "OsmicRally": true,
+    "SmallCircuit": true
+  }
+}

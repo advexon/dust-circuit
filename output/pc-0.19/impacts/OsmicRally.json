@@ -1,0 +1,31 @@
+{
+  "impacts": [
+    {
+      "type": "tree",
+      "clearApproach": true,
+      "mesh": "SM_ScotsPine",
+      "approachCm": 803.5017033345503,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.985740661621094,
+      "minCentreToFaceCm": 206.21237182617188,
+      "hullLoss": 29.072982788085938,
+      "passed": true
+    },
+    {
+      "type": "rock",
+      "clearApproach": true,
+      "mesh": "SM_Field_GraniteOutcrop",
+      "approachCm": 802.7400471739152,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 58.64932632446289,
+      "minCentreToFaceCm": 198.86508178710938,
+      "hullLoss": 27.41271209716797,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "arena": "OsmicRally",
+  "requestedFixedHz": 60
+}

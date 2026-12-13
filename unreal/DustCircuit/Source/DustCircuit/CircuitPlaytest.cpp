@@ -488,6 +488,10 @@ void ACircuitRoyale::WriteReport() const
         C->SetNumberField(TEXT("cacheDetours"),R.CacheDetours);
         C->SetNumberField(TEXT("recoveryAttempts"),R.RecoveryAttempts);
         C->SetNumberField(TEXT("trafficYields"),R.TrafficYields);
+        C->SetNumberField(TEXT("obstacleDetours"),R.ObstacleDetours);
+        C->SetNumberField(TEXT("obstacleBrakes"),R.ObstacleBrakes);
+        C->SetNumberField(TEXT("treeContacts"),R.TreeContacts);
+        C->SetNumberField(TEXT("rockContacts"),R.RockContacts);
         C->SetNumberField(TEXT("botDecisions"),R.BotDecisions);
         C->SetNumberField(TEXT("botDecisionSeconds"),R.BotDecisionSeconds);
         C->SetNumberField(TEXT("botFirstShots"),R.BotFirstShots);

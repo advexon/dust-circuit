@@ -68,9 +68,15 @@ struct FCircuitRig
     float EliminatedAt=-1.f;
     FString EliminatedBy;
     float RecoverySteer = 1, PreferSide = 1, LastConfirm = -10, DistanceDriven = 0;
+    float DetourSide = 0, DetourUntil = 0;
+    int32 ObstacleDetours = 0, ObstacleBrakes = 0;
     FVector LastCheck = FVector::ZeroVector, LastPosition = FVector::ZeroVector;
     FVector ApproachVelocity = FVector::ZeroVector;
-    TMap<TWeakObjectPtr<AActor>,float> RecentContacts;
+    // Each planted instance is a separate obstacle even when the entire
+    // district shares one actor for this species.
+    using FContactKey=TPair<TWeakObjectPtr<AActor>,int32>;
+    TMap<FContactKey,float> RecentContacts;
+    int32 TreeContacts=0, RockContacts=0;
     TWeakObjectPtr<class UCircuitBodyDamage> BodyDamage;
     TWeakObjectPtr<class UCircuitDriveAudio> DriveAudio;
     int32 Target = INDEX_NONE, Sighted = INDEX_NONE, Kills = 0, Shots = 0, Hits = 0, Place = 0;
@@ -193,6 +199,10 @@ private:
     TArray<FCrashRecord> CrashRecords;
     int32 WallHits=0, RamHits=0;
     bool CheckCrashes=false;
+    bool CheckScenery=false;
+    FVector SceneryFace=FVector::ZeroVector, SceneryHeading=FVector::ZeroVector;
+    float ClosestApproach=0.f;
+    void TickSceneryCheck(float Dt);
     bool CapturedContact=false;
     bool CheckMouse=false, EmptyLootSilent=false, PrimaryKeptLoot=false, WheelForward=false, WheelBack=false;
     int32 MouseStep=0, MouseOrigin=0, MouseNext=0, MouseRounds=0, MouseAmmo=0;
@@ -287,6 +297,7 @@ private:
     float RallyContestedSeconds = 0, FirstCombatAt = -1, LastCombatAt = -1, FinalPairAt = -1, FinalPairCombatAt = -1;
     void Drive(int32 Id, float Dt);
     bool BareRoad(FVector2D XY, FVector& Surface) const;
+    bool CacheClear(const FVector& Ground) const;
     bool ClearShot(int32 Id, int32 Other) const;
     int32 AimTarget(int32 Id, float Angle, float Range) const;
     void Fire(int32 Id, int32 Aim, ECacheGear Gear, bool Loaded);

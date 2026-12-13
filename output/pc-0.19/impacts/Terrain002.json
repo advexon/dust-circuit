@@ -1,0 +1,31 @@
+{
+  "impacts": [
+    {
+      "type": "tree",
+      "clearApproach": true,
+      "mesh": "SM_Aspen",
+      "approachCm": 805.7484159985852,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.39425277709961,
+      "minCentreToFaceCm": 201.38632202148438,
+      "hullLoss": 28.332138061523438,
+      "passed": true
+    },
+    {
+      "type": "rock",
+      "clearApproach": true,
+      "mesh": "SM_Field_GraniteOutcrop",
+      "approachCm": 803.9111792590693,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.16063690185547,
+      "minCentreToFaceCm": 217.50135803222656,
+      "hullLoss": 28.042160034179688,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "arena": "Terrain002",
+  "requestedFixedHz": 60
+}

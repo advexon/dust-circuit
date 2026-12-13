@@ -1,6 +1,7 @@
 #include "CircuitRoyale.h"
 #include "CircuitBodyDamage.h"
 #include "CircuitField.h"
+#include "CircuitPlanting.h"
 #include "Components/PrimitiveComponent.h"
 #include "WheeledVehiclePawn.h"
 
@@ -22,16 +23,23 @@ void ACircuitRoyale::ChassisHit(UPrimitiveComponent* Chassis,AActor* Other,UPrim
     // velocities so matching speeds and sideways scrapes do not read as head-on crashes.
     const FVector Relative=First.ApproachVelocity-(Ram?Rigs[B].ApproachVelocity:FVector::ZeroVector);
     const float Closing=-FVector::DotProduct(Relative,N);
-    const auto* Last=First.RecentContacts.Find(Other);
+    const FCircuitRig::FContactKey Key(Other,Other->IsA<ACircuitPlanting>()?Contact.Item:INDEX_NONE);
+    const auto* Last=First.RecentContacts.Find(Key);
     if (Last && Clock-*Last<.48f)
     {
-        First.RecentContacts[Other]=Clock;
-        if(Ram) Rigs[B].RecentContacts.FindOrAdd(First.Car.Get())=Clock;
+        First.RecentContacts[Key]=Clock;
+        if(Ram) Rigs[B].RecentContacts.FindOrAdd({First.Car.Get(),INDEX_NONE})=Clock;
         return;
     }
     if (Closing<80.f) return;
-    First.RecentContacts.Add(Other,Clock);
-    if(Ram) {Rigs[B].RecentContacts.Add(First.Car.Get(),Clock); ++RamHits;} else ++WallHits;
+    First.RecentContacts.Add(Key,Clock);
+    ECircuitDamageCause Cause=Ram?ECircuitDamageCause::Ram:ECircuitDamageCause::Wall;
+    if(Ram) {Rigs[B].RecentContacts.Add({First.Car.Get(),INDEX_NONE},Clock); ++RamHits;}
+    else {
+        ++WallHits;
+        if(Other->ActorHasTag(TEXT("CircuitTree"))) { ++First.TreeContacts; Cause=ECircuitDamageCause::Tree; }
+        if(Other->ActorHasTag(TEXT("CircuitRock"))) { ++First.RockContacts; Cause=ECircuitDamageCause::Rock; }
+    }
     const float Energy=FMath::Square(FMath::Clamp((Closing-385.f)/1540.f,0.f,1.28f));
     const float Severity=FMath::Clamp(Closing/2100.f,.055f,1.f);
     Field->CrashImpact(P,N,Severity,First.Car.Get(),Ram?Other:nullptr);
@@ -58,6 +66,6 @@ void ACircuitRoyale::ChassisHit(UPrimitiveComponent* Chassis,AActor* Other,UPrim
         CrashRecords.Add({A,B,Closing,DA,DB,First.BodyDamage.IsValid() && First.BodyDamage->HasVisibleWear()});
     // Apply nonlethal damage before the knockout that could close the match.
     if(Ram && DB>0 && DB<Rigs[B].Hull) {Hurt(B,DB,A,ECircuitDamageCause::Ram,N); DB=0;}
-    if(DA>0) Hurt(A,DA,B,Ram?ECircuitDamageCause::Ram:ECircuitDamageCause::Wall,-N);
+    if(DA>0) Hurt(A,DA,B,Cause,-N);
     if(DB>0) Hurt(B,DB,A,ECircuitDamageCause::Ram,N);
 }

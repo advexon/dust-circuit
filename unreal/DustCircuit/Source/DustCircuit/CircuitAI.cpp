@@ -194,46 +194,80 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     }
     FVector2D AimPoint;
     FVector Desired=(Goal-Pos).GetSafeNormal2D();
+    // On the relay the direct line to a distant objective often cuts through
+    // several dense stands. Use the ploughed roads for transit, leaving the
+    // network for close pursuit, local pickups and urgent storm escapes.
+    const bool RelayTransit=Venue==1 && Enemy==INDEX_NONE && !Outside(Id) &&
+        FVector::DistSquared2D(Goal,Pos)>FMath::Square(10500.) && (!Retreat || Zone.Seconds>6.f);
     if(Venue>=4 && R.DistanceDriven<1550.f && Clock<3.f && FVector2D::DistSquared(FVector2D(Pos),R.StartExit)>22500.) {
         Desired=FVector(R.StartExit-FVector2D(Pos),0).GetSafeNormal2D();
         ++R.RoutedDecisions;
-    } else if((Venue>=4 || FollowingOrder) && R.RoutePlanner.DrivingAim(Venue,FVector2D(Pos),FVector2D(Goal),Speed,AimPoint)) {
+    } else if((Venue>=4 || FollowingOrder || RelayTransit) && R.RoutePlanner.DrivingAim(Venue,FVector2D(Pos),FVector2D(Goal),Speed,AimPoint)) {
         Desired=FVector(AimPoint-FVector2D(Pos),0).GetSafeNormal2D();
         ++R.RoutedDecisions;
     }
     if(Clock<R.EscapeUntil) Desired=R.EscapeDirection;
     else if(Desired.IsNearlyZero()) Desired=Fwd;
-    const float Look=FMath::Clamp(680+Speed*.95f,780.f,2600.f);
-    const float Deceleration=920.f*R.ContactGrip;
-    const float ReactionDistance=Speed*(ThinkDelay+.15f);
-    // Keep the steering fan local, but allow enough distance to stop on loose
-    // shoulders at cruise speed. Units are centimetres and seconds.
-    const float BrakeLook=FMath::Clamp(300.f+ReactionDistance+Speed*Speed/(2.f*Deceleration),Look,6800.f);
-    // Only forward speed contributes to braking distance. In reverse the brake pedal
-    // commands more reverse torque, so release it immediately after the escape window.
-    // Rank short, drivable headings on a fan. Traces use the same canyon collision as the tires.
-    const FVector Origin=Pos+FVector(0,0,98);
+    // Probe the width of the buggy in the local road plane. A horizontal trace
+    // sails over downhill rocks and disappears under an uphill treeline.
+    const FVector Up=Car->GetActorUpVector();
+    const auto Grade=[&](const FVector& Axis) -> float {
+        if(Up.Z<.58 || Clock-R.LastContactTime>.25f) return 0.f;
+        return FMath::Clamp(-FVector::DotProduct(Up,Axis)/Up.Z,-.85,.85);
+    };
+    const FVector RoadNormal=Up.Z>=.58 && Clock-R.LastContactTime<=.25f ? Up : FVector::UpVector;
+    const FVector Origin=Pos+RoadNormal*109.;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(CircuitSteering),true,Car);
-    // The roadway itself is drivable. A horizontal chassis probe otherwise mistakes uphill
-    // road surfaces for walls. Prop, vehicle and perimeter avoidance still apply.
     if(Field) for(const auto& Surface:Field->Surfaces) if(Surface) Query.AddIgnoredActor(Surface->GetOwner());
-    float BestRoute=-1.e8f,ForwardSpace=MAX_flt;
+    const FCollisionObjectQueryParams StaticObjects(ECC_WorldStatic);
+    const auto Clearance=[&](FVector Axis,float Range,float Width) -> float {
+        Axis.Z=Grade(Axis);
+        FHitResult Hit;
+        // A wide sphere also extends under the wheels. Keep this slab between
+        // bumper and roof in the road plane, so low scree remains traversable.
+        const auto Orientation=FRotationMatrix::MakeFromXZ(Axis,RoadNormal).ToQuat();
+        const auto Probe=FCollisionShape::MakeBox(FVector(42.,Width,53.));
+        if(!GetWorld()->SweepSingleByObjectType(Hit,Origin,Origin+Axis*Range,Orientation,StaticObjects,Probe,Query))
+            return MAX_flt;
+        if(Hit.bStartPenetrating && FVector::DotProduct(Axis,Hit.Normal)>=-.05) {
+            // When the safety margin touches a trunk, let the driver move away
+            // from it. Keep testing for the next obstacle on that same path.
+            const float Offset=FMath::Min(120.f,Range*.5f);
+            if(!GetWorld()->SweepSingleByObjectType(Hit,Origin+Axis*Offset,Origin+Axis*Range,Orientation,
+                    StaticObjects,FCollisionShape::MakeBox(FVector(36.,95.,49.)),Query)) return MAX_flt;
+            return Offset+Hit.Time*(Range-Offset);
+        }
+        return Hit.Time*Range;
+    };
+    const float Look=FMath::Clamp(800.f+Speed,850.f,3100.f);
+    const float Deceleration=FMath::Max(430.f,880.f*R.ContactGrip+540.f*FMath::Min(0.f,Grade(Fwd)));
+    const float ReactionDistance=Speed*(ThinkDelay+.2f);
+    const float StopDistance=ReactionDistance+Speed*Speed/(2.f*Deceleration);
+    const float BrakeLook=FMath::Clamp(340.f+StopDistance,Look,8500.f);
+    const float Width=118.f+FMath::Min(24.f,Speed*.01f);
+    const float ForwardSpace=Clearance(Fwd,BrakeLook,Width);
+    // Momentum carries a sliding buggy sideways even when the nose is clear.
+    float BrakeSpace=ForwardSpace;
+    if(Speed>700.f && FMath::Abs(FVector::DotProduct(Right,R.ApproachVelocity))>.16f*Speed) {
+        BrakeSpace=FMath::Min(BrakeSpace,Clearance(R.ApproachVelocity.GetSafeNormal2D(),BrakeLook,Width));
+    }
+    const float AimYaw=FMath::Atan2(FVector::DotProduct(Right,Desired),FVector::DotProduct(Fwd,Desired));
+    const bool HoldingSide=Clock<R.DetourUntil;
+    float BestRoute=-1.e8f,BestYaw=0.f,BestSpace=0.f;
     float LeftSpace=0.f,RightSpace=0.f;
-    FVector Direction=Fwd;
     for(float Angle : {0.f,24.f,-24.f,52.f,-52.f,82.f,-82.f})
     {
         const FVector Axis=Fwd.RotateAngleAxis(Angle,FVector::UpVector);
-        FHitResult H;
-        const float Range=Angle==0.f ? BrakeLook : Look;
-        const bool Blocked=GetWorld()->SweepSingleByObjectType(H,Origin,Origin+Axis*Range,FQuat::Identity,
-            FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(112),Query);
-        const float Clear=Blocked ? FMath::Min(1.f,H.Distance/Look) : 1.f;
-        if(Angle==0.f && Blocked) ForwardSpace=H.Distance;
+        // Sweep a chord of the turn instead of assuming instant steering lock.
+        const FVector Path=(Axis+Fwd*FMath::Min(.55f,.0002f*Speed)).GetSafeNormal2D();
+        const float Space=Angle==0.f ? ForwardSpace : Clearance(Path,Look,Width);
+        const float Clear=FMath::Min(1.f,Space/Look);
         if(Angle==52.f) RightSpace=Clear;
         if(Angle==-52.f) LeftSpace=Clear;
         float Score=1.8f*FVector::DotProduct(Axis,Desired)+2.8f*Clear-.18f*FMath::Abs(Angle)/82;
         if(Clear<.48f) Score-=2.4f;
-        if(ForwardSpace<Look && Angle*R.PreferSide>0.f) Score+=.12f;
+        if(ForwardSpace<Look && Angle*(HoldingSide ? R.DetourSide : R.PreferSide)>0.f)
+            Score+=HoldingSide ? .35f : .12f;
         for(int32 J=0;J<Rigs.Num();++J)
         {
             if(J==Id || !Rigs[J].Alive()) continue;
@@ -242,29 +276,37 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
             if(Along>0 && Along<850 && FMath::Abs(D.Z)<350. && (D-Axis*Along).SizeSquared2D()<FMath::Square(240.f))
                 Score-=Allied(Id,J) ? 2.4f : 1.35f;
         }
-        if(Score>BestRoute){BestRoute=Score; Direction=Axis;}
+        if(Score>BestRoute) { BestRoute=Score; BestYaw=FMath::DegreesToRadians(Angle); BestSpace=Space; }
     }
-    const float AimYaw=FMath::Atan2(FVector::DotProduct(Right,Desired),FVector::DotProduct(Fwd,Desired));
-    float Steer=FMath::Clamp((Direction.Equals(Fwd,.02f)?AimYaw:FMath::Atan2(FVector::DotProduct(Right,Direction),FVector::DotProduct(Fwd,Direction)))*1.06f,-1.f,1.f);
-    if(Clock>=R.CheckAt)
+    if(BestYaw==0.f && FMath::Abs(AimYaw)<.32f) {
+        // Smooth small corrections on open roads only. Never feed a rejected
+        // large goal angle back into the wheel when straight was the safe gap.
+        if(FMath::Abs(AimYaw)<.04f || Clearance(Desired,Look,Width)>=Look) BestYaw=AimYaw;
+    }
+    if(ForwardSpace<Look && BestSpace>ForwardSpace+80.f && FMath::Abs(BestYaw)>.3f && Clock>=R.ReversingUntil) {
+        R.DetourSide=FMath::Sign(BestYaw);
+        R.DetourUntil=Clock+.65f;
+        ++R.ObstacleDetours;
+    }
+    const float Steer=FMath::Clamp(BestYaw*1.06f,-1.f,1.f);
+    const bool Pinned=ForwardSpace<185.f && BestSpace<430.f && FMath::Abs(ForwardSpeed)<160.f && Clock>R.EscapeUntil+.75f;
+    if(Clock>=R.CheckAt || Pinned)
     {
         const bool Tipped=Car->GetActorUpVector().Z<.35f;
         const bool Stalled=FMath::Abs(ForwardSpeed)<250.f && FVector::DistSquared2D(Pos,R.LastCheck)<FMath::Square(240.f);
-        if(R.CheckAt>0 && Stalled && !Tipped)
+        bool Wedged=false;
+        if(R.CheckAt>0 && (Stalled || Pinned) && !Tipped)
         {
             // Turning the rear wheels' path to the left swings the nose right.
             // Choose both halves of the maneuver before backing out of a pocket.
             const bool Retry=R.RecoveryAttempts>0 && Clock-R.EscapeUntil<4.f;
             const float Preferred=Retry ? -R.PreferSide : R.PreferSide;
-            float BestEscape=-1.f,Room=0.f;
+            float BestEscape=-MAX_flt,Room=0.f;
             for(float Side : {-1.f,1.f}){
                 const FVector Back=(-Fwd-Right*(.55f*Side)).GetSafeNormal();
-                FHitResult Rear;
-                const bool Hit=GetWorld()->SweepSingleByObjectType(Rear,Origin,Origin+Back*860,FQuat::Identity,
-                    FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(102),Query);
-                const float Space=Hit?Rear.Time:1.f;
+                const float Space=FMath::Min(1.f,Clearance(Back,860.f,110.f)/860.f);
                 const float ExitSpace=Side>0.f ? RightSpace : LeftSpace;
-                const float Score=Space+ExitSpace+(Side==Preferred ? (Retry?.85f:.1f) : 0.f);
+                const float Score=Space+ExitSpace+(Side==Preferred ? (Retry?.6f:.1f) : 0.f)-(Space<.26f ? 1.4f : 0.f);
                 if(Score<=BestEscape) continue;
                 BestEscape=Score;
                 Room=Space;
@@ -273,33 +315,83 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
             }
             if(Retry) Car->GetMesh()->WakeAllRigidBodies();
             ++R.RecoveryAttempts;
+            // A grounded car can be balanced on its belly with all four
+            // wheels spinning. Reversing again won't restore tyre contact.
+            Wedged=Id!=0 && Retry && Stalled && R.RecoveryAttempts%3==0 &&
+                FVector::DistSquared2D(Pos,R.LastCheck)<FMath::Square(125.);
+            R.DetourUntil=0.f;
             R.PreferSide=-R.RecoverySteer;
             R.ReversingUntil=Clock+FMath::Lerp(.45f,Retry ? 1.9f : 1.4f,Room);
             R.EscapeUntil=R.ReversingUntil+1.65f;
         }
         R.LastCheck=Pos;
         R.CheckAt=FMath::Max(Clock+2.1f,R.EscapeUntil+.25f);
-        // Uprighting uses the same on-track recovery available to a human driver.
-        if(Tipped && FMath::Abs(ForwardSpeed)<220)
+        // For repeated stalls, lift the chassis on the spot and point down
+        // the open exit. If blocked, try a short step back or sideways. No
+        // forward shortcuts, crossing solids, or resetting into another car.
+        if((Tipped || Wedged) && Car->GetVelocity().SizeSquared()<FMath::Square(220.))
         {
-            FVector Surface;
-            if(BareRoad(FVector2D(Pos),Surface))
+            const FVector ExitAxis=Wedged ? R.EscapeDirection : Desired;
+            const FRotator Facing(0,ExitAxis.Rotation().Yaw,0);
+            const FVector Across=Wedged ? Right : FVector(-Desired.Y,Desired.X,0);
+            const FVector Along=Wedged ? Fwd : Desired;
+            for(const FVector& Offset : {FVector::ZeroVector,-Along*320.,Across*270.,-Across*270.,
+                    Wedged ? -Along*450. : Along*320.})
             {
+                FVector Surface;
+                if(!BareRoad(FVector2D(Pos+Offset),Surface) || FMath::Abs(Surface.Z-Pos.Z)>450.) continue;
+                const FVector Reset=Surface+FVector(0,0,120);
+                if(GetWorld()->OverlapAnyTestByObjectType(Reset,Facing.Quaternion(),StaticObjects,
+                        FCollisionShape::MakeBox(FVector(215,120,115)),Query)) continue;
+                if(Wedged) {
+                    if(!Offset.IsNearlyZero() && GetWorld()->SweepTestByObjectType(Origin,Reset,FQuat::Identity,
+                            StaticObjects,FCollisionShape::MakeSphere(64.f),Query)) continue;
+                    if(GetWorld()->SweepTestByObjectType(Reset,Reset+ExitAxis*420.,Facing.Quaternion(),StaticObjects,
+                            FCollisionShape::MakeBox(FVector(130,108,60)),Query)) continue;
+                }
+                if(Rigs.ContainsByPredicate([&](const FCircuitRig& Other) {
+                    return &Other!=&R && Other.Car.IsValid() && FVector::DistSquared2D(Reset,Other.Position())<FMath::Square(465.);
+                })) continue;
                 Car->GetMesh()->SetPhysicsLinearVelocity(FVector::ZeroVector);
                 Car->GetMesh()->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
-                Car->SetActorLocationAndRotation(Surface+FVector(0,0,120),FRotator(0,Desired.Rotation().Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
-                R.ReversingUntil=R.EscapeUntil=0.f;
+                Car->SetActorLocationAndRotation(Reset,Facing,false,nullptr,ETeleportType::TeleportPhysics);
+                Car->GetMesh()->WakeAllRigidBodies();
+                R.ReversingUntil=R.DetourUntil=0.f;
+                R.EscapeUntil=Wedged ? Clock+1.5f : 0.f;
+                R.CheckAt=Clock+2.5f;
+                R.LastCheck=Reset;
+                break;
             }
         }
+    }
+    if(R.ReversingUntil>Clock && ForwardSpeed<-80.f) {
+        const FVector Rear=(-Fwd+Right*(.35f*R.RecoverySteer)).GetSafeNormal();
+        const float RearStop=190.f-ForwardSpeed*(ThinkDelay+.12f)+FMath::Square(ForwardSpeed)/(2.f*Deceleration);
+        if(Clearance(Rear,RearStop,110.f)<RearStop && Clearance(-Fwd,RearStop,98.f)<RearStop) R.ReversingUntil=Clock;
     }
     const bool Reverse=R.ReversingUntil>Clock;
     const bool Transit=FVector::DistSquared2D(Goal,Pos)>FMath::Square(9500.f);
     const float Cruise=Transit?(Mountain()?3550.f:2850.f):(Retreat?2100.f:1400.f*(Enemy!=INDEX_NONE ? Pace.PursuitSpeedScale : 1.f));
     const float CornerSpeed=FMath::Min(1200.f*FMath::Sqrt(R.ContactGrip),Cruise-450.f);
     float Limit=FMath::Lerp(Cruise,CornerSpeed,FMath::Abs(Steer));
-    if(ForwardSpace<MAX_flt) {
-        const float Available=FMath::Max(70.f,ForwardSpace-215.f-ReactionDistance);
-        Limit=FMath::Min(Limit,FMath::Sqrt(2.f*Deceleration*Available));
+    // Leave room to turn on snow before both shoulders close. Ease off
+    // gradually as the gap narrows instead of repeatedly stabbing the brake.
+    if(Venue==1) {
+        const float Gap=FMath::Max(LeftSpace,RightSpace);
+        const float SafeLane=FMath::Lerp(980.f,2100.f,FMath::Clamp((Gap-.30f)/.70f,0.f,1.f));
+        if(Gap<1.f || HoldingSide) Limit=FMath::Min(Limit,SafeLane);
+    }
+    // Leave crawl speed for tight turns. In reverse the brake pedal doubles
+    // as the throttle, so release it as soon as the rear path closes.
+    // Once clear of a near miss, follow the open exit instead of crawling
+    // indefinitely because the previous direction is still obstructed.
+    const bool Exiting=Speed<590.f && BestSpace>710.f && FMath::Abs(Steer)>.35f;
+    const float ObstacleSpace=Exiting ? BestSpace : FMath::Min(BrakeSpace,BestSpace);
+    if(!Reverse && ObstacleSpace<MAX_flt) {
+        const float Available=FMath::Max(0.f,ObstacleSpace-200.f-ReactionDistance);
+        const float SafeSpeed=FMath::Max(280.f,FMath::Sqrt(2.f*Deceleration*Available));
+        if(SafeSpeed<Limit && Speed>SafeSpeed+(Id==0?260.f:160.f)) ++R.ObstacleBrakes;
+        Limit=FMath::Min(Limit,SafeSpeed);
     }
     if(!Reverse && TrafficLimit<Limit) { Limit=TrafficLimit; ++R.TrafficYields; }
     const int32 Aim=AimTarget(Id,Id==0 ? 20.f : Pace.AimCone,Pace.TriggerRange);
@@ -326,7 +418,7 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
     Move->SetHandbrakeInput(false);
     Move->SetSteeringInput(Reverse ? R.RecoverySteer : Steer);
     Move->SetThrottleInput(Reverse?0.f:FMath::Clamp((Limit-Speed)/360.f,.0f,.85f));
-    Move->SetBrakeInput(Reverse?1.f:FMath::Clamp((Speed-Limit-160)/700.f,0.f,.55f));
+    Move->SetBrakeInput(Reverse?1.f:FMath::Clamp((Speed-Limit-160)/700.f,0.f,ObstacleSpace<StopDistance?.9f:.55f));
     if(Aim!=R.Sighted){ R.Sighted=Aim; R.AimSince=Clock; R.MeasuredShotForLock=false; }
     const float LockedSeconds=Clock-R.AimSince;
     const int32 ShotsBefore=R.Shots;

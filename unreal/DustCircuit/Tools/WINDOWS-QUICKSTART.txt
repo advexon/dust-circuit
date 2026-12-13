@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.18.0
+DUST CIRCUIT  |  WINDOWS 0.19.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
@@ -27,7 +27,9 @@ Click a named landmark in the briefing to mark it. The heading-up minimap shows 
 In Duos and 5 vs 5, press G or D-pad down to call your squad to a marked landmark. Without a pin this uses the mountain supply rally or the nearest landmark. A team rally lasts one minute. Call the same destination again to cancel. Bot teammates drive toward safe rally points while clear of combat. Your own waypoint takes priority on your map.
 
 DRIVING AND LOOT
-Loose soil and snow slow the buggy as it coasts. Each tire changes grip as it crosses a road edge. Tap Space while turning at speed to slide the rear, then release it and ease the steering to regain grip. Glancing contact costs little hull. Hard wall strikes hurt, and in a ram your front bumper takes less damage than your side or rear. Teammates can push each other safely. Scrapes mark impacts and engine smoke signals low hull. A camera-relative indicator shows where a hit came from. Storm warnings show hull drain per second. A repair kit restores hull and reduces visible damage.
+Loose soil and snow slow the buggy as it coasts. Each tire changes grip as it crosses a road edge. Tap Space while turning at speed to slide the rear, then release it and ease the steering to regain grip.
+
+Tree trunks and boulders can stop your buggy. You can pass under branches and roll over small stones. Slow down before cutting through the woods, especially on a downhill slope. The dashboard identifies hits on trees, rocks and walls. Glancing contact costs little hull. In a ram your front bumper takes less damage than your side or rear. Teammates can push each other safely. Scrapes mark impacts and engine smoke signals low hull. A camera-relative indicator shows where a hit came from. Storm warnings show hull drain per second. A repair kit restores hull and reduces visible damage.
 
 The standard blaster stays fitted. The mounted loot weapons and the illustrated inventory slots follow your loadout. The sight opens with a shot and flashes an amber X on a confirmed hit.
 

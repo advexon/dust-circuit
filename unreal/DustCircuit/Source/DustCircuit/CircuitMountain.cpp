@@ -9,6 +9,10 @@ bool ACircuitRoyale::BuildMountainGrid(TArray<FVector>& Slots,TArray<float>& Hea
     TArray<FApproach> Options;
     TArray<AActor*> Stops;
     UGameplayStatics::GetAllActorsWithTag(this,TEXT("SurveyedDepot"),Stops);
+    TArray<AActor*> Terrain;
+    UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGround"),Terrain);
+    FCollisionQueryParams Launch(SCENE_QUERY_STAT(RallyGridClearance),false);
+    Launch.AddIgnoredActors(Terrain);
     FCircuitRoadPlanner Planner;
     for(const AActor* Stop:Stops) {
         const FVector Pos=Stop->GetActorLocation();
@@ -52,11 +56,14 @@ bool ACircuitRoyale::BuildMountainGrid(TArray<FVector>& Slots,TArray<float>& Hea
                 Positions[Lane].Z+=125;
                 const FVector Facing(P.Toward*(Together || !Lane ? 1.:-1.),0.);
                 Yaws[Lane]=Facing.Rotation().Yaw;
-                // Ignore the terrain itself but reject scenery intruding into a buggy's start.
-                FCollisionQueryParams Query(SCENE_QUERY_STAT(RallyGridClearance),true);
-                if(MountainSurface) Query.AddIgnoredActor(MountainSurface->GetOwner());
-                if(GetWorld()->OverlapBlockingTestByChannel(Positions[Lane]+FVector(0,0,45),Facing.Rotation().Quaternion(),
-                        ECC_Visibility,FCollisionShape::MakeBox(FVector(190,96,55)),Query)){ Clear=false;break; }
+                // Check the full body from wheel height through the roof and the
+                // first eight metres of travel. Follow the grade on steep starts.
+                FVector Exit;
+                if(!BareRoad(XY+FVector2D(Facing)*800.,Exit) ||
+                   GetWorld()->SweepTestByObjectType(Positions[Lane],Exit+FVector(0,0,125),Facing.Rotation().Quaternion(),
+                        FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeBox(FVector(220,125,125)),Launch)){
+                    Clear=false;break;
+                }
             }
             if(!Clear) continue;
             for(int Lane=0;Lane<2;++Lane) {
@@ -83,10 +90,14 @@ void ACircuitRoyale::StockRally()
         Approaches.Add(Dir);
     }
     auto CacheAt=[this](const FVector2D& XY) {
-        FVector Ground;
-        if(!BareRoad(XY,Ground)) return;
-        PlaceCache(Ground,ECacheGear::Repeater,0,false);
-        Caches.Last().AtRally=true;Caches.Last().AtDepot=true;++RallyCrates;
+        for(int Attempt=0;Attempt<=8;++Attempt) {
+            const FVector2D Offset=FVector2D(Attempt ? 350. : 0.,0.).GetRotated(45.*Attempt);
+            FVector Ground;
+            if(!BareRoad(XY+Offset,Ground) || !CacheClear(Ground)) continue;
+            PlaceCache(Ground,ECacheGear::Repeater,0,false);
+            Caches.Last().AtRally=true;Caches.Last().AtDepot=true;++RallyCrates;
+            break;
+        }
     };
     CacheAt(Destination);
     for(const auto& Dir:Approaches) {

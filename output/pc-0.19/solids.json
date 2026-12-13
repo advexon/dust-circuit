@@ -1,0 +1,44 @@
+{
+  "CinderBasin": {
+    "rockGroups": 4997,
+    "trees": 587,
+    "planted": 4786
+  },
+  "WhiteoutRelay": {
+    "disabledHidden": 492,
+    "rockGroups": 4202,
+    "trees": 6742,
+    "planted": 9970
+  },
+  "TidebreakPort": {
+    "rockGroups": 1827,
+    "planted": 2259,
+    "trees": 432
+  },
+  "EmberCaldera": {
+    "rockGroups": 5939,
+    "planted": 5218,
+    "trees": 520
+  },
+  "Terrain001": {
+    "rockGroups": 8570,
+    "trees": 11017,
+    "planted": 16657
+  },
+  "Terrain002": {
+    "rockGroups": 8800,
+    "trees": 14050,
+    "planted": 19840
+  },
+  "OsmicRally": {
+    "disabledHidden": 821,
+    "rockGroups": 998,
+    "trees": 1885,
+    "planted": 1840
+  },
+  "SmallCircuit": {
+    "rockGroups": 844,
+    "trees": 1669,
+    "planted": 2154
+  }
+}

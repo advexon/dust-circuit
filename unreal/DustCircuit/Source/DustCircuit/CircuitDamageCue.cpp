@@ -23,6 +23,8 @@ void ACircuitHUD::DrawDamageCue(const FCircuitRaceView& Race,float S)
         case ECircuitDamageCause::Missile: Label=TEXT("MISSILE BLAST");Capture=TEXT("hit-missile");break;
         case ECircuitDamageCause::Ram: Label=TEXT("RAM");Capture=TEXT("hit-ram");break;
         case ECircuitDamageCause::Wall: Label=TEXT("WALL IMPACT");Capture=TEXT("hit-wall");break;
+        case ECircuitDamageCause::Tree: Label=TEXT("TREE IMPACT");Capture=TEXT("hit-tree");break;
+        case ECircuitDamageCause::Rock: Label=TEXT("ROCK IMPACT");Capture=TEXT("hit-rock");break;
         default: return;
     }
     const auto Center=FVector2D(Canvas->SizeX,Canvas->SizeY)*.5;

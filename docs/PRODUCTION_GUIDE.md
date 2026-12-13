@@ -4,8 +4,8 @@ Open `unreal/DustCircuit/DustCircuit.uproject` with Unreal Engine 5.5.1. The edi
 
 ```powershell
 $engine = 'D:/Program Files/Epic Games/UE_5.5'
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-018 -Configuration Shipping
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-018-Development -Configuration Development
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-019 -Configuration Shipping
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-019-Development -Configuration Development
 ```
 
 Build the configurations sequentially because UAT uses the same staging directory. The script cooks the eight levels and their runtime content, stages IoStore and the UE prerequisites, includes player instructions and credits, and creates a portable ZIP. The Shipping launcher handles DX12 startup and its DX11 retry. The Development build uses Epic's bootstrap executable. Both run from the extracted Windows directory.
@@ -15,25 +15,27 @@ Build the configurations sequentially because UAT uses the same staging director
 The playtests use private user directories. The regression runner launches the actual Unreal executable, drives the simulation through real controls and validates the completed match reports. It can run multiple matches concurrently for functionality. Use an isolated real-time match for performance. The Python checks use Pillow and the resource sampler requires psutil. On NVIDIA systems the sampler also uses nvidia-smi.
 
 ```powershell
-$game = '../../release/Dust-Circuit-PC-018/Windows/DustCircuit.exe'
-$dev = '../../release/Dust-Circuit-PC-018-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
-python Tools/Production/audit_sources.py ../../output/pc-0.18/source-audit.json
+$game = '../../release/Dust-Circuit-PC-019/Windows/DustCircuit.exe'
+$dev = '../../release/Dust-Circuit-PC-019-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
+python Tools/Production/audit_sources.py ../../output/pc-0.19/source-audit.json
 python Tools/playtest-look.py --exe $game --venue 0 1 2 3 4 5 6 7
 python Tools/playtest-matrix.py --exe $game --output Saved/TestMatrix --workers 4
 python Tools/playtest-practice.py --exe $game --click-return --livery 3
 python Tools/playtest-handling.py --exe $game --fixed-hz 30
 python Tools/playtest-collisions.py --exe $game
-python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.18/driving-audio
+python Tools/playtest-scenery.py --exe $game --output ../../output/pc-0.19/impacts
+python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.19/matches --representative --workers 2
+python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.19/driving-audio
 python Tools/playtest-armory.py --exe $game
-python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.18/quality/tiers.json
-python Tools/Production/benchmark_windows.py $game ../../output/pc-0.18/after
-python Tools/Production/profile_windows.py $dev ../../output/pc-0.18/profiling D:/DustCircuit-Production
-python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.18/media/menu
+python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.19/quality/tiers.json
+python Tools/Production/benchmark_windows.py $game ../../output/pc-0.19/after
+python Tools/Production/profile_windows.py $dev ../../output/pc-0.19/profiling D:/DustCircuit-Production
+python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.19/media/menu
 python Tools/playtest-liveries.py --exe $game
 python Tools/playtest-liveries.py --exe $game --inspect
 python Tools/playtest-player-settings.py --exe $game
 python Tools/playtest-network.py --exe $game --arena TidebreakPort --mode duos --seed 91431 --verify-squad --verify-liveries --width 1280 --height 720
-python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-018/Windows ../../release/Dust-Circuit-PC-018-Windows.zip ../../output/pc-0.18/package.json
+python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-019/Windows ../../release/Dust-Circuit-PC-019-Windows.zip ../../output/pc-0.19/package.json
 ```
 
 Use a fresh matrix output directory after recompilation. The resume index compares the build signature before accepting stored results.
@@ -67,6 +69,7 @@ node Tools/Production/grow_broadleaf.mjs
 node Tools/Production/grow_meadow.mjs
 Invoke-DistrictAuthoring Tools/Production/bake_habitat.py
 Invoke-DistrictAuthoring Tools/Production/author_landscape.py
+Invoke-DistrictAuthoring Tools/Production/solid_scenery.py
 Invoke-DistrictAuthoring Tools/DepotArt/inventory_depot.py
 python Tools/Production/build_asset_registry.py
 ```
@@ -81,7 +84,9 @@ The packaged game uses the checked-in assets. Regenerating just the forest on ex
 
 Compile the Editor target before the landscape pass so the native `CircuitPlanting` actor and editor wind binding are available. Generate the two circuit distance fields before building the materials. The ground commandlet can be used on its own for a surface-only update. The habitat commandlet builds the grass clumps and two mountain ranges. The landscape commandlet uses `DistrictGround` triangles for slope and elevation, avoiding safety planes, roads, starting grids and key site footprints. It also builds the broadleaf trees and roadside gates. Use `-ReusePlanting` only after those meshes have been generated.
 
-The final commandlet replaces its own `CircuitLand18` actors and reopens all eight levels. Check for `CANOPY_WIND_BOUND` when rebuilding foliage and `LANDSCAPE_VERIFIED` when placing it. Compare `Saved/PC018-landscape.json` with the [placement inventory](../output/pc-0.18/landscape.json). The two mountains are independent of the drivable ground. The extra foliage, boulders and markers have no collision.
+The landscape commandlet replaces its own `CircuitLand18` actors and reopens all eight levels. Check for `CANOPY_WIND_BOUND` when rebuilding foliage and `LANDSCAPE_VERIFIED` when placing it. Compare `Saved/PC018-landscape.json` with the [placement inventory](../output/pc-0.18/landscape.json). The two mountains are independent of the drivable ground. Run `solid_scenery.py` last after changing trees, stones or planting. It fits capsules to trunks and convex hulls to the new stones, restores world-static blocking on visible trees and rocks, disables retired tree anchors, then reloads all levels and checks the saved collision settings. Pass `-VerifyOnly` to check existing levels without rewriting them. The output is `Saved/PC019-solids.json`. Grass, flowers and the new road markers stay decorative.
+
+The packaged `-CircuitSceneryCheck` test uses real planted trees and outcrops on each course. For each impact, the driver must make contact, lose hull and stay on the approach side of the obstacle face. The match reports record detour and brake decisions separately from physical contacts. A driver can make multiple decisions during one pass.
 
 ## Workshop portraits
 

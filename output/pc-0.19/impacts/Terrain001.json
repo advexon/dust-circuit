@@ -1,0 +1,31 @@
+{
+  "impacts": [
+    {
+      "type": "tree",
+      "clearApproach": true,
+      "mesh": "SM_BlackSpruce",
+      "approachCm": 803.7263789429321,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.46800231933594,
+      "minCentreToFaceCm": 197.2947998046875,
+      "hullLoss": 28.423988342285156,
+      "passed": true
+    },
+    {
+      "type": "rock",
+      "clearApproach": true,
+      "mesh": "SM_Field_GraniteOutcrop",
+      "approachCm": 797.1596108395315,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.681678771972656,
+      "minCentreToFaceCm": 223.31378173828125,
+      "hullLoss": 28.690940856933594,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "arena": "Terrain001",
+  "requestedFixedHz": 60
+}

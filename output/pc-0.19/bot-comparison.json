@@ -1,0 +1,279 @@
+{
+  "firstBuild": "fd8b6e7915a670f21b8ec246bba69baff89c52719472e77b0895d8344f320cfe",
+  "beforeRelayBuild": "66e745eda7931ff6725d96b18784ae354ee8be29966b2183aa5a76dddd8ca8dd",
+  "finalBuild": "972ffe1922b3ab50422fd66cedff8bff2802e64cb0c4e1f5967ee5dc122e4623",
+  "bots": {
+    "CinderBasin": {
+      "district": "Cinder Basin",
+      "mode": "solo",
+      "first": {
+        "botDecisions": 6423,
+        "obstacleDetours": 1160,
+        "obstacleBrakes": 187,
+        "treeContacts": 0,
+        "rockContacts": 18,
+        "recoveryAttempts": 50,
+        "drivenMetres": 8541.854858398438,
+        "minDistanceM": 623.3453979492188
+      },
+      "beforeRelay": {
+        "botDecisions": 3880,
+        "obstacleDetours": 660,
+        "obstacleBrakes": 120,
+        "treeContacts": 1,
+        "rockContacts": 2,
+        "recoveryAttempts": 17,
+        "drivenMetres": 5939.705718994141,
+        "minDistanceM": 285.04803466796875
+      },
+      "final": {
+        "botDecisions": 3971,
+        "obstacleDetours": 395,
+        "obstacleBrakes": 126,
+        "treeContacts": 1,
+        "rockContacts": 6,
+        "recoveryAttempts": 10,
+        "drivenMetres": 7211.835998535156,
+        "minDistanceM": 674.1328735351562
+      }
+    },
+    "WhiteoutRelay": {
+      "district": "Whiteout Relay",
+      "mode": "duos",
+      "first": {
+        "botDecisions": 8554,
+        "obstacleDetours": 1696,
+        "obstacleBrakes": 358,
+        "treeContacts": 28,
+        "rockContacts": 4,
+        "recoveryAttempts": 67,
+        "drivenMetres": 10256.057678222656,
+        "minDistanceM": 766.8480834960938
+      },
+      "beforeRelay": {
+        "botDecisions": 7450,
+        "obstacleDetours": 1782,
+        "obstacleBrakes": 228,
+        "treeContacts": 40,
+        "rockContacts": 10,
+        "recoveryAttempts": 69,
+        "drivenMetres": 8268.005722045898,
+        "minDistanceM": 220.3976287841797
+      },
+      "final": {
+        "botDecisions": 8631,
+        "obstacleDetours": 1339,
+        "obstacleBrakes": 199,
+        "treeContacts": 40,
+        "rockContacts": 13,
+        "recoveryAttempts": 44,
+        "drivenMetres": 11683.211181640625,
+        "minDistanceM": 837.3389892578125
+      }
+    },
+    "TidebreakPort": {
+      "district": "Tidebreak Port",
+      "mode": "5v5",
+      "first": {
+        "botDecisions": 4396,
+        "obstacleDetours": 273,
+        "obstacleBrakes": 80,
+        "treeContacts": 0,
+        "rockContacts": 0,
+        "recoveryAttempts": 9,
+        "drivenMetres": 7744.4896240234375,
+        "minDistanceM": 803.1689453125
+      },
+      "beforeRelay": {
+        "botDecisions": 4937,
+        "obstacleDetours": 306,
+        "obstacleBrakes": 73,
+        "treeContacts": 0,
+        "rockContacts": 2,
+        "recoveryAttempts": 9,
+        "drivenMetres": 8839.238525390625,
+        "minDistanceM": 777.452392578125
+      },
+      "final": {
+        "botDecisions": 5012,
+        "obstacleDetours": 440,
+        "obstacleBrakes": 74,
+        "treeContacts": 0,
+        "rockContacts": 3,
+        "recoveryAttempts": 15,
+        "drivenMetres": 8404.801452636719,
+        "minDistanceM": 688.3516845703125
+      }
+    },
+    "EmberCaldera": {
+      "district": "Ember Caldera",
+      "mode": "solo",
+      "first": {
+        "botDecisions": 6551,
+        "obstacleDetours": 828,
+        "obstacleBrakes": 210,
+        "treeContacts": 0,
+        "rockContacts": 8,
+        "recoveryAttempts": 34,
+        "drivenMetres": 8730.309326171875,
+        "minDistanceM": 575.0902099609375
+      },
+      "beforeRelay": {
+        "botDecisions": 4645,
+        "obstacleDetours": 580,
+        "obstacleBrakes": 79,
+        "treeContacts": 0,
+        "rockContacts": 7,
+        "recoveryAttempts": 18,
+        "drivenMetres": 7479.093658447266,
+        "minDistanceM": 336.6111145019531
+      },
+      "final": {
+        "botDecisions": 5635,
+        "obstacleDetours": 981,
+        "obstacleBrakes": 126,
+        "treeContacts": 0,
+        "rockContacts": 15,
+        "recoveryAttempts": 20,
+        "drivenMetres": 8310.91064453125,
+        "minDistanceM": 617.1712646484375
+      }
+    },
+    "Terrain001": {
+      "district": "Granite Pass",
+      "mode": "duos",
+      "first": {
+        "botDecisions": 13459,
+        "obstacleDetours": 2310,
+        "obstacleBrakes": 378,
+        "treeContacts": 3,
+        "rockContacts": 1,
+        "recoveryAttempts": 391,
+        "drivenMetres": 6671.532402038574,
+        "minDistanceM": 71.71358489990234
+      },
+      "beforeRelay": {
+        "botDecisions": 6115,
+        "obstacleDetours": 814,
+        "obstacleBrakes": 194,
+        "treeContacts": 7,
+        "rockContacts": 3,
+        "recoveryAttempts": 18,
+        "drivenMetres": 6471.65869140625,
+        "minDistanceM": 278.816162109375
+      },
+      "final": {
+        "botDecisions": 5127,
+        "obstacleDetours": 526,
+        "obstacleBrakes": 136,
+        "treeContacts": 3,
+        "rockContacts": 1,
+        "recoveryAttempts": 9,
+        "drivenMetres": 5416.859436035156,
+        "minDistanceM": 311.5003967285156
+      }
+    },
+    "Terrain002": {
+      "district": "Slate Highlands",
+      "mode": "duos",
+      "first": {
+        "botDecisions": 12826,
+        "obstacleDetours": 2111,
+        "obstacleBrakes": 412,
+        "treeContacts": 2,
+        "rockContacts": 1,
+        "recoveryAttempts": 487,
+        "drivenMetres": 4920.462371826172,
+        "minDistanceM": 280.0216979980469
+      },
+      "beforeRelay": {
+        "botDecisions": 5180,
+        "obstacleDetours": 824,
+        "obstacleBrakes": 268,
+        "treeContacts": 4,
+        "rockContacts": 0,
+        "recoveryAttempts": 12,
+        "drivenMetres": 6943.016082763672,
+        "minDistanceM": 366.4574890136719
+      },
+      "final": {
+        "botDecisions": 5503,
+        "obstacleDetours": 934,
+        "obstacleBrakes": 294,
+        "treeContacts": 5,
+        "rockContacts": 1,
+        "recoveryAttempts": 17,
+        "drivenMetres": 6628.71875,
+        "minDistanceM": 257.36151123046875
+      }
+    },
+    "OsmicRally": {
+      "district": "Osmic Rally",
+      "mode": "duos",
+      "first": {
+        "botDecisions": 4622,
+        "obstacleDetours": 535,
+        "obstacleBrakes": 52,
+        "treeContacts": 0,
+        "rockContacts": 0,
+        "recoveryAttempts": 7,
+        "drivenMetres": 6594.566955566406,
+        "minDistanceM": 193.69436645507812
+      },
+      "beforeRelay": {
+        "botDecisions": 3486,
+        "obstacleDetours": 374,
+        "obstacleBrakes": 15,
+        "treeContacts": 0,
+        "rockContacts": 0,
+        "recoveryAttempts": 4,
+        "drivenMetres": 4429.364822387695,
+        "minDistanceM": 169.23452758789062
+      },
+      "final": {
+        "botDecisions": 5289,
+        "obstacleDetours": 569,
+        "obstacleBrakes": 21,
+        "treeContacts": 0,
+        "rockContacts": 0,
+        "recoveryAttempts": 8,
+        "drivenMetres": 6858.783386230469,
+        "minDistanceM": 230.54586791992188
+      }
+    },
+    "SmallCircuit": {
+      "district": "Pavel Circuit",
+      "mode": "5v5",
+      "first": {
+        "botDecisions": 3422,
+        "obstacleDetours": 474,
+        "obstacleBrakes": 25,
+        "treeContacts": 0,
+        "rockContacts": 0,
+        "recoveryAttempts": 12,
+        "drivenMetres": 3904.1009216308594,
+        "minDistanceM": 293.03729248046875
+      },
+      "beforeRelay": {
+        "botDecisions": 3548,
+        "obstacleDetours": 676,
+        "obstacleBrakes": 46,
+        "treeContacts": 0,
+        "rockContacts": 0,
+        "recoveryAttempts": 8,
+        "drivenMetres": 4661.398262023926,
+        "minDistanceM": 121.1540756225586
+      },
+      "final": {
+        "botDecisions": 4687,
+        "obstacleDetours": 581,
+        "obstacleBrakes": 37,
+        "treeContacts": 0,
+        "rockContacts": 0,
+        "recoveryAttempts": 21,
+        "drivenMetres": 5153.951873779297,
+        "minDistanceM": 302.06146240234375
+      }
+    }
+  }
+}

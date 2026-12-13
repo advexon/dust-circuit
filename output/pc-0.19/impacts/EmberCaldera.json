@@ -1,0 +1,31 @@
+{
+  "impacts": [
+    {
+      "type": "tree",
+      "clearApproach": true,
+      "mesh": "SM_Acacia",
+      "approachCm": 804.5418465024753,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.75254821777344,
+      "minCentreToFaceCm": 214.5228271484375,
+      "hullLoss": 28.779762268066406,
+      "passed": true
+    },
+    {
+      "type": "rock",
+      "clearApproach": true,
+      "mesh": "SM_Field_GraniteOutcrop",
+      "approachCm": 812.0953251348401,
+      "contacts": 1,
+      "matchingCue": true,
+      "closingKmh": 59.332908630371094,
+      "minCentreToFaceCm": 203.43368530273438,
+      "hullLoss": 28.25585174560547,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "arena": "EmberCaldera",
+  "requestedFixedHz": 60
+}

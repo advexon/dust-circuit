@@ -10,6 +10,15 @@ namespace
 {
 constexpr int32 Charges[]={16,2,5,1};
 
+// Match chassis physics, including simple trunk and boulder hulls. A road
+// can slope through the probe volume and is not an obstacle.
+FCollisionQueryParams CacheObstacles(const ACircuitField& Field)
+{
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(CacheClearance),false);
+    for(const auto& Surface:Field.Surfaces) if(Surface) Query.AddIgnoredActor(Surface->GetOwner());
+    return Query;
+}
+
 UStaticMeshComponent* FitMesh(AActor* Owner,UStaticMesh* Mesh,const FVector& Offset)
 {
     auto* C=NewObject<UCircuitEquipmentMesh>(Owner);
@@ -80,15 +89,22 @@ void ACircuitRoyale::PlaceCache(FVector Spot,ECacheGear Gear,int32 Rounds,bool I
     Caches.Add(Cache);
 }
 
+bool ACircuitRoyale::CacheClear(const FVector& Ground) const
+{
+    // A box may fit beside a rock even when the buggy cannot collect it.
+    return !GetWorld()->OverlapAnyTestByObjectType(Ground+FVector(0,0,110),FQuat::Identity,
+        FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeBox(FVector(155,155,110)),CacheObstacles(*Field));
+}
+
 void ACircuitRoyale::PopulateCaches()
 {
+    const auto Obstacles=CacheObstacles(*Field);
     for(int32 I=0;I<Rigs.Num();++I)
     {
         const auto& R=Rigs[I];
         const FVector2D Center(R.Position()), Forward(R.Car->GetActorForwardVector().GetSafeNormal2D());
         for(int32 Lane=0;Lane<2;++Lane)
         {
-            
             for(int32 Attempt=0;Attempt<20;++Attempt)
             {
                 const float Angle=Attempt==0 ? 0.f : (Attempt%2 ? 1.f:-1.f)*((Attempt+1)/2)*8.f;
@@ -97,6 +113,9 @@ void ACircuitRoyale::PopulateCaches()
                 FVector Ground;
                 if(!BareRoad(XY,Ground)) continue;
                 if(Caches.ContainsByPredicate([&](const FCircuitCache& C){return FVector::DistSquared2D(C.Position,Ground)<FMath::Square(410.f);})) continue;
+                // A clear endpoint alone can leave the opening pickup behind a trunk.
+                if(GetWorld()->SweepTestByObjectType(R.Position(),Ground+FVector(0,0,115),FQuat::Identity,
+                    FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(145.f),Obstacles)) continue;
                 PlaceCache(Ground,ECacheGear::Repeater,0,false);
                 break;
             }
@@ -105,12 +124,22 @@ void ACircuitRoyale::PopulateCaches()
     TArray<AActor*> Stops;
     UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictDepot"),Stops);
     for(AActor* Stop:Stops){
-        FVector Ground;
-        if(Stop->ActorHasTag(TEXT("SurveyedDepot"))) Ground=Stop->GetActorLocation();
-        else if(!BareRoad(FVector2D(Stop->GetActorLocation()),Ground)) continue;
-        PlaceCache(Ground,ECacheGear::Repeater,0,false);
-        Caches.Last().AtDepot=true;
-        ++DepotCount;
+        const FVector Anchor=Stop->GetActorLocation();
+        // Keep surveyed stops exactly where authored unless blocked. Search
+        // two nearby rings without advancing the seeded loot sequence.
+        for(int Attempt=0;Attempt<=16;++Attempt) {
+            FVector Ground=Anchor;
+            if(Attempt || !Stop->ActorHasTag(TEXT("SurveyedDepot"))) {
+                const int Ring=(Attempt+7)/8;
+                const FVector2D Offset=FVector2D(350.*Ring,0.).GetRotated(45.*Attempt);
+                if(!BareRoad(FVector2D(Anchor)+Offset,Ground)) continue;
+            }
+            if(!CacheClear(Ground)) continue;
+            PlaceCache(Ground,ECacheGear::Repeater,0,false);
+            Caches.Last().AtDepot=true;
+            ++DepotCount;
+            break;
+        }
     }
 }
 
@@ -182,7 +211,8 @@ void ACircuitRoyale::DropLoadout(int32 Id)
         FVector Ground;bool Found=false;
         for(int Attempt=0;Attempt<16;++Attempt) {
             const double A=I*2*PI/3+Attempt*2.4;
-            if(BareRoad(FVector2D(R.Position())+FVector2D(FMath::Cos(A),FMath::Sin(A))*(330+Attempt*45),Ground)){Found=true;break;}
+            if(BareRoad(FVector2D(R.Position())+FVector2D(FMath::Cos(A),FMath::Sin(A))*(330+Attempt*45),Ground)
+               && CacheClear(Ground)){Found=true;break;}
         }
         if(!Found) {
             double Nearest=DBL_MAX;
