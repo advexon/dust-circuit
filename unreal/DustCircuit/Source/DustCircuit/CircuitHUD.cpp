@@ -73,6 +73,7 @@ void ACircuitDriver::BeginPlay()
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitDisplayCheck"))) RunDisplayCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitPreferencesCheck"))) RunPreferencesCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitControllerDriveCheck"))) RunControllerDriveCheck();
+    if(FParse::Param(FCommandLine::Get(),TEXT("CircuitLookCheck"))) RunLookCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitLiveryCheck"))) RunLiveryCheck();
 }
 

@@ -43,6 +43,7 @@ private:
     void AdjustOption(FName Name,int32 Direction);
     void RunPreferencesCheck();
     void RunControllerDriveCheck();
+    void RunLookCheck();
     void RunLiveryCheck();
     void SetMasterVolume();
     void ReadDisplay();

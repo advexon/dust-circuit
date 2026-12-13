@@ -2,9 +2,11 @@
 
 An online and offline vehicle battle royale for Unreal Engine 5.5.1 on Windows. Choose from eight districts. The four original districts span 2 km per side, Granite Pass and Slate Highlands span 4 km per side, Osmic Rally spans 800 m, and Pavel Circuit spans 600 m. Each has seven named landmarks. Ten buggies enter each match. Select Solo for free-for-all, Duos for five pairs or 5 vs 5 for two squads. The host and guests can occupy all ten seats. AI drives available buggies. A team wins when every opposing team has been eliminated. Teammates can finish the match after your buggy is wrecked.
 
-## Windows 0.15.0
+## Windows 0.15.1
 
-[What changed and how it was tested](../../output/pc-0.15/PLAYTEST.md)
+Move the mouse up or down to tilt the chase or hood view. Looking down swings the chase camera above the buggy. The view holds its angle until you move the mouse again. Click the middle mouse button to level the view or press **Tab** to switch cameras. Scrolling still changes the selected loot slot. Camera tilt leaves the buggy's firing direction unchanged.
+
+[Camera playtest](../../output/pc-0.15.1/PLAYTEST.md) · [Previous graphics and gameplay update (0.15.0)](../../output/pc-0.15/PLAYTEST.md)
 
 Road wear, storage tanks, service buildings, cargo fittings, supply crates and lighting have been updated across the districts. The minimap now measures edge directions from the buggy at all speeds. Guest controls include camera switching and recovery. Map replays use the final replicated standings.
 
@@ -14,7 +16,7 @@ Choose Factory, Foundry, Breakwater, Alpine or Night Signal in the district brie
 
 The buggy now revs under throttle and changes gear automatically at 4,300 RPM. Rolling tires and sliding tires have distinct sounds on sand, snow and pavement. Choose a district and match format in the briefing, then deploy your buggy. Driving School teaches crate pickups, inventory selection and firing a mounted weapon. During a match, the sound of a glancing hit, a heavy impact or a breaking crate helps identify what your buggy has struck. Adjust music and master volume separately in Options.
 
-[Windows player build](../../release/Dust-Circuit-PC-015-Windows.zip) · [Windows Development build](../../release/Dust-Circuit-PC-015-Development-Windows.zip) · [Driving audio comparison](../../output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg)
+[Windows player build](../../release/Dust-Circuit-PC-0151-Windows.zip) · [Windows Development build](../../release/Dust-Circuit-PC-0151-Development-Windows.zip) · [Driving audio comparison](../../output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg)
 
 ## Windows 0.9.0
 
@@ -34,7 +36,7 @@ Use G or D-pad down in Duos and 5 vs 5 to rally your team. Mark a landmark first
 
 ## Play with friends
 
-Give each player the same [Windows ZIP](../../release/Dust-Circuit-PC-015-Windows.zip). Extract it and run `DustCircuit.exe`. The host selects a district and format, clicks **Host** (H) and waits in the grid. Guests click **Join** (J), select a nearby lobby or enter a host address. The host presses **Enter** when everyone has joined. Empty seats fill with bots. The first guest joins the host in Duos and the opposing squad in 5 vs 5.
+Give each player the same [Windows ZIP](../../release/Dust-Circuit-PC-0151-Windows.zip). Extract it and run `DustCircuit.exe`. The host selects a district and format, clicks **Host** (H) and waits in the grid. Guests click **Join** (J), select a nearby lobby or enter a host address. The host presses **Enter** when everyone has joined. Empty seats fill with bots. The first guest joins the host in Duos and the opposing squad in 5 vs 5.
 
 On the same network, guests can enter the LAN address displayed in the host lobby. Across the internet use a reachable host name or IPv4 address. If the host is behind a router, the path to the host PC must allow inbound UDP on the game port, normally 7777. A routed private network is another option. A host launched with `-port=7900` can share `hostname:7900`. Hosting lasts while the host's game is open. M leaves a match, and Enter on the host's results screen opens the rematch lobby.
 
@@ -63,6 +65,8 @@ Run `DustCircuit.exe` in the packaged Windows folder, or open `DustCircuit.uproj
 | Wheel down / up | Next / previous occupied slot |
 | F / R | Use the selected pack (standard gun if empty) / select next occupied slot |
 | X while driving | Discard the selected pack |
+| Mouse up / down | Tilt the chase or hood view |
+| Middle click | Reset the vertical angle |
 | Tab | Change camera |
 | Z | Switch the driving minimap between 250 m and 600 m across |
 | V | Open or close the full district chart and its symbol legend |
@@ -108,7 +112,7 @@ The radar shows the current and next circles, your heading and nearby rivals. Ro
 
 ## Packaging and authoring
 
-Run `Tools/package-windows.ps1 -EngineRoot 'D:\Program Files\Epic Games\UE_5.5'` on a PC with UE 5.5, the Windows SDK and the Visual Studio C++ build tools. It writes the standalone build to `release/Dust-Circuit-PC-015/Windows` and the portable archive to `release/Dust-Circuit-PC-015-Windows.zip`. Keep the executable beside its `DustCircuit` and `Engine` directories.
+Run `Tools/package-windows.ps1 -EngineRoot 'D:\Program Files\Epic Games\UE_5.5'` on a PC with UE 5.5, the Windows SDK and the Visual Studio C++ build tools. It writes the standalone build to `release/Dust-Circuit-PC-0151/Windows` and the portable archive to `release/Dust-Circuit-PC-0151-Windows.zip`. Keep the executable beside its `DustCircuit` and `Engine` directories.
 
 The C++ match, vehicle AI, combat, field, HUD and frame sampler live in `Source/DustCircuit`. All required art and audio are in `Content`. The shared layout and prop sources are `src/districts.js` and `src/district-art.js` under the game root. The playable maps are in the Royale subfolder. The source compositions for the Fab layer are in Tools/FabArt. To rebuild the field scans from their sources, install gltfpack 1.3.0 in Saved/Authoring/model-tools and run Tools/prepare_field_scans.py with Pillow, NumPy, SciPy and requests. To rebuild terrain from a fresh export, run `node Tools/export-districts.mjs`, `python Tools/bake_district_atlases.py --terrain-only` and `python Tools/bake_field_tracks.py`, then run `Tools/author_districts.py` in the Unreal Python commandlet. After reimporting scenery meshes, run `Tools/prepare_scenery_lods.py` in the same commandlet to rebuild their distance models.
 
@@ -124,7 +128,7 @@ Add `--verify-surface` to a Windows playtest to check both loose and packed whee
 
 [Four-district Windows playtest](../../output/districts/PLAYTEST.md) В· [Earlier equipment playtest and screenshots](../../output/unreal-royale/loot/PLAYTEST.md) В· [Previous release playtest](../../output/unreal-royale/PLAYTEST.md)
 
-Run `python Tools/playtest-network.py --exe "<path to DustCircuit.exe>" --arena CinderBasin --mode duos` for a host-and-guest match. Use `--guests 9` for a ten-driver grid. Each independent guest records its controlled seat, distance, inventory pickups and authoritative outcome. To package this edition run `.\Tools\package-windows.ps1 -EngineRoot "<Unreal 5.5 folder>" -ReleaseName Dust-Circuit-PC-015`.
+Run `python Tools/playtest-network.py --exe "<path to DustCircuit.exe>" --arena CinderBasin --mode duos` for a host-and-guest match. Use `--guests 9` for a ten-driver grid. Each independent guest records its controlled seat, distance, inventory pickups and authoritative outcome. To package this edition run `.\Tools\package-windows.ps1 -EngineRoot "<Unreal 5.5 folder>" -ReleaseName Dust-Circuit-PC-0151`.
 
 ## Steam Windows depot
 

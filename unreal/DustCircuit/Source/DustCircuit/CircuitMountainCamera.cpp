@@ -3,6 +3,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -25,7 +27,8 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
 {
     Super::UpdateViewTargetInternal(Target,Dt);
     auto* Car=Cast<AWheeledVehiclePawn>(Target.Target);
-    if(!Car) return;
+    // A blend also evaluates the outgoing car. Only the incoming view owns input.
+    if(!Car || Car!=GetViewTarget()) return;
     if(!CheckedLevel) {
         CheckedLevel=true;
         FString MapTestName;
@@ -39,17 +42,86 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
             if(!Ground.IsEmpty()) Terrain=Ground[0]->FindComponentByClass<UStaticMeshComponent>();
         }
     }
-    if(!MountainLevel || !Terrain.IsValid()) return;
     if(Followed.Get()!=Car) {
         Followed=Car;
         Rear.Reset();
         LastRise=0.;
+        LookPitch=AppliedPitch=0.;
+        LookEnabled=false;
         TInlineComponentArray<UCameraComponent*> Cameras(Car);
         for(auto* Camera:Cameras)
             if(Camera->GetName().StartsWith(TEXT("BackCamera"))) { Rear=Camera;break; }
     }
-    if(!Rear.IsValid()) return;
-    if(!Rear->IsActive()) { ++HoodSamples; LastRise=0.;return; }
+    const bool Chase=Rear.IsValid() && Rear->IsActive();
+    const bool Mountain=MountainLevel && Terrain.IsValid();
+    if(Chase && Mountain) PlaceMountainCamera(Target,Car,Dt);
+    else if(!Chase) { if(Mountain) ++HoodSamples; LastRise=0.; }
+    ApplyMouseLook(Target.POV,Car,Chase);
+
+    if(!MeasureCamera || !Mountain || !Chase) return;
+    const FVector CameraPos=Target.POV.Location;
+    double GroundZ;
+    if(SurveyHeight(CameraPos,GroundZ)) {
+        const double LastGroundClearance=CameraPos.Z-GroundZ;
+        MinClearance=FMath::Min(MinClearance,LastGroundClearance);
+        if(LastGroundClearance<22.) ++LowSamples;
+    }
+    ++ChaseSamples;
+    if(PCOwner && PCOwner->GetPawn()!=Car) ++SpectatorSamples;
+    MinBodyRange=FMath::Min(MinBodyRange,FVector::Dist(Car->GetActorLocation(),CameraPos));
+    FHitResult Occlusion;
+    const FVector Focus=Car->GetActorLocation()+FVector::UpVector*106.;
+    if(GetWorld()->LineTraceSingleByObjectType(Occlusion,CameraPos,Focus,FCollisionObjectQueryParams(ECC_WorldStatic),
+        FCollisionQueryParams(SCENE_QUERY_STAT(ChaseSightline),true,Car))) ++OccludedSamples;
+}
+
+void ACircuitMountainCamera::ApplyMouseLook(FMinimalViewInfo& View,AActor* Car,bool Chase)
+{
+    if(!PCOwner || !PCOwner->IsLocalController()) return;
+    const bool Enabled=!PCOwner->bShowMouseCursor && !PCOwner->IsPaused();
+    if(Chase!=WasChase) LookPitch=0.;
+    if(LastInputFrame!=GFrameCounter) {
+        LastInputFrame=GFrameCounter;
+        // Discard cursor motion on the frame the viewport recaptures the mouse.
+        if(Enabled && LookEnabled && Chase==WasChase && PCOwner->PlayerInput) {
+            // A held angle must integrate actual movement exactly once. Unreal's
+            // smoothed axis can extrapolate the last sample on fast frames.
+            auto* Input=PCOwner->PlayerInput.Get();
+            FInputAxisProperties Axis;
+            const double Gain=Input->GetAxisProperties(EKeys::MouseY,Axis)
+                ? Axis.Sensitivity*(Axis.bInvert ? -1. : 1.) : .07;
+            const double Y=Input->GetRawKeyValue(EKeys::MouseY)*Gain;
+            LookPitch=PCOwner->WasInputKeyJustPressed(EKeys::MiddleMouseButton)
+                ? 0. : FMath::Clamp(LookPitch+Y,-42.,30.);
+        }
+        LookEnabled=Enabled;
+    }
+    WasChase=Chase;
+    const double Base=FRotator::NormalizeAxis(View.Rotation.Pitch);
+    AppliedPitch=FMath::Clamp(LookPitch,FMath::Min(0.,-82.-Base),FMath::Max(0.,82.-Base));
+    if(FMath::IsNearlyZero(AppliedPitch)) return;
+
+    // Lift the chase camera around the roof when looking down, keeping the
+    // buggy in view. Looking up never lowers the camera into the road.
+    if(Chase && AppliedPitch<0.) {
+        const FVector Pivot=Car->GetActorLocation()+FVector::UpVector*106.;
+        const FVector Arm=View.Location-Pivot;
+        if(Arm.SizeSquared2D()>FMath::Square(130.)) {
+            const FVector Right=FRotationMatrix(FRotator(0.,View.Rotation.Yaw,0.)).GetUnitAxis(EAxis::Y);
+            const FVector End=Pivot+Arm.RotateAngleAxis(-AppliedPitch,Right);
+            FHitResult Hit;
+            if(!GetWorld()->SweepSingleByObjectType(Hit,Pivot,End,FQuat::Identity,
+                FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(22.f),
+                FCollisionQueryParams(SCENE_QUERY_STAT(LookOrbit),true,Car))) View.Location=End;
+            else if(!Hit.bStartPenetrating && Hit.Distance>260.f)
+                View.Location=Hit.Location+(Pivot-End).GetSafeNormal()*7.;
+        }
+    }
+    View.Rotation.Pitch=Base+AppliedPitch;
+}
+
+void ACircuitMountainCamera::PlaceMountainCamera(FTViewTarget& Target,AActor* Car,float Dt)
+{
     auto* Boom=Cast<USpringArmComponent>(Rear->GetAttachParent());
     if(!Boom) return;
 
@@ -95,18 +167,6 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
     const FVector Aim=Focus+Forward*90.;
     Target.POV.Rotation=(Aim-CameraPos).Rotation();
     Target.POV.Rotation.Roll=0.;
-
-    if(!MeasureCamera) return;
-    if(SurveyHeight(CameraPos,GroundZ)) {
-        const double LastGroundClearance=CameraPos.Z-GroundZ;
-        MinClearance=FMath::Min(MinClearance,LastGroundClearance);
-        if(LastGroundClearance<22.) ++LowSamples;
-    }
-    ++ChaseSamples;
-    if(PCOwner && PCOwner->GetPawn()!=Car) ++SpectatorSamples;
-    MinBodyRange=FMath::Min(MinBodyRange,FVector::Dist(Car->GetActorLocation(),CameraPos));
-    FHitResult Occlusion;
-    if(GetWorld()->LineTraceSingleByObjectType(Occlusion,CameraPos,Focus,StaticObjects,Blockers)) ++OccludedSamples;
 }
 
 void ACircuitMountainCamera::Report(FJsonObject& Output) const

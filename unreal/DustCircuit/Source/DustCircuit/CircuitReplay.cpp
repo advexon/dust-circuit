@@ -1,3 +1,4 @@
+#include "CircuitReplay.h"
 #include "CircuitHUD.h"
 #include "CircuitInterface.h"
 #include "CircuitRaceView.h"

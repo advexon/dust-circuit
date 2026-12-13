@@ -1,4 +1,5 @@
 #include "CircuitHUD.h"
+#include "CircuitMountainCamera.h"
 #include "CircuitInterface.h"
 #include "CircuitRaceView.h"
 #include "Engine/Canvas.h"
@@ -22,7 +23,15 @@ void ACircuitHUD::DrawWeaponSight(const FCircuitRaceView& Race,float Scale)
     if(Race.ShowAtlas) return;
     const float Kick=FMath::Clamp(1.-(Now-ShotPulseAt)/.18,0.,1.);
     const float Gap=4.f+6.f*Kick*Kick;
-    const FVector2D Center(Canvas->SizeX*.5,Canvas->SizeY*.5);
+    FVector2D Center(Canvas->SizeX*.5,Canvas->SizeY*.5);
+    // Free look moves the view independently of the buggy's firing line.
+    if(const auto* Camera=Cast<ACircuitMountainCamera>(PlayerOwner->PlayerCameraManager);
+       Camera && !FMath::IsNearlyZero(Camera->VerticalLook())) {
+        FRotator Forward=Camera->GetCameraRotation();
+        Forward.Pitch-=Camera->VerticalLook();
+        if(!PlayerOwner->ProjectWorldLocationToScreen(Camera->GetCameraLocation()+Forward.Vector()*10000.,Center,true)
+            || Center.Y<15.*Scale || Center.Y>Canvas->SizeY-15.*Scale) return;
+    }
     auto Stroke=[&](FVector2D A,FVector2D B,FLinearColor Ink,float Width){
         A=Center+A*Scale;
         B=Center+B*Scale;
