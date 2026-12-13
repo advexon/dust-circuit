@@ -45,17 +45,29 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
     if(Followed.Get()!=Car) {
         Followed=Car;
         Rear.Reset();
+        BonnetLens.Reset();
         LastRise=0.;
         LookPitch=AppliedPitch=0.;
         LookEnabled=false;
         TInlineComponentArray<UCameraComponent*> Cameras(Car);
-        for(auto* Camera:Cameras)
-            if(Camera->GetName().StartsWith(TEXT("BackCamera"))) { Rear=Camera;break; }
+        for(auto* Camera:Cameras) {
+            const FString Name=Camera->GetName();
+            if(Name.StartsWith(TEXT("BackCamera"))) Rear=Camera;
+            else if(Name.StartsWith(TEXT("FrontCamera"))) BonnetLens=Camera;
+        }
     }
     const bool Chase=Rear.IsValid() && Rear->IsActive();
     const bool Mountain=MountainLevel && Terrain.IsValid();
     if(Chase && Mountain) PlaceMountainCamera(Target,Car,Dt);
-    else if(!Chase) { if(Mountain) ++HoodSamples; LastRise=0.; }
+    else if(!Chase) {
+        LastRise=0.;
+        if(BonnetLens.IsValid() && BonnetLens->IsActive()) {
+            // Sit ahead of the cage with the nose in the lower frame. Move
+            // only the local view so guests never change a server-owned rig.
+            Target.POV.Location=Car->GetActorTransform().TransformPosition(FVector(85.,0.,142.));
+            if(Mountain) ++HoodSamples;
+        }
+    }
     ApplyMouseLook(Target.POV,Car,Chase);
 
     if(!MeasureCamera || !Mountain || !Chase) return;

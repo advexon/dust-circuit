@@ -12,6 +12,7 @@ sys.path[:0]=[str(project/'Tools/Production'),str(project/'Tools/DepotArt')]
 import industrial_detail as kit
 from apron_ground import read_surfaces,surface_z
 import verge_kit
+from author_conifers import canopy_variant
 import landmark_kit
 
 LEVELS,ACTORS,LIB=kit.LEVELS,kit.ACTORS,kit.LIB
@@ -91,6 +92,8 @@ def dress(index,bank,landmarks):
     rng=Random(460173+index)
     count=Counter()
     def prop(name,point,ang,scale,limit,shadow=True):
+        if name in ('Pine','SnowFir'):
+            name=canopy_variant(key,point.x,point.y)
         mesh=bank.get(name) or landmarks[name]
         kit.place(mesh,'Landscape | '+name,point,ang,scale,limit,shadow)
         count[name]+=1

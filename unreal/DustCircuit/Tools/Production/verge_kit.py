@@ -32,40 +32,6 @@ def leaf_mat():
     g.finish()
     return g.mat
 
-def fir(seed,snow):
-    m=kit.Batch()
-    r=Random(seed)
-    m.tube(0,0,-85,465,18,(.068,.04,.019),8)
-    m.tube(0,0,370,706,10,(.08,.057,.03),7)
-    # Each whorl has a broken silhouette and darker lower branches.
-    for j in range(16):
-        t=j/16.
-        boughs=round(11-5*t)
-        angle=r.uniform(0,math.tau)
-        for i in range(boughs):
-            a=angle+i*math.tau/boughs+r.uniform(-.18,.18)
-            c,s=math.cos(a),math.sin(a)
-            length=r.uniform(.66,1.18)*(241*(1.-t)**.88+17.)
-            height=218+j*56+r.uniform(-21.,21.)
-            ztip=height-r.uniform(.32,.7)*length
-            width=.26*length+8.
-            green=tint((.026,.075,.054),r.uniform(.5,1.22)*(.67+.56*t))
-            def p(d,w,z):
-                return (length*c*d-s*width*w,length*s*d+c*width*w,height*(1-d)+ztip*d+z)
-            for sign in (-1,1):
-                m.quad(p(.0,0,14),p(.34,sign*1.06,-9),p(.95,sign*.18,-2),p(.68,0,9),green)
-                for k in range(4):
-                    d=.06+.184*k
-                    w=sign*(1.-.15*k)
-                    sag=r.uniform(13.,49.)*(1.-t*.58)
-                    m.quad(p(d,0,6),p(d+.17,w*.71,-sag*.44),p(d+.36,w,-sag),
-                           p(d+.27,0,-2.),tint(green,r.uniform(.53,1.25)))
-            white=tint((.55,.67,.76),r.uniform(.59,1.12))
-            if snow and r.random() < .52+.44*t:
-                for sign in (-1,1):
-                    m.quad(p(.02,0,23),p(.29,sign*.83,3),p(.86,sign*.41,-8),p(.67,0,17),white)
-    return m
-
 def tuft(seed,palette):
     m=kit.Batch()
     r=Random(seed)
@@ -195,8 +161,8 @@ def bake():
              [(.073,.113,.04),(.16,.19,.038),(.25,.191,.076)],
              [(.09,.089,.049),(.175,.143,.079),(.29,.23,.15)]]
     result={k:bake_mesh(tuft(382+j,p),k,mat) for j,(k,p) in enumerate(zip(('Straw','Grass','Sedge'),colours))}
-    result['SnowFir']=bake_mesh(fir(77,True),'SnowFir',mat)
-    result['Pine']=bake_mesh(fir(142,False),'Pine',mat)
+    import author_conifers
+    result.update(author_conifers.bake())
     result['Post']=bake_mesh(reflector(),'PassMarker',kit.PAINT)
     result['Tower']=bake_mesh(floodlight(),'Floodlights',kit.PAINT)
     result['Stand']=bake_mesh(grandstand(),'RaceStand',kit.PAINT)

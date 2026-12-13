@@ -16,8 +16,9 @@ ar.scan_paths_synchronous(['/Game'],True)
 def classify(path,cls,cooked):
     n=path.split('/')[-1]
     if '/Developers/' in path:return 'REMOVE','Personal developer workspace package; exclude from distribution.'
+    if '/Verge/' in path and any(token in n for token in ('Pine','Fir','Spruce','Conifer')):return 'KEEP','Six tree forms share a two-sided foliage shader and needle atlas. Each mesh has four authored distance levels.'
     if '/Verge/' in path:return 'KEEP','Roadside planting, canopy, lighting or delineator mesh placed independently of gameplay collision.'
-    if 'RallyTrim' in n:return 'KEEP','Buggy lamps and trim with matching damage states.'
+    if 'RallyTrim' in n:return 'KEEP','Single-section body panels, cooling assembly, lamps and trim with matching damage states.'
     if '/Depot/' in path:return 'KEEP','Fleet depot architecture, physical coatings or service-apron artwork from the current pass.'
     if '/Grid/' in path:return 'KEEP','Separated mesh-number plates and the shared enamel atlas identify the ten competition entrants in chase view.'
     if '/Liveries/' in path:return 'KEEP','Selectable vehicle shell paint and its color atlas.'
@@ -29,7 +30,7 @@ def classify(path,cls,cooked):
     if '/SportsCar/' in path:return ('KEEP','Epic template support dependency; preserve working references.') if cooked else ('REMOVE','Unused sports-car template source, eligible for future reference-checked pruning.')
     if '/OffroadCar/' in path:return ('IMPROVE','Continuity-critical Chaos buggy or its visual/animation dependencies. Existing template proportions, cockpit and shell retain a stock identity.') if n.startswith(('SM_Offroad','SKM_Offroad','MI_Offroad','Offroad_Anim')) else ('KEEP','Vehicle animation, wheel, shading or physics dependency.')
     if '/Navigation/' in path:return ('IMPROVE','Briefing still uses static district key art; review against current gameplay art and daylight.') if n.startswith('Briefing') else ('KEEP','Surveyed district map for in-game routing or navigation.')
-    if '/Armory/' in path:return ('IMPROVE','Functional roof-weapon art has a visibly stylized silhouette, finish and palette alongside realistic depot equipment.') if n.startswith('SM_') or n.startswith('T_Armory') else ('KEEP','Loadout or material dependency of fitted game weapons.')
+    if '/Armory/' in path:return ('IMPROVE','Painted housings and graded metals preserve the fictional silhouette. The source art remains visible at short range.') if n.startswith('SM_') or n.startswith('T_Armory') else ('KEEP','Loadout or material dependency of fitted game weapons.')
     if '/Namaqualand/' in path:return ('IMPROVE','Source texture reaches 4K; validate size-specific streaming on lower-memory hardware.') if cls.startswith('Texture') and '4k' in n else ('KEEP','CC0 environment scan or its original material dependencies.')
     if '/DownloadedMaps/' in path:return ('IMPROVE','Creator-supplied circuit geometry or regional terrain source. Distant ground and tree edges need additional authored transitions.') if cls in ('StaticMesh','Material','MaterialInstanceConstant') else ('KEEP','Downloaded original map component retained for reproducibility and attribution.')
     if n in ('SM_Workshop','SM_Spruce','SM_Scrub'):return 'KEEP','Legacy geometry provides gameplay collision under the new render shell.'
@@ -104,10 +105,10 @@ f'The [source-media index](ASSET_SOURCE_FILES.csv) covers {loose_count} authorin
 '| Training and repair yards | KEEP | The brick, garage opening, window glazing, scanned asphalt and electrical service define a physical workplace. All active districts reuse workshops, and local daylight varies by district. |',
 '| Headframes, conveyors, gantry cranes and signal dishes | IMPROVE | Good navigation silhouettes. Broad undecorated spans, repeated colors and simplified bays are visible in chase view. Keep player sight blockers and wheel contacts while remodeling the render shell. |',
 '| Conifer silhouettes and scrub | KEEP | Layered branches now cover the legacy snow tree collision. Cinder uses scanned brush. Profile distant tree clusters and add more crown variants. |',
-'| Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. Stock shell and simplified cockpit remain recognizable. Verify wheel contact and roof clearances on every new shell. |',
-'| Roof equipment | IMPROVE | Alloy and enamel reduce the saturation of the original arcade palette. Faceted silhouettes remain visible at close range. |',
+'| Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. The new body panels fit the original proportions. The interior still uses the template cockpit. |',
+'| Roof equipment | IMPROVE | The new housings preserve the original animation and pickups. Some facets are visible at close range. |',
 '| Briefing, navigation and effects | KEEP / IMPROVE | Preserve surveyed minimap and HUD contrast. Compare illustrated district key art and photographic gameplay, and record spatial audio across cockpit and exterior cameras. |',
-'| Weather, foliage succession and interior props | CREATE | Rain exposure, layered local flora and crew-specific interiors require separately authored sets and lighting tests. |',
+'| Weather, foliage succession and interior props | CREATE | Evergreens and Osmic Rally undergrowth are installed. Rain exposure, other biome layers and crew-specific interiors need separate art and lighting tests. |',
 '| Source maps, sports-car template and historic atlases | KEEP / REMOVE | Legacy authoring maps underpin imports. Check referencers before pruning unused template and navigation data. |','',
 '## Geometry and streaming audit','',
 f'{len(single)} of {len(static)} static meshes expose a single native render LOD. {len(high_images)} textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.','',

@@ -1,0 +1,75 @@
+{
+  "placements": {
+    "WhiteoutRelay": {
+      "SnowFir": 339,
+      "SnowSpruce": 153
+    },
+    "Terrain001": {
+      "BlackSpruce": 474,
+      "Pine": 928,
+      "ScotsPine": 533,
+      "HighFir": 474
+    },
+    "Terrain002": {
+      "BlackSpruce": 504,
+      "HighFir": 491,
+      "Pine": 954,
+      "ScotsPine": 493
+    },
+    "OsmicRally": {
+      "BlackSpruce": 148,
+      "ScotsPine": 351,
+      "HighFir": 168,
+      "Pine": 154
+    },
+    "SmallCircuit": {
+      "BlackSpruce": 62,
+      "HighFir": 57,
+      "Pine": 130,
+      "ScotsPine": 56
+    }
+  },
+  "OsmicUnderstory": {
+    "SM_Field_Brush": 356,
+    "SM_Grass": 409,
+    "SM_BlackSpruce": 152
+  },
+  "triangles": {
+    "Pine": [
+      2254,
+      1204,
+      548,
+      340
+    ],
+    "HighFir": [
+      2206,
+      1180,
+      536,
+      334
+    ],
+    "ScotsPine": [
+      1894,
+      1024,
+      458,
+      284
+    ],
+    "BlackSpruce": [
+      2262,
+      1208,
+      550,
+      344
+    ],
+    "SnowFir": [
+      2286,
+      1220,
+      556,
+      344
+    ],
+    "SnowSpruce": [
+      2182,
+      1168,
+      530,
+      330
+    ]
+  }
+}

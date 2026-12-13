@@ -1,14 +1,14 @@
 # Dust Circuit asset inventory
 
-Unreal Engine resolved all 638 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
+Unreal Engine resolved all 644 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
 
-The [source-media index](ASSET_SOURCE_FILES.csv) covers 242 authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.
+The [source-media index](ASSET_SOURCE_FILES.csv) covers 244 authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.
 
 ## Disposition
 
 | Action | Source packages |
 | --- | ---: |
-| KEEP | 471 |
+| KEEP | 477 |
 | IMPROVE | 141 |
 | REPLACE | 1 |
 | REMOVE | 25 |
@@ -22,15 +22,15 @@ CREATE applies to missing assets and has no source package count. REMOVE flags a
 | Training and repair yards | KEEP | The brick, garage opening, window glazing, scanned asphalt and electrical service define a physical workplace. All active districts reuse workshops, and local daylight varies by district. |
 | Headframes, conveyors, gantry cranes and signal dishes | IMPROVE | Good navigation silhouettes. Broad undecorated spans, repeated colors and simplified bays are visible in chase view. Keep player sight blockers and wheel contacts while remodeling the render shell. |
 | Conifer silhouettes and scrub | KEEP | Layered branches now cover the legacy snow tree collision. Cinder uses scanned brush. Profile distant tree clusters and add more crown variants. |
-| Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. Stock shell and simplified cockpit remain recognizable. Verify wheel contact and roof clearances on every new shell. |
-| Roof equipment | IMPROVE | Alloy and enamel reduce the saturation of the original arcade palette. Faceted silhouettes remain visible at close range. |
+| Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. The new body panels fit the original proportions. The interior still uses the template cockpit. |
+| Roof equipment | IMPROVE | The new housings preserve the original animation and pickups. Some facets are visible at close range. |
 | Briefing, navigation and effects | KEEP / IMPROVE | Preserve surveyed minimap and HUD contrast. Compare illustrated district key art and photographic gameplay, and record spatial audio across cockpit and exterior cameras. |
-| Weather, foliage succession and interior props | CREATE | Rain exposure, layered local flora and crew-specific interiors require separately authored sets and lighting tests. |
+| Weather, foliage succession and interior props | CREATE | Evergreens and Osmic Rally undergrowth are installed. Rain exposure, other biome layers and crew-specific interiors need separate art and lighting tests. |
 | Source maps, sports-car template and historic atlases | KEEP / REMOVE | Legacy authoring maps underpin imports. Check referencers before pruning unused template and navigation data. |
 
 ## Geometry and streaming audit
 
-192 of 207 static meshes expose a single native render LOD. 71 textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.
+190 of 211 static meshes expose a single native render LOD. 71 textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.
 
 | Large source mesh | LOD 0 triangles | Native render LODs |
 | --- | ---: | ---: |
@@ -55,7 +55,7 @@ Terrain, mountain backdrops and the active buggy are priorities for measured dis
 | CurveFloat | 2 |
 | InputAction | 7 |
 | InputMappingContext | 2 |
-| Material | 86 |
+| Material | 87 |
 | MaterialFunction | 2 |
 | MaterialInstanceConstant | 30 |
 | MaterialParameterCollection | 1 |
@@ -65,8 +65,8 @@ Terrain, mountain backdrops and the active buggy are priorities for measured dis
 | SkeletalMesh | 2 |
 | Skeleton | 2 |
 | SoundWave | 38 |
-| StaticMesh | 207 |
-| Texture2D | 216 |
+| StaticMesh | 211 |
+| Texture2D | 217 |
 | TextureCube | 5 |
 | WidgetBlueprint | 1 |
 | World | 17 |

@@ -1,0 +1,840 @@
+{
+  "game": "Z:\\HiggsField Calculator\\dust-circuit\\release\\Dust-Circuit-PC-017\\Windows\\DustCircuit.exe",
+  "venue": "Cinder Basin",
+  "format": "Solo",
+  "renderer": "D3D11",
+  "elapsedSeconds": 82.8,
+  "runs": [
+    {
+      "name": "Foundry",
+      "saved": 1,
+      "menu": {
+        "initial": 0,
+        "swatches": 5,
+        "keyboard": true,
+        "gamepad": true,
+        "click": true,
+        "livePortrait": false,
+        "selected": 1
+      },
+      "possessed": true,
+      "clean": {
+        "livery": 1,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_Foundry",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Foundry_Side",
+          "MI_Livery_Foundry_Hood"
+        ]
+      },
+      "opponents": [
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        }
+      ],
+      "dented": {
+        "livery": 1,
+        "paintMatches": true,
+        "wear": true,
+        "mesh": "SM_CrumpledFront",
+        "materials": [
+          "MI_Livery_Foundry",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Foundry_Side",
+          "MI_Livery_Foundry_Hood"
+        ]
+      },
+      "repaired": {
+        "livery": 1,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_Foundry",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Foundry_Side",
+          "MI_Livery_Foundry_Hood"
+        ]
+      },
+      "metresDriven": 24.126169714234152
+    },
+    {
+      "name": "Alpine",
+      "saved": 3,
+      "menu": {
+        "initial": 1,
+        "swatches": 5,
+        "keyboard": true,
+        "gamepad": true,
+        "click": true,
+        "livePortrait": false,
+        "selected": 3
+      },
+      "possessed": true,
+      "clean": {
+        "livery": 3,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_Alpine",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Alpine_Side",
+          "MI_Livery_Alpine_Hood"
+        ]
+      },
+      "opponents": [
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        }
+      ],
+      "dented": {
+        "livery": 3,
+        "paintMatches": true,
+        "wear": true,
+        "mesh": "SM_CrumpledFront",
+        "materials": [
+          "MI_Livery_Alpine",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Alpine_Side",
+          "MI_Livery_Alpine_Hood"
+        ]
+      },
+      "repaired": {
+        "livery": 3,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_Alpine",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Alpine_Side",
+          "MI_Livery_Alpine_Hood"
+        ]
+      },
+      "metresDriven": 24.100844344082873
+    },
+    {
+      "name": "Night Signal",
+      "saved": 4,
+      "menu": {
+        "initial": 3,
+        "swatches": 5,
+        "keyboard": true,
+        "gamepad": true,
+        "click": true,
+        "livePortrait": false,
+        "selected": 4
+      },
+      "possessed": true,
+      "clean": {
+        "livery": 4,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_NightSignal",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_NightSignal_Side",
+          "MI_Livery_NightSignal_Hood"
+        ]
+      },
+      "opponents": [
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        }
+      ],
+      "dented": {
+        "livery": 4,
+        "paintMatches": true,
+        "wear": true,
+        "mesh": "SM_CrumpledFront",
+        "materials": [
+          "MI_Livery_NightSignal",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_NightSignal_Side",
+          "MI_Livery_NightSignal_Hood"
+        ]
+      },
+      "repaired": {
+        "livery": 4,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_NightSignal",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_NightSignal_Side",
+          "MI_Livery_NightSignal_Hood"
+        ]
+      },
+      "metresDriven": 24.245085234721444
+    },
+    {
+      "name": "Breakwater",
+      "saved": 2,
+      "menu": {
+        "initial": 4,
+        "swatches": 5,
+        "keyboard": true,
+        "gamepad": true,
+        "click": true,
+        "livePortrait": false,
+        "selected": 2
+      },
+      "possessed": true,
+      "clean": {
+        "livery": 2,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_Breakwater",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Breakwater_Side",
+          "MI_Livery_Breakwater_Hood"
+        ]
+      },
+      "opponents": [
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        }
+      ],
+      "dented": {
+        "livery": 2,
+        "paintMatches": true,
+        "wear": true,
+        "mesh": "SM_CrumpledFront",
+        "materials": [
+          "MI_Livery_Breakwater",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Breakwater_Side",
+          "MI_Livery_Breakwater_Hood"
+        ]
+      },
+      "repaired": {
+        "livery": 2,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_Livery_Breakwater",
+          "MI_OffroadCar_Lights",
+          "MI_Livery_Breakwater_Side",
+          "MI_Livery_Breakwater_Hood"
+        ]
+      },
+      "metresDriven": 24.21292087278016
+    },
+    {
+      "name": "Factory",
+      "saved": 0,
+      "menu": {
+        "initial": 2,
+        "swatches": 5,
+        "keyboard": true,
+        "gamepad": true,
+        "click": true,
+        "livePortrait": false,
+        "selected": 0
+      },
+      "possessed": true,
+      "clean": {
+        "livery": 0,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_OffroadCar_Main",
+          "MI_OffroadCar_Lights",
+          "MI_OffroadCar_Seats",
+          "MI_OffroadCar_Suspension"
+        ]
+      },
+      "opponents": [
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        },
+        {
+          "livery": 0,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_OffroadCar_Main",
+            "MI_OffroadCar_Lights",
+            "MI_OffroadCar_Seats",
+            "MI_OffroadCar_Suspension"
+          ]
+        },
+        {
+          "livery": 1,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Foundry",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Foundry_Side",
+            "MI_Livery_Foundry_Hood"
+          ]
+        },
+        {
+          "livery": 2,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Breakwater",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Breakwater_Side",
+            "MI_Livery_Breakwater_Hood"
+          ]
+        },
+        {
+          "livery": 3,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_Alpine",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_Alpine_Side",
+            "MI_Livery_Alpine_Hood"
+          ]
+        },
+        {
+          "livery": 4,
+          "paintMatches": true,
+          "wear": false,
+          "mesh": "SM_Offroad_Body",
+          "materials": [
+            "MI_Livery_NightSignal",
+            "MI_OffroadCar_Lights",
+            "MI_Livery_NightSignal_Side",
+            "MI_Livery_NightSignal_Hood"
+          ]
+        }
+      ],
+      "dented": {
+        "livery": 0,
+        "paintMatches": true,
+        "wear": true,
+        "mesh": "SM_CrumpledFront",
+        "materials": [
+          "MI_OffroadCar_Main",
+          "MI_OffroadCar_Lights",
+          "MI_OffroadCar_Seats",
+          "MI_OffroadCar_Suspension"
+        ]
+      },
+      "repaired": {
+        "livery": 0,
+        "paintMatches": true,
+        "wear": false,
+        "mesh": "SM_Offroad_Body",
+        "materials": [
+          "MI_OffroadCar_Main",
+          "MI_OffroadCar_Lights",
+          "MI_OffroadCar_Seats",
+          "MI_OffroadCar_Suspension"
+        ]
+      },
+      "metresDriven": 23.998433183009833
+    }
+  ],
+  "pixelDifferences": {
+    "briefing": {
+      "Factory / Foundry": 0.1041,
+      "Factory / Breakwater": 0.0905,
+      "Factory / Alpine": 0.1017,
+      "Factory / Night Signal": 0.089,
+      "Foundry / Breakwater": 0.1073,
+      "Foundry / Alpine": 0.0994,
+      "Foundry / Night Signal": 0.1034,
+      "Breakwater / Alpine": 0.0804,
+      "Breakwater / Night Signal": 0.0937,
+      "Alpine / Night Signal": 0.0963
+    },
+    "raceDoor": {
+      "Factory / Foundry": 0.7767,
+      "Factory / Breakwater": 0.7265,
+      "Factory / Alpine": 0.695,
+      "Factory / Night Signal": 0.7438,
+      "Foundry / Breakwater": 0.7529,
+      "Foundry / Alpine": 0.701,
+      "Foundry / Night Signal": 0.7746,
+      "Breakwater / Alpine": 0.6088,
+      "Breakwater / Night Signal": 0.705,
+      "Alpine / Night Signal": 0.7297
+    }
+  }
+}

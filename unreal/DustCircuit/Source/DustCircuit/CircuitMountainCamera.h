@@ -25,6 +25,7 @@ private:
     TWeakObjectPtr<UStaticMeshComponent> Terrain;
     TWeakObjectPtr<AActor> Followed;
     TWeakObjectPtr<UCameraComponent> Rear;
+    TWeakObjectPtr<UCameraComponent> BonnetLens;
     double LastRise=0, MinClearance=DBL_MAX, MinBodyRange=DBL_MAX;
     int32 ChaseSamples=0, SpectatorSamples=0, HoodSamples=0, OccludedSamples=0, LowSamples=0;
 };

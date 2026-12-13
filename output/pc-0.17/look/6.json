@@ -1,0 +1,124 @@
+{
+	"normal":
+	{
+		"offset": 0,
+		"pitch": 2.6653682407469477e-16,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"up":
+	{
+		"offset": 12.60000005364418,
+		"pitch": 12.60000005364418,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"down":
+	{
+		"offset": -15.400000065565109,
+		"pitch": -15.400000065565109,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"reset":
+	{
+		"offset": 0,
+		"pitch": 1.4749488208697096e-16,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"chart":
+	{
+		"offset": 0,
+		"pitch": 0,
+		"chart": true,
+		"cursor": true,
+		"camera": "BackCamera"
+	},
+	"chartMoved":
+	{
+		"offset": 0,
+		"pitch": 0,
+		"chart": true,
+		"cursor": true,
+		"camera": "BackCamera"
+	},
+	"closed":
+	{
+		"offset": 0,
+		"pitch": -0,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"hood":
+	{
+		"offset": 0,
+		"pitch": 2.2804265256073317,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"hoodUp":
+	{
+		"offset": 12.60000005364418,
+		"pitch": 14.880313591945233,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"hoodDown":
+	{
+		"offset": -15.400000065565109,
+		"pitch": -13.119816820813298,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"hoodReset":
+	{
+		"offset": 0,
+		"pitch": 2.2790635986887713,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"back":
+	{
+		"offset": 0,
+		"pitch": 0,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"maxUp":
+	{
+		"offset": 30,
+		"pitch": 30,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"maxDown":
+	{
+		"offset": -42,
+		"pitch": -42,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"final":
+	{
+		"offset": 0,
+		"pitch": -0,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"venue": 6,
+	"alive": true
+}

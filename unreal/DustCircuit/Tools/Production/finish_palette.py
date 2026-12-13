@@ -1,18 +1,20 @@
-"""Material expressions for the game's fictional roof gear. UV0 indexes the colour blocks."""
-enamel_code="""
-float luminance=dot(Ink,float3(.21,.72,.07));
-float saturated=saturate((max(max(Ink.r,Ink.g),Ink.b)-min(min(Ink.r,Ink.g),Ink.b))*2.4);
-float warm=smoothstep(.06,.31,Ink.r-Ink.b);
-float red=smoothstep(.17,.59,Ink.r-Ink.g);
-float3 steel=lerp(float3(.018,.021,.023),float3(.115,.144,.154),sqrt(luminance));
-float3 enamel=lerp(steel,float3(.225,.131,.048)*(.42+luminance),warm);
-enamel=lerp(enamel,float3(.33,.044,.012)*(.35+luminance),red);
-float3 base=lerp(Ink*.48,enamel,saturated);
-float brushed=clamp(.75+.45*Finish.r+.18*(Finish.g-.5),.7,1.24);
-return lerp(base*brushed,float3(.31,.298,.241),Finish.b*.32);
+"""Game art for the four fictional roof packs.
+
+The imported shells use the artist's original UV0. Bespoke fairings use
+paint stored in their vertex colours. The two share a single material.
 """
-rough_code="return clamp(Base*.84+.15*(Finish.g-.5)+.19*Finish.b,.30,.74);"
-metal_code="return saturate(.16+Base*.78+Finish.b*.26);"
+enamel_code="""
+float level=dot(Ink,float3(.21,.72,.07));
+float3 graphite=lerp(float3(.011,.014,.018),float3(.139,.159,.173),sqrt(level));
+float3 antique=lerp(graphite,float3(.29,.114,.032)*(.26+level),smoothstep(.11,.43,Ink.r-Ink.b));
+float3 base=lerp(antique,Paint,step(1.,Surface.y));
+float brushed=clamp(.98+1.79*(Finish.r-.5)+.37*(Finish.g-.5),.40,1.35);
+float exposed=saturate(Finish.b*1.52+.33*smoothstep(.69,.82,Finish.r));
+return lerp(base*brushed,float3(.295,.279,.233),exposed);
+"""
+rough_code="return clamp(Surface.x+.37*(Finish.g-.5)-.28*Finish.b,.25,.83);"
+metal_code="return saturate(Surface.y-step(1.,Surface.y)+Finish.b*.83);"
+glow_code="return Glow*float3(.28,.175,.086)*(1.-step(1.,Surface.y));"
 
 if __name__=='__main__':
     import unreal as u
@@ -20,9 +22,15 @@ if __name__=='__main__':
     mat=lib.load_asset('/Game/DustCircuit/Armory/M_ArmoryFinish')
     edit=u.MaterialEditingLibrary
     prop=u.MaterialProperty
-    for channel,code in [(prop.MP_BASE_COLOR,enamel_code),(prop.MP_ROUGHNESS,rough_code),(prop.MP_METALLIC,metal_code)]:
+    layers=[(prop.MP_BASE_COLOR,enamel_code),(prop.MP_ROUGHNESS,rough_code),
+            (prop.MP_METALLIC,metal_code),(prop.MP_EMISSIVE_COLOR,glow_code)]
+    for channel,code in layers:
         stage=edit.get_material_property_input_node(mat,channel)
-        assert isinstance(stage,u.MaterialExpressionCustom),channel
+        assert isinstance(stage,u.MaterialExpressionCustom) and any(
+            str(i.get_editor_property('input_name'))=='Surface' for i in stage.get_editor_property('inputs')
+        ),"Reimport the models with Tools/import_vehicle_weapons.py before updating the palette."
+    for channel,code in layers:
+        stage=edit.get_material_property_input_node(mat,channel)
         stage.modify()
         stage.set_editor_property('code',code)
     edit.recompile_material(mat)

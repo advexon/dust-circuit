@@ -1,0 +1,124 @@
+{
+	"normal":
+	{
+		"offset": 0,
+		"pitch": 8.0628833091132972e-17,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"up":
+	{
+		"offset": 12.60000005364418,
+		"pitch": 12.60000005364418,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"down":
+	{
+		"offset": -15.400000065565109,
+		"pitch": -15.400000065565109,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"reset":
+	{
+		"offset": 0,
+		"pitch": 2.2763942416659906e-17,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"chart":
+	{
+		"offset": 0,
+		"pitch": 2.2763942416659906e-17,
+		"chart": true,
+		"cursor": true,
+		"camera": "BackCamera"
+	},
+	"chartMoved":
+	{
+		"offset": 0,
+		"pitch": 2.2763942416659906e-17,
+		"chart": true,
+		"cursor": true,
+		"camera": "BackCamera"
+	},
+	"closed":
+	{
+		"offset": 0,
+		"pitch": 2.2763942416659906e-17,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"hood":
+	{
+		"offset": 0,
+		"pitch": 0.40443812898361692,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"hoodUp":
+	{
+		"offset": 12.60000005364418,
+		"pitch": 12.96727054490119,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"hoodDown":
+	{
+		"offset": -15.400000065565109,
+		"pitch": -15.033500125875435,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"hoodReset":
+	{
+		"offset": 0,
+		"pitch": 0.36609398821652905,
+		"chart": false,
+		"cursor": false,
+		"camera": "FrontCamera"
+	},
+	"back":
+	{
+		"offset": 0,
+		"pitch": 1.6919525538601761e-17,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"maxUp":
+	{
+		"offset": 30,
+		"pitch": 30,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"maxDown":
+	{
+		"offset": -42,
+		"pitch": -42,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"final":
+	{
+		"offset": 0,
+		"pitch": 0,
+		"chart": false,
+		"cursor": false,
+		"camera": "BackCamera"
+	},
+	"venue": 0,
+	"alive": true
+}
