@@ -1,0 +1,258 @@
+{
+  "OsmicRally": {
+    "instances": {
+      "Aspen": 464,
+      "Brush": 393,
+      "GraniteOutcrop": 379,
+      "Green": 8161,
+      "Heath": 2081,
+      "HighFir": 167,
+      "Pine": 121,
+      "ScotsPine": 160,
+      "Scree": 549,
+      "Snag": 46
+    },
+    "totals": {
+      "trees": 912,
+      "rock": 928,
+      "grass": 10242,
+      "brush": 439,
+      "markers": 0
+    },
+    "minimumRoadDistanceCm": {
+      "grass": 1122,
+      "brush": 1201,
+      "trees": 1932,
+      "stone": 1233
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 10
+  },
+  "SmallCircuit": {
+    "instances": {
+      "Aspen": 811,
+      "Brush": 553,
+      "Gate": 10,
+      "GraniteOutcrop": 303,
+      "Green": 6235,
+      "Heath": 3173,
+      "Marker": 31,
+      "Pine": 309,
+      "ScotsPine": 244,
+      "Scree": 487,
+      "Snag": 56
+    },
+    "totals": {
+      "trees": 1364,
+      "rock": 790,
+      "grass": 9408,
+      "brush": 609,
+      "markers": 41
+    },
+    "minimumRoadDistanceCm": {
+      "grass": 1532,
+      "trees": 2446,
+      "brush": 1713,
+      "stone": 1619,
+      "furniture": 1527
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 11
+  },
+  "CinderBasin": {
+    "instances": {
+      "Acacia": 579,
+      "Brush": 694,
+      "Dry": 8733,
+      "Gate": 8,
+      "GraniteOutcrop": 664,
+      "Marker": 254,
+      "Sandstone": 1220,
+      "Scree": 2323
+    },
+    "totals": {
+      "trees": 579,
+      "rock": 4207,
+      "grass": 8733,
+      "brush": 694,
+      "markers": 262
+    },
+    "minimumRoadDistanceCm": {
+      "grass": 982,
+      "stone": 961,
+      "brush": 1130,
+      "trees": 2051,
+      "furniture": 942
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 8
+  },
+  "WhiteoutRelay": {
+    "instances": {
+      "Brush": 1753,
+      "Frost": 11291,
+      "Gate": 8,
+      "GraniteOutcrop": 1463,
+      "Marker": 251,
+      "Scree": 2257,
+      "Snag": 236,
+      "SnowFir": 4194,
+      "SnowSpruce": 2056
+    },
+    "totals": {
+      "trees": 6250,
+      "rock": 3720,
+      "grass": 11291,
+      "brush": 1989,
+      "markers": 259
+    },
+    "minimumRoadDistanceCm": {
+      "grass": 961,
+      "stone": 1012,
+      "trees": 1843,
+      "brush": 1755,
+      "furniture": 942
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 9
+  },
+  "TidebreakPort": {
+    "instances": {
+      "Aspen": 271,
+      "Brush": 592,
+      "Dry": 1588,
+      "GraniteOutcrop": 624,
+      "Heath": 1575,
+      "ScotsPine": 161,
+      "Scree": 1203
+    },
+    "totals": {
+      "trees": 432,
+      "rock": 1827,
+      "grass": 3163,
+      "brush": 592,
+      "markers": 0
+    },
+    "minimumRoadDistanceCm": {
+      "stone": 1462,
+      "brush": 1561,
+      "grass": 1424,
+      "trees": 2358
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 7
+  },
+  "EmberCaldera": {
+    "instances": {
+      "Acacia": 249,
+      "BlackSpruce": 271,
+      "Brush": 735,
+      "Dry": 4975,
+      "Gate": 8,
+      "GraniteOutcrop": 2116,
+      "Heath": 2437,
+      "Marker": 252,
+      "Scree": 2582
+    },
+    "totals": {
+      "trees": 520,
+      "rock": 4698,
+      "grass": 7412,
+      "brush": 735,
+      "markers": 260
+    },
+    "minimumRoadDistanceCm": {
+      "grass": 946,
+      "brush": 1123,
+      "stone": 974,
+      "trees": 1896,
+      "furniture": 942
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 9
+  },
+  "Terrain001": {
+    "instances": {
+      "Aspen": 1711,
+      "BlackSpruce": 1696,
+      "Brush": 3485,
+      "Dry": 18018,
+      "GraniteOutcrop": 3505,
+      "Green": 9115,
+      "Heath": 9193,
+      "HighFir": 1644,
+      "Pine": 1760,
+      "ScotsPine": 1797,
+      "Scree": 4544,
+      "Snag": 291
+    },
+    "totals": {
+      "trees": 8608,
+      "rock": 8049,
+      "grass": 36326,
+      "brush": 3776,
+      "markers": 0
+    },
+    "minimumRoadDistanceCm": {
+      "grass": 670,
+      "brush": 837,
+      "stone": 675,
+      "trees": 1544
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 12
+  },
+  "Terrain002": {
+    "instances": {
+      "Aspen": 4457,
+      "BlackSpruce": 2447,
+      "Brush": 4519,
+      "GraniteOutcrop": 3573,
+      "Green": 17532,
+      "Heath": 34745,
+      "HighFir": 2423,
+      "Pine": 2281,
+      "Scree": 4659,
+      "Snag": 378
+    },
+    "totals": {
+      "trees": 11608,
+      "rock": 8232,
+      "grass": 52277,
+      "brush": 4897,
+      "markers": 0
+    },
+    "minimumRoadDistanceCm": {
+      "grass": 662,
+      "brush": 835,
+      "stone": 672,
+      "trees": 1576
+    },
+    "ridges": {
+      "SM_TalusBelt": 1,
+      "SM_Watershed": 1
+    },
+    "components": 10
+  }
+}

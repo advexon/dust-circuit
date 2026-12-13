@@ -70,8 +70,8 @@ class Graph:
         u.log("WORLD_SHADER "+self.mat.get_name())
 
 
-def surface(key,soil,road,strength,coarse,course=False):
-    g=Graph(art+("M_Course_" if course else "M_Field_Ground_")+key)
+def surface(key,soil,road,strength,coarse):
+    g=Graph(art+"M_Field_Ground_"+key)
     grain=art+"T_MountainGrain"
     # The grain tile stores two independent stone/soil signals and a two-channel normal.
     fine=g.tex(grain,st.SAMPLERTYPE_LINEAR_COLOR,-120,g.uv("P.xy/247.",-120))
@@ -84,13 +84,11 @@ def surface(key,soil,road,strength,coarse,course=False):
     mineral=g.tex(art+"T_"+scan+"_color",st.SAMPLERTYPE_COLOR,710,photo_uv)
     relief=g.tex(art+"T_"+scan+"_normal",st.SAMPLERTYPE_NORMAL,957,photo_uv)
     ins=[("G",fine,"RGB"),("N",large,"RGB"),("H",macro,"RGB"),("Stone",mineral,"RGB")]
-    if course:
-        code="float3 Base="+soil+"; float3 Mask=float3(0.,0.,0.);"
-    else:
-        base=g.tex(art+"T_"+key+"_color",st.SAMPLERTYPE_COLOR,-700,g.uv("P.xy/670.",-700))
-        routes=g.tex(art+"T_Field_Tracks_"+key,st.SAMPLERTYPE_MASKS,-440,g.uv("P.xy/240000.+.5",-440))
-        ins.extend([("MapColor",base,"RGB"),("Mask",routes,"RGB")])
-        code="float3 Base=MapColor*"+soil+";"
+    base=g.tex(art+"T_"+key+"_color",st.SAMPLERTYPE_COLOR,-700,g.uv("P.xy/670.",-700))
+    routes=g.tex(art+"T_Field_Tracks_"+key,st.SAMPLERTYPE_MASKS,-440,g.uv("P.xy/240000.+.5",-440))
+    sheet=g.tex(grain,st.SAMPLERTYPE_LINEAR_COLOR,1210,g.uv("float2(.977*P.x+.214*P.y,-.214*P.x+.977*P.y)/float2(391.,1531.)",1210))
+    ins.extend([("MapColor",base,"RGB"),("Mask",routes,"RGB"),("Sheet",sheet,"RGB")])
+    code="float3 Base=MapColor*"+soil+";"
     mean={"caldera":.18,"port":.106,"relay":.69}[scan]
     code+="""
 float mineral=clamp(dot(Stone,float3(.24,.64,.12))/MEAN,.43,1.95);
@@ -98,13 +96,24 @@ float patch=saturate(.52+(H.r-.5)*1.93+(N.g-.5)*.96+(G.r-.5)*.33);
 float gravel=clamp(.98+(G.r-.5)*1.2+(G.g-.5)*.48+(N.r-.5)*.81,.35,1.74)*lerp(1.,mineral,.47);
 float3 wash=lerp(float3(.54,.51,.49),float3(1.30,1.24,1.14),patch);
 float3 land=Base*wash*lerp(1.,gravel,COARSE)*lerp(1.,mineral,.36*(1.-patch));
-float3 aggregate=ROAD*gravel*lerp(.81,1.08,patch);
-float shoulder=smoothstep(.04,.60,Mask.r+(G.r-.5)*.11);
-float bed=smoothstep(.34,.84,Mask.r+(N.g-.5)*.24+(G.r-.5)*.19);
-float3 chip=lerp(land,aggregate*.7,.53*shoulder);
-float3 result=lerp(chip,aggregate,bed)*(1.-saturate(Mask.g)*(.48+.19*G.g));
-return lerp(result,float3(.75,.45,.095),saturate(Mask.b)*(.42+.58*G.r));
+float basin=smoothstep(.24,.82,H.g+(N.g-.5)*.73+(Sheet.r-.5)*.37);
+float ridge=clamp(.98+.68*(Sheet.r-.5)+.57*(N.g-.5),.53,1.39);
+land*=lerp(DRY,DAMP,basin)*ridge;
+float3 aggregate=ROAD*gravel*lerp(.81,1.08,patch)*lerp(.7,1.31,Sheet.g);
+float shoulder=smoothstep(.04,.57,Mask.r+(G.r-.5)*.12+(Sheet.g-.5)*.16);
+float bed=smoothstep(.29,.79,Mask.r+(N.g-.5)*.18+(G.r-.5)*.17);
+float compact=smoothstep(.048,.39,Mask.g);
+float3 chip=lerp(land,aggregate*.67,.60*shoulder);
+float3 result=lerp(chip,aggregate,bed)*(1.-compact*(.22+.16*G.g));
+float flake=saturate(.71+(Sheet.r-.5)*1.4+(G.r-.5)*.91);
+return lerp(result,float3(.75,.45,.095),saturate(Mask.b*1.5)*flake);
 """.replace("ROAD",road).replace("COARSE",str(coarse)).replace("MEAN",str(mean))
+    tones={
+        "relay":("float3(1.06,1.05,1.)","float3(.64,.75,.87)"),
+        "port":("float3(1.14,1.07,.98)","float3(.44,.54,.66)"),
+        "cinder":("float3(1.19,1.08,.94)","float3(.74,.55,.46)"),
+        "caldera":("float3(1.18,.96,.83)","float3(.51,.57,.67)")}
+    code=code.replace("DRY",tones[key][0]).replace("DAMP",tones[key][1])
     g.put(g.custom(code,ins,3,-300,-205),prop.MP_BASE_COLOR)
     normal=g.custom("""
 float2 bump=float2(.6*S.x+.8*S.y,-.8*S.x+.6*S.y);
@@ -113,7 +122,8 @@ return normalize(float3(v,1.));
 """.replace("STRENGTH",str(strength)),[("X",fine,"B"),("Y",fine,"A"),("S",relief,"RGB")],3,-290,90)
     g.put(normal,prop.MP_NORMAL)
     gloss=".54+.28*G-.37*smoothstep(.51,.76,N+.15*(G-.5))" if key=="port" else ".50+.34*G+.16*N"
-    g.put(g.custom("return saturate("+gloss+");",[("G",fine,"G"),("N",large,"R")],1,-280,325),prop.MP_ROUGHNESS)
+    g.put(g.custom("return clamp("+gloss+"-.21*smoothstep(.04,.36,Rut),.24,.98);",
+                   [("G",fine,"G"),("N",large,"R"),("Rut",routes,"G")],1,-280,325),prop.MP_ROUGHNESS)
     g.finish()
 
 
@@ -161,17 +171,19 @@ return lerp(band,float3(.065,.071,.077)*(.55+Wood.r),A.g);
     g.finish()
 
 
-def install():
+def install(ground_only=False):
     for spec in [
         ("cinder","float3(1.03,.82,.63)","float3(.189,.104,.054)",.57,.65),
         ("relay","float3(.96,1.,1.05)","float3(.245,.316,.37)",.38,.29),
         ("port","float3(.72,.78,.84)","float3(.057,.063,.069)",.47,.56),
         ("caldera","float3(.72,.57,.52)","float3(.132,.081,.06)",.65,.68)]:
         surface(*spec)
-    for key,base in [("terrain", "float3(.082,.112,.035)"),("terraintransition","float3(.184,.105,.038)"),
-                     ("track","float3(.134,.075,.038)"),("Infield","float3(.062,.106,.039)")]:
-        surface(key,base,base,.54,.95,True)
+    sys.path.insert(0,str(project/"Tools/Production"))
+    from author_ground18 import courses
+    courses()
     mountains.make_material(asset(art+"T_MountainGrain"),asset(art+"T_MountainRoutes_Terrain001"))
+    if ground_only:
+        return
     crate()
     box=asset(loot+"SM_MysteryCrate")
     box.set_material(0,asset(loot+"M_SupplyHardware"))

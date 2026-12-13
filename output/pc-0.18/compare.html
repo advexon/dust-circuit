@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dust Circuit · Landscape comparison</title>
+<style>
+  :root {color-scheme:dark;--amber:#ffc363;--muted:#b2c0c7;--line:#324047}
+  * {box-sizing:border-box}
+  body {margin:0;background:#0a1014;color:#f3f5ef;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+  main {width:min(1224px,94%);margin:0 auto 2rem}
+  header, .bar, .controls {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  header {border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:20px}
+  h1, h2, p {margin:0}
+  h1 {font:bold italic 23px Arial,sans-serif;text-transform:uppercase}
+  h1::before {content:"";display:inline-block;width:4px;height:19px;background:var(--amber);
+    transform:skew(-24deg);box-shadow:7px 0 var(--amber),14px 0 var(--amber);margin:0 27px 0 5px}
+  header p, #meta, h2 {font:600 12px/1.4 Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  article {display:grid;grid-template-columns:216px minmax(0,1fr);gap:28px}
+  h2 {height:44px;display:flex;align-items:center;color:var(--amber)}
+  button {font:inherit;font-weight:600;cursor:pointer;background:#172127;color:#e4eaed;padding:10px 14px;border:0}
+  button:hover {background:#25343c;color:white}
+  button[aria-pressed=true] {background:var(--amber);color:#12171a}
+  button:focus-visible, .frame:focus-within {outline:3px solid #6fe5eb;outline-offset:3px;position:relative;z-index:1}
+  #maps {display:grid;gap:4px;margin-top:10px}
+  #maps button {display:flex;align-items:center;gap:16px;text-align:left;min-height:53px}
+  #maps span {font:italic bold 15px Consolas,monospace;opacity:.79}
+  .group {display:flex;gap:2px;flex-wrap:wrap}
+  .bar {margin-bottom:10px;min-height:44px}
+  .bar button {padding:8px 13px;font-size:14px}
+  .frame {position:relative;aspect-ratio:16/9;overflow:hidden;background:#162026;--cut:50%}
+  img, .marker, input {position:absolute;inset:0}
+  img {width:100%;height:100%;pointer-events:none}
+  #before {clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+  .marker {left:var(--cut);width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 5px #000b;pointer-events:none}
+  .marker::after {content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    border-radius:50%;width:40px;line-height:40px;text-align:center;background:var(--amber);
+    color:#10171a;font-size:24px;font-weight:bold;white-space:pre;box-shadow:0 2px 9px #0007}
+  input {width:calc(100% + 40px);height:100%;left:-20px;opacity:0;cursor:ew-resize;margin:0;appearance:none;touch-action:pan-y}
+  input::-webkit-slider-thumb {appearance:none;width:40px;height:40px}
+  input::-moz-range-thumb {width:40px;height:40px;border:0}
+  .controls {margin:14px 0 10px}
+  .controls button {font-size:14px}
+  .hint, footer {color:var(--muted);font-size:14px}
+  nav {display:flex;gap:10px 18px;flex-wrap:wrap;margin:14px 0;align-items:center}
+  nav a {color:var(--amber);text-underline-offset:4px;font-size:14px}
+  nav a:focus, nav a:hover {color:white}
+  nav span {font:600 12px Consolas,monospace;text-transform:uppercase;color:var(--muted)}
+  footer {border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+  @media(max-width:1080px) {
+    article {grid-template-columns:1fr;gap:12px}
+    #maps {grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0}
+    #maps button {gap:8px;min-height:44px;padding:8px 10px;font-size:14px}
+    h2 {display:none}
+  }
+  @media(max-width:640px) {
+    header {padding:12px 0;margin-bottom:12px;gap:5px}
+    #maps {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .bar {gap:6px}
+    .bar button, .controls button {padding:10px 9px;font-size:13px}
+    #maps button {padding:6px;font-size:13px}
+    #maps span {font-size:12px}
+  }
+</style>
+<main>
+  <header><h1>Dust Circuit</h1><p>Windows &nbsp;/&nbsp; Landscapes · 0.18</p></header>
+  <article>
+    <aside><h2>Districts</h2><div id="maps" role="group" aria-label="District"></div></aside>
+    <section aria-label="Screenshot comparison">
+      <div class="bar">
+        <div class="group" id="scenes" role="group" aria-label="Scene"></div>
+        <p id="meta" aria-live="polite"></p>
+      </div>
+      <div class="frame" id="frame">
+        <img id="after" alt="">
+        <img id="before" alt="">
+        <div class="marker" aria-hidden="true"></div>
+        <input type="range" min="0" max="100" value="50" id="cut" aria-label="Amount of the earlier build visible on the left" aria-describedby="hint">
+      </div>
+      <div class="controls">
+        <div class="group" id="versions" role="group" aria-label="View">
+          <button value="100">Before · 0.17</button>
+          <button value="50">Split</button>
+          <button value="0">After · 0.18</button>
+        </div>
+        <p class="hint" id="hint">Drag the divider or focus it and use the arrow keys.</p>
+      </div>
+      <footer>Both runs used the same district, mode and seed on the Performance preset. Camera timing, positions and match outcomes can differ. The Driving view uses the full 1080p frames. All other views show scaled previews.</footer>
+      <nav aria-label="Original screenshots">
+        <span>Full image</span>
+        <a id="original">Before</a><a id="current">After</a>
+        <span>Hood camera</span>
+        <a href="look/6-hood.png">Osmic Rally</a><a href="look/5-hood.png">Slate Highlands</a>
+        <a href="look/1-hood.png">Whiteout Relay</a><a href="look/0-hood.png">Cinder Basin</a>
+      </nav>
+      <noscript>Enable JavaScript to compare these local screenshots.</noscript>
+    </section>
+  </article>
+</main>
+<script>
+  const districts = [
+    ['Cinder Basin','CinderBasin-solo-28700'],
+    ['Whiteout Relay','WhiteoutRelay-duos-28801'],
+    ['Tidebreak Port','TidebreakPort-5v5-28902'],
+    ['Ember Caldera','EmberCaldera-solo-29000'],
+    ['Granite Pass','Terrain001-duos-29101'],
+    ['Slate Highlands','Terrain002-duos-29201'],
+    ['Osmic Rally','OsmicRally-duos-29301'],
+    ['Pavel Circuit','SmallCircuit-5v5-29402']
+  ];
+  const scenes = [
+    ['Starting grid','grid-reveal'], ['Driving','drive'], ['Briefing','menu'],
+    ['Map','atlas'], ['Replay','replay'], ['Results','result']
+  ];
+  const get = id => document.getElementById(id);
+  const cut = get('cut');
+  let district = 6, scene = 1;
+  function mark(group, selected) {
+    Array.from(get(group).children).forEach((button, i) =>
+      button.setAttribute('aria-pressed', String(i === selected)));
+  }
+  function display() {
+    const [name, folder] = districts[district], [title, file] = scenes[scene];
+    const [, mode, seed] = folder.split('-');
+    get('meta').textContent = name + ' / ' + mode + ' / ' + seed;
+    get('before').alt = name + ' · ' + title + ' in 0.17';
+    get('after').alt = name + ' · ' + title + ' in 0.18';
+    get('before').src = '../pc-0.17/matches/' + folder + '/' + file + '.jpg';
+    get('after').src = 'matches/' + folder + '/' + file + '.jpg';
+    if(file==='drive') {
+      get('before').src = 'driving/' + folder + '-before.png';
+      get('after').src = 'driving/' + folder + '-after.png';
+    }
+    get('original').href = get('before').src;
+    get('current').href = get('after').src;
+    mark('maps', district);
+    mark('scenes', scene);
+  }
+  function populate(group, items, select) {
+    items.forEach(([label], i) => {
+      const button = document.createElement('button');
+      if (group === 'maps') {
+        const num = document.createElement('span');
+        num.textContent = '0' + (i + 1);
+        button.append(num);
+      }
+      button.append(label);
+      button.onclick = () => { select(i); display(); };
+      get(group).append(button);
+    });
+  }
+  function slide() {
+    const amount = Number(cut.value);
+    get('frame').style.setProperty('--cut', amount + '%');
+    get('frame').querySelector('.marker').hidden = amount === 0 || amount === 100;
+    cut.setAttribute('aria-valuetext', amount + '% before, ' + (100 - amount) + '% after');
+    mark('versions', amount === 100 ? 0 : amount === 0 ? 2 : 1);
+  }
+  populate('maps', districts, i => district = i);
+  populate('scenes', scenes, i => scene = i);
+  for (const button of get('versions').children) {
+    button.onclick = () => { cut.value = button.value; slide(); };
+  }
+  cut.oninput = slide;
+  display();
+  slide();
+</script>
+</html>

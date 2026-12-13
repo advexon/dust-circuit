@@ -91,6 +91,7 @@ def verify(folder, archive, paktool):
     district_cards = {"briefing_" + name for name in ("cinder", "relay", "port", "caldera", "terrain001", "terrain002", "osmicrally", "smallcircuit")}
     assert district_cards <= present, ("Missing district artwork", sorted(district_cards - present))
     finish = {"m_supplyhardware", "m_mountainsurface", "sm_relief_cinder", "sm_relief_caldera",
+              "t_rallyline_osmicrally", "t_rallyline_smallcircuit", "m_road",
               "m_castjersey", "m_columnrock", "m_field_weatheredpaint",
               *("m_field_ground_" + k for k in ("relay", "cinder", "port", "caldera")),
               *("m_course_" + k for k in ("track", "terrain", "terraintransition", "infield"))}

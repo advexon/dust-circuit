@@ -1,14 +1,14 @@
 # Dust Circuit asset inventory
 
-Unreal Engine resolved all 644 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
+Unreal Engine resolved all 665 source packages under the project Content directory. The [package-by-package index](ASSET_INVENTORY.csv) records native class, review action, reason and available runtime geometry or image metrics. Source package bytes are editor file sizes. The cook column reflects the local cook at the time of inventory. Mesh bounds are local centimetres before component scaling. Static LOD columns use Unreal render data. Findings combine authored-source inspection, sampled playtest views and technical asset queries.
 
-The [source-media index](ASSET_SOURCE_FILES.csv) covers 244 authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.
+The [source-media index](ASSET_SOURCE_FILES.csv) covers 246 authoring files and available loose art, texture, lighting, sound and DCC sources from the repository. Generated output, packaged mirrors, caches, dependencies and editor intermediates are excluded. Each source row includes size and SHA-256 identity. The [license registry](ASSET_REGISTRY.csv) records collections and permissions.
 
 ## Disposition
 
 | Action | Source packages |
 | --- | ---: |
-| KEEP | 477 |
+| KEEP | 498 |
 | IMPROVE | 141 |
 | REPLACE | 1 |
 | REMOVE | 25 |
@@ -25,12 +25,12 @@ CREATE applies to missing assets and has no source package count. REMOVE flags a
 | Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. The new body panels fit the original proportions. The interior still uses the template cockpit. |
 | Roof equipment | IMPROVE | The new housings preserve the original animation and pickups. Some facets are visible at close range. |
 | Briefing, navigation and effects | KEEP / IMPROVE | Preserve surveyed minimap and HUD contrast. Compare illustrated district key art and photographic gameplay, and record spatial audio across cockpit and exterior cameras. |
-| Weather, foliage succession and interior props | CREATE | Evergreens and Osmic Rally undergrowth are installed. Rain exposure, other biome layers and crew-specific interiors need separate art and lighting tests. |
+| Weather, foliage succession and interior props | CREATE | Instanced foliage, rock formations and skyline layers now cover all eight districts. Rain exposure and crew-specific interiors still need separate art and lighting tests. |
 | Source maps, sports-car template and historic atlases | KEEP / REMOVE | Legacy authoring maps underpin imports. Check referencers before pruning unused template and navigation data. |
 
 ## Geometry and streaming audit
 
-190 of 211 static meshes expose a single native render LOD. 71 textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.
+193 of 220 static meshes expose a single native render LOD. 71 textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.
 
 | Large source mesh | LOD 0 triangles | Native render LODs |
 | --- | ---: | ---: |
@@ -55,7 +55,7 @@ Terrain, mountain backdrops and the active buggy are priorities for measured dis
 | CurveFloat | 2 |
 | InputAction | 7 |
 | InputMappingContext | 2 |
-| Material | 87 |
+| Material | 95 |
 | MaterialFunction | 2 |
 | MaterialInstanceConstant | 30 |
 | MaterialParameterCollection | 1 |
@@ -65,8 +65,8 @@ Terrain, mountain backdrops and the active buggy are priorities for measured dis
 | SkeletalMesh | 2 |
 | Skeleton | 2 |
 | SoundWave | 38 |
-| StaticMesh | 211 |
-| Texture2D | 217 |
+| StaticMesh | 220 |
+| Texture2D | 221 |
 | TextureCube | 5 |
 | WidgetBlueprint | 1 |
 | World | 17 |

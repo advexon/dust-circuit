@@ -87,11 +87,16 @@ for title,script,keys in (
     ("Six conifer models, seasonal needle atlas and four levels of detail","author_conifers","/verge/sm_pine|/verge/sm_snow|/verge/sm_highfir|/verge/sm_scots|/verge/sm_black|/verge/m_conifer|/verge/t_conifer"),
     ("Original exterior trim on the four credited mounted items","roof_shells","/armory/sm_"),
     ("Grasses, track markers and yard floodlights","verge_kit","/verge/sm_grass|/verge/sm_sedge|/verge/sm_straw|/verge/sm_passmarker|/verge/sm_floodlights|/verge/sm_racestand|/verge/sm_upland"),
+    ("Aspen and thorn tree meshes with original leaf atlas","broadleaf_kit","/verge/sm_aspen|/verge/sm_acacia|/verge/m_broadleaf|/verge/t_broadleaf"),
+    ("Green, dry, frost and heath grass and flowers","meadow_kit","/verge/sm_meadow|/verge/m_meadow|/verge/t_meadow"),
+    ("Layered mountain terrain and regional stone and snow shading","skyline_kit","/verge/sm_watershed|/verge/sm_talusbelt|/verge/m_escarpment_"),
+    ("Roadside markers and ground-fitted instance groups","author_landscape","/verge/sm_hazardgate"),
+    ("Gravel and circuit wear masks generated from the road graphs","bake_rally_lines","/t_rallyline_"),
     ("Industrial catwalks, cabins and landmark trim","landmark_kit","sm_landmark_"),
     ("Roadside concrete, metal, column rock and apron shading","author_industrial_surfaces","m_castjersey|m_columnrock|m_maintenanceapron|m_field_weatheredpaint")):
     add(title, "Dust Circuit", "unreal/DustCircuit/Tools/Production/"+script+".py",
         "Original mesh geometry or material graphs over credited scans",keys,date="2026-12-13",
-        cost="Produced in-house",status="Windows 0.17",credit="Underlying assets are credited in the Windows Credits folder.")
+        cost="Produced in-house",status="Windows 0.18",credit="Underlying assets are credited in the Windows Credits folder.")
 if (docs/"presentation-sources.csv").exists():rows.extend(table(docs/"presentation-sources.csv"))
 out=docs/"ASSET_REGISTRY.csv"
 with out.open("w",encoding="utf-8-sig",newline="") as file:

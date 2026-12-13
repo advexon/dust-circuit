@@ -17,6 +17,10 @@ def classify(path,cls,cooked):
     n=path.split('/')[-1]
     if '/Developers/' in path:return 'REMOVE','Personal developer workspace package; exclude from distribution.'
     if '/Verge/' in path and any(token in n for token in ('Pine','Fir','Spruce','Conifer')):return 'KEEP','Six tree forms share a two-sided foliage shader and needle atlas. Each mesh has four authored distance levels.'
+    if '/Verge/' in path and any(t in n for t in ('Broadleaf','Acacia','Aspen')):return 'KEEP','Wind on the leaf tips, four authored geometry levels and instancing across growing districts.'
+    if '/Verge/' in path and 'Meadow' in n:return 'KEEP','Grass and flower patch art for the four regional plant mixes with three distance levels per mesh.'
+    if '/Verge/' in path and any(t in n for t in ('Watershed','TalusBelt','Escarpment_')):return 'KEEP','Continuous inner slopes and far crests with elevation, rock, valley shade and snow response.'
+    if 'T_RallyLine_' in n:return 'KEEP','World-space distance to the imported circuit line for road wear.'
     if '/Verge/' in path:return 'KEEP','Roadside planting, canopy, lighting or delineator mesh placed independently of gameplay collision.'
     if 'RallyTrim' in n:return 'KEEP','Single-section body panels, cooling assembly, lamps and trim with matching damage states.'
     if '/Depot/' in path:return 'KEEP','Fleet depot architecture, physical coatings or service-apron artwork from the current pass.'
@@ -108,7 +112,7 @@ f'The [source-media index](ASSET_SOURCE_FILES.csv) covers {loose_count} authorin
 '| Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. The new body panels fit the original proportions. The interior still uses the template cockpit. |',
 '| Roof equipment | IMPROVE | The new housings preserve the original animation and pickups. Some facets are visible at close range. |',
 '| Briefing, navigation and effects | KEEP / IMPROVE | Preserve surveyed minimap and HUD contrast. Compare illustrated district key art and photographic gameplay, and record spatial audio across cockpit and exterior cameras. |',
-'| Weather, foliage succession and interior props | CREATE | Evergreens and Osmic Rally undergrowth are installed. Rain exposure, other biome layers and crew-specific interiors need separate art and lighting tests. |',
+'| Weather, foliage succession and interior props | CREATE | Instanced foliage, rock formations and skyline layers now cover all eight districts. Rain exposure and crew-specific interiors still need separate art and lighting tests. |',
 '| Source maps, sports-car template and historic atlases | KEEP / REMOVE | Legacy authoring maps underpin imports. Check referencers before pruning unused template and navigation data. |','',
 '## Geometry and streaming audit','',
 f'{len(single)} of {len(static)} static meshes expose a single native render LOD. {len(high_images)} textures expose a native width of at least 4,096 pixels. Mip residency depends on the view and texture pool. These source counts help select assets for device profiling.','',

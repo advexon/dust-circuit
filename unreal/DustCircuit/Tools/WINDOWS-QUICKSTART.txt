@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.17.0
+DUST CIRCUIT  |  WINDOWS 0.18.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
