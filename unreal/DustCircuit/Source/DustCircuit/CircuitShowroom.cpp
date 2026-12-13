@@ -8,7 +8,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 #include "ImageUtils.h"
 #include "TextureResource.h"
@@ -46,6 +46,8 @@ ACircuitShowroom::ACircuitShowroom()
     };
     Chassis=AddPart(TEXT("Chassis"),Shell.Object,NAME_None,0);
     Chassis->bForceMipStreaming=true;
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Trim(TEXT("/Game/DustCircuit/Grid/SM_RallyTrim"));
+    AddPart(TEXT("RallyTrim"),Trim.Object,NAME_None,0);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Plate(TEXT("/Game/DustCircuit/Grid/SM_Plate07"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Primary(TEXT("/Game/DustCircuit/Armory/SM_Standard"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Repeater(TEXT("/Game/DustCircuit/Armory/SM_Repeater"));
@@ -66,11 +68,34 @@ ACircuitShowroom::ACircuitShowroom()
     Floor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Floor->SetGenerateOverlapEvents(false);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> FloorMesh(TEXT("/Engine/BasicShapes/Plane"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> FloorMat(TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> FloorMat(TEXT("/Game/DustCircuit/Depot/M_MaintenanceApron"));
     Floor->SetStaticMesh(FloorMesh.Object);
     Floor->SetMaterial(0,FloorMat.Object);
-    Floor->SetRelativeScale3D({260,260,1});
+    Floor->SetRelativeScale3D({16.8,19.5,1});
+    Floor->SetRelativeRotation({0,90,0});
+    Floor->bForceMipStreaming=true;
     Floor->SetLightingChannels(false,true,false);
+
+    // The two workshop elevations form the rear corner of the service bay.
+    // Use the district's actual brick, roller doors, conduits and weathered paint.
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Walls(TEXT("/Game/DustCircuit/Depot/SM_ServiceWorkshop"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Fittings(TEXT("/Game/DustCircuit/Depot/Detail/SM_Ventilation_0"));
+    auto Backdrop=[this](const TCHAR* Name,UStaticMesh* Mesh,FVector Position) {
+        auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(Name);
+        Part->SetupAttachment(RootComponent);
+        Part->SetStaticMesh(Mesh);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetLightingChannels(false,true,false);
+        Part->SetCastShadow(false);
+        Part->bForceMipStreaming=true;
+        Part->SetRelativeLocation(Position);
+        Workshop.Add(Part);
+    };
+    Backdrop(TEXT("WorkshopDoors"),Walls.Object,{-1190,100,0});
+    Backdrop(TEXT("DoorFixtures"),Fittings.Object,{-1190,100,0});
+    Backdrop(TEXT("WorkshopWindows"),Walls.Object,{75,969,0});
+    Backdrop(TEXT("WindowFixtures"),Fittings.Object,{75,969,0});
 
     auto Softbox=[this](const TCHAR* Name,FVector Position,FLinearColor Tint,float Flux,float Width,float Height) {
         auto* Light=CreateDefaultSubobject<URectLightComponent>(Name);
@@ -80,15 +105,18 @@ ACircuitShowroom::ACircuitShowroom()
         Light->SetRelativeRotation((FVector(0,0,55)-Position).Rotation());
         Light->SetSourceWidth(Width);
         Light->SetSourceHeight(Height);
-        Light->SetAttenuationRadius(1250);
+        Light->SetAttenuationRadius(1050);
         Light->SetLightColor(Tint);
         Light->SetLightingChannels(false,true,false);
         Light->SetIntensity(Flux);
         Light->SetCastShadows(FCString::Strcmp(Name,TEXT("WarmKey"))==0);
     };
-    Softbox(TEXT("WarmKey"),{230,-290,340},FLinearColor(1.f,.81f,.61f),15000,260,140);
-    Softbox(TEXT("SkylightFill"),{410,65,190},FLinearColor(.72f,.83f,1.f),13800,580,350);
-    Softbox(TEXT("RoofRim"),{-270,-25,260},FLinearColor(1.f,.93f,.79f),18500,350,95);
+    // Only the key casts shadows. The narrow strip behind the car traces
+    // the bodywork while the cool broad fill keeps both wheel wells readable.
+    Softbox(TEXT("WarmKey"),{215,-244,420},FLinearColor(1.f,.86f,.71f),21700,310,150);
+    Softbox(TEXT("SkylightFill"),{316,94,186},FLinearColor(.63f,.81f,1.f),8850,520,270);
+    Softbox(TEXT("RoofRim"),{-239,136,268},FLinearColor(1.f,.71f,.43f),15100,380,70);
+    Softbox(TEXT("SideStrip"),{-77,-370,149},FLinearColor(.59f,.8f,1.f),6800,465,60);
     Capture=CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("PortraitCamera"));
     Capture->SetupAttachment(RootComponent);
     Capture->bCaptureEveryFrame=false;
@@ -105,8 +133,11 @@ ACircuitShowroom::ACircuitShowroom()
     auto& Post=Capture->PostProcessSettings;
     Post.bOverride_AutoExposureMethod=true;Post.AutoExposureMethod=AEM_Manual;
     Post.bOverride_AutoExposureApplyPhysicalCameraExposure=true;Post.AutoExposureApplyPhysicalCameraExposure=false;
-    Post.bOverride_AutoExposureBias=true;Post.AutoExposureBias=-.25f;
-    Post.bOverride_BloomIntensity=true;Post.BloomIntensity=.08f;
+    Post.bOverride_AutoExposureBias=true;Post.AutoExposureBias=-.42f;
+    Post.bOverride_BloomIntensity=true;Post.BloomIntensity=.10f;
+    Post.bOverride_VignetteIntensity=true;Post.VignetteIntensity=.44f;
+    Post.bOverride_AmbientOcclusionIntensity=true;Post.AmbientOcclusionIntensity=1.f;
+    Post.bOverride_AmbientOcclusionRadius=true;Post.AmbientOcclusionRadius=68.f;
     Capture->PostProcessBlendWeight=1;
 }
 
@@ -158,11 +189,14 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 
     if(!Target){
         Target=NewObject<UTextureRenderTarget2D>(this);
         Target->ClearColor=FLinearColor(.014f,.023f,.027f,1);
-        Target->InitCustomFormat(960,528,PF_B8G8R8A8,false);
+        // Oversample offline plates. Live inspections keep the original render budget.
+        const int32 Scale=Baking()?2:1;
+        Target->InitCustomFormat(960*Scale,528*Scale,PF_B8G8R8A8,false);
         Target->UpdateResourceImmediate();
         Capture->TextureTarget=Target;
         Capture->ShowOnlyComponent(Rig);
         Capture->ShowOnlyComponent(Floor);
+        for(UStaticMeshComponent* Part:Workshop) Capture->ShowOnlyComponent(Part);
         for(UStaticMeshComponent* Part:BodyPanels) Capture->ShowOnlyComponent(Part);
         double ContactZ=TNumericLimits<double>::Max();
         for(const UStaticMeshComponent* Part:BodyPanels){
@@ -171,10 +205,10 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 
             const FBoxSphereBounds WheelBounds=Part->CalcBounds(WheelPose);
             ContactZ=FMath::Min(ContactZ,WheelBounds.Origin.Z-WheelBounds.BoxExtent.Z);
         }
-        if(ContactZ!=TNumericLimits<double>::Max())
+        if(ContactZ!=TNumericLimits<double>::Max()){
             Floor->SetRelativeLocation({0,0,ContactZ+.35});
-        if(auto* FloorSurface=Floor->CreateDynamicMaterialInstance(0))
-            FloorSurface->SetVectorParameterValue(TEXT("Color"),FLinearColor(.026f,.033f,.035f));
+            for(UStaticMeshComponent* Part:Workshop) Part->AddRelativeLocation({0,0,ContactZ});
+        }
         Start=Now;
     }
 #if WITH_EDITOR
@@ -209,15 +243,14 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 
     if(!Checked && ReadyToRead){
         TArray<FColor> Pixels;
         if(Target->GameThread_GetRenderTargetResource()->ReadPixels(Pixels) && Pixels.Num()>0){
-            int32 Bright=0,PaintedMount=0;
+            int32 Bright=0,Painted=0;
             for(int32 I=0;I<Pixels.Num();I+=16){
                 const FColor& Pixel=Pixels[I];
                 if(FMath::Max3(Pixel.R,Pixel.G,Pixel.B)>40) ++Bright;
-                // The turquoise roof mount is visible on every rig. The temporary
-                // grey shader that the renderer uses while warming up has no paint.
-                if(Pixel.G>75 && Pixel.G>Pixel.R+30 && Pixel.G>Pixel.B+8) ++PaintedMount;
+                // Wait for non-grey material detail across all five liveries.
+                if(FMath::Max3(Pixel.R,Pixel.G,Pixel.B)-FMath::Min3(Pixel.R,Pixel.G,Pixel.B)>36) ++Painted;
             }
-            Lit=Bright>Pixels.Num()/320 && PaintedMount>=12;
+            Lit=Bright>Pixels.Num()/320 && Painted>Pixels.Num()/1800;
             Checked=Lit || Now-Start>60.;
             NextRead=Now+1.;
 #if WITH_EDITOR
@@ -247,9 +280,9 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 
         if(!ManualOrbit) DisplayYaw=Baking()?-47.:-47.+6.*FMath::Sin((Now-Start)*.11);
         LastCapturedYaw=DisplayYaw;
         const double Angle=FMath::DegreesToRadians(DisplayYaw);
-        const FVector LookAt(0,8,78);
-        const double Radius=1000.+FMath::Max(0.,FMath::Abs(DisplayYaw+47.)-8.)*2.;
-        const FVector Eye=LookAt+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Radius*.25);
+        const FVector LookAt(0,8,75);
+        const double Radius=1028.+FMath::Max(0.,FMath::Abs(DisplayYaw+47.)-8.)*2.;
+        const FVector Eye=LookAt+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Radius*.207);
         Capture->SetRelativeLocationAndRotation(Eye,(LookAt-Eye).Rotation());
         Capture->CaptureScene();
         LastFrame=Now;

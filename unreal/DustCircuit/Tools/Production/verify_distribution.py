@@ -84,12 +84,14 @@ def verify(folder, archive, paktool):
         assert cues <= found, (area, sorted(cues - found))
     present = {Path(entry).stem.lower() for entry in entries}
     assets = PROJECT / "Content/DustCircuit"
-    areas = ["Grid", "Liveries", "DrivingAudio", "RaceAudio", "Armory", "Soundscape", "Depot", "Districts/Royale"]
+    areas = ["Grid", "Liveries", "DrivingAudio", "RaceAudio", "Armory", "Soundscape", "Depot", "Districts/Royale",
+             "Districts/Art/Verge"]
     portraits = {"t_garageportrait", *(f"t_garageportrait_{i}" for i in range(1, 5))}
     assert portraits <= present, ("Missing garage portraits", sorted(portraits - present))
     district_cards = {"briefing_" + name for name in ("cinder", "relay", "port", "caldera", "terrain001", "terrain002", "osmicrally", "smallcircuit")}
     assert district_cards <= present, ("Missing district artwork", sorted(district_cards - present))
     finish = {"m_supplyhardware", "m_mountainsurface", "sm_relief_cinder", "sm_relief_caldera",
+              "m_castjersey", "m_columnrock", "m_field_weatheredpaint",
               *("m_field_ground_" + k for k in ("relay", "cinder", "port", "caldera")),
               *("m_course_" + k for k in ("track", "terrain", "terraintransition", "infield"))}
     assert finish <= present, ("Missing world materials or terrain", sorted(finish - present))

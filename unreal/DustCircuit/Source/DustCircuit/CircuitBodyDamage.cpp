@@ -16,17 +16,62 @@ UCircuitBodyDamage::UCircuitBodyDamage()
     PrimaryComponentTick.bStartWithTickEnabled=false;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Mat(TEXT("/Game/DustCircuit/Art/M_CrashWear"));
     WearMaterial=Mat.Object;
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Hardware(TEXT("/Game/DustCircuit/Grid/SM_RallyTrim"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> TrimFront(TEXT("/Game/DustCircuit/Grid/SM_RallyTrimFront"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> TrimRear(TEXT("/Game/DustCircuit/Grid/SM_RallyTrimRear"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> TrimBoth(TEXT("/Game/DustCircuit/Grid/SM_RallyTrimBoth"));
+    TrimShapes={Hardware.Object,TrimFront.Object,TrimRear.Object,TrimBoth.Object};
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Original(TEXT("/Game/Vehicles/OffroadCar/SM_Offroad_Body"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Front(TEXT("/Game/DustCircuit/Art/SM_CrumpledFront"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Rear(TEXT("/Game/DustCircuit/Art/SM_CrumpledRear"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Both(TEXT("/Game/DustCircuit/Art/SM_CrumpledBoth"));
     BodyShapes={Original.Object,Front.Object,Rear.Object,Both.Object};
 }
+
+void UCircuitBodyDamage::BeginPlay()
+{
+    Super::BeginPlay();
+    if(GetNetMode()==NM_DedicatedServer || !TrimShapes[0] || Trim.IsValid()) return;
+    // Only the switches replicate. Every viewer builds one local mesh with a
+    // shared material, no separate light actors or additional tick functions.
+    auto* Part=NewObject<UStaticMeshComponent>(GetOwner());
+    Part->SetMobility(EComponentMobility::Movable);
+    Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Part->SetGenerateOverlapEvents(false);
+    Part->SetCanEverAffectNavigation(false);
+    Part->SetStaticMesh(TrimShapes[0]);
+    Part->SetupAttachment(GetOwner()->GetRootComponent());
+    Part->SetCullDistance(16000.f);
+    GetOwner()->AddInstanceComponent(Part);
+    Part->RegisterComponent();
+    Trim=Part;
+    RefreshLamps();
+    if(Wear.FrontRadius || Wear.RearRadius) Refresh();
+}
+
+void UCircuitBodyDamage::SetLampInputs(bool Braking,bool Reversing)
+{
+    const uint8 Next=(Braking ? StopLamp : 0) | (Reversing ? ReverseLamp : 0);
+    if(Next==Lamps) return;
+    Lamps=Next;
+    RefreshLamps();
+}
+
+void UCircuitBodyDamage::RefreshLamps()
+{
+    if(auto* Part=Trim.Get()) {
+        Part->SetCustomPrimitiveDataFloat(0,(Lamps&StopLamp) ? 1.f : 0.f);
+        Part->SetCustomPrimitiveDataFloat(1,(Lamps&ReverseLamp) ? 1.f : 0.f);
+        Part->SetCustomPrimitiveDataFloat(2,(Lamps&PowerOff) ? 1.f : 0.f);
+    }
+}
+
 void UCircuitBodyDamage::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(UCircuitBodyDamage,Wear);
     DOREPLIFETIME(UCircuitBodyDamage,Livery);
+    DOREPLIFETIME(UCircuitBodyDamage,Lamps);
 }
 UCircuitBodyDamage* UCircuitBodyDamage::Install(AWheeledVehiclePawn* Car,int32 Index)
 {
@@ -70,6 +115,8 @@ void UCircuitBodyDamage::Mark(const FVector& Point,float Damage)
 }
 void UCircuitBodyDamage::SetHull(float Hull,float Repaired)
 {
+    if(Hull<=0.f) { Lamps=PowerOff; RefreshLamps(); }
+    else if(Lamps&PowerOff) SetLampInputs(false,false);
     const uint8 Next=Hull<=0 || Hull>63 ? 0 : (Hull<30 ? 2 : 1);
     if (Next==Wear.Smoke && Repaired<=0) return;
     Wear.Smoke=Next;
@@ -105,6 +152,8 @@ void UCircuitBodyDamage::Refresh()
     auto* Body=ChassisBody.Get();
     if (!Body) return;
     const int Shape=(Wear.FrontRadius>=65 ? 1:0) | (Wear.RearRadius>=65 ? 2:0);
+    if(auto* Part=Trim.Get(); Part && TrimShapes[Shape] && Part->GetStaticMesh()!=TrimShapes[Shape])
+        Part->SetStaticMesh(TrimShapes[Shape]);
     if (BodyShapes[Shape] && Body->GetStaticMesh()!=BodyShapes[Shape])
     {
         Body->SetStaticMesh(BodyShapes[Shape]);

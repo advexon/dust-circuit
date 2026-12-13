@@ -33,9 +33,31 @@ void ACircuitHUD::DrawDamageCue(const FCircuitRaceView& Race,float S)
     if(Hit.WorldSector<FCircuitDamageCue::SectorCount && PlayerOwner->PlayerCameraManager) {
         const float Heading=Hit.WorldSector*(360.f/FCircuitDamageCue::SectorCount);
         const float ScreenAngle=FMath::FindDeltaAngleDegrees(float(PlayerOwner->PlayerCameraManager->GetCameraRotation().Yaw),Heading);
-        auto Point=[Center,S,ScreenAngle](float Offset) {
+        const auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
+        const float Motion=Driver?Driver->ImpactScale():1.f;
+        const float Pulse=Motion*FMath::Clamp(1.f-Age/.25f,0.f,1.f);
+        // Keep the permanent cue readable with impact shake disabled. A short
+        // edge reflection helps locate an impact without tinting the whole view.
+        if(Pulse>0) {
+            const double Radians=FMath::DegreesToRadians(double(ScreenAngle));
+            const double Side=FMath::Sin(Radians),Front=FMath::Cos(Radians);
+            const auto Screen=Center*(2./S);
+            auto Edge=Color,Clear=Color;
+            Clear.A=0.f;
+            if(FMath::Abs(Side)>.08) {
+                Edge.A=Pulse*.24f*FMath::Abs(Side);
+                if(Side>0) DrawScrim({Screen.X-65,0},{65,Screen.Y},S,Clear,Edge,true);
+                else DrawScrim({0,0},{65,Screen.Y},S,Edge,Clear,true);
+            }
+            if(FMath::Abs(Front)>.08) {
+                Edge.A=Pulse*.24f*FMath::Abs(Front);
+                if(Front>0) DrawScrim({0,0},{Screen.X,52},S,Edge,Clear);
+                else DrawScrim({0,Screen.Y-52},{Screen.X,52},S,Clear,Edge);
+            }
+        }
+        auto Point=[Center,S,ScreenAngle,Pulse](float Offset) {
             const float Angle=FMath::DegreesToRadians(ScreenAngle+Offset);
-            return Center+FVector2D(FMath::Sin(Angle),-FMath::Cos(Angle))*(54.f*S);
+            return Center+FVector2D(FMath::Sin(Angle),-FMath::Cos(Angle))*((54.f+6.f*Pulse)*S);
         };
         // A short arc leaves the aim point free, including when the threat is straight ahead.
         for(int32 Pass=0;Pass<2;++Pass) {
@@ -43,7 +65,8 @@ void ACircuitHUD::DrawDamageCue(const FCircuitRaceView& Race,float S)
             auto Previous=Point(-23.f);
             for(int32 I=1;I<=6;++I) {
                 const auto Next=Point(-23.f+I*(46.f/6.f));
-                DrawLine(Previous.X,Previous.Y,Next.X,Next.Y,Ink,(Pass?3.5f:6.5f)*S);
+                const float Weight=5.f-1.3f*FMath::Abs(I-3.5f);
+                DrawLine(Previous.X,Previous.Y,Next.X,Next.Y,Ink,(Pass?Weight:Weight+2.5f)*S);
                 Previous=Next;
             }
         }

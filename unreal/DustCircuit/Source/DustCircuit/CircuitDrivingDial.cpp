@@ -1,5 +1,6 @@
 #include "CircuitHUD.h"
 #include "CircuitRaceView.h"
+#include "Camera/PlayerCameraManager.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
@@ -11,12 +12,12 @@
 namespace
 {
 constexpr int RimSteps=96;
-const FLinearColor Coal=FLinearColor::FromSRGBColor(FColor(17,26,26));
-const FLinearColor Trim=FLinearColor::FromSRGBColor(FColor(124,143,135));
-const FLinearColor Ivory=FLinearColor::FromSRGBColor(FColor(250,249,229));
-const FLinearColor Gold=FLinearColor::FromSRGBColor(FColor(255,188,80));
+const FLinearColor Coal=FLinearColor::FromSRGBColor(FColor(9,17,22));
+const FLinearColor Trim=FLinearColor::FromSRGBColor(FColor(106,123,130));
+const FLinearColor Ivory=FLinearColor::FromSRGBColor(FColor(255,248,233));
+const FLinearColor Gold=FLinearColor::FromSRGBColor(FColor(255,189,86));
 const FLinearColor Cyan=FLinearColor::FromSRGBColor(FColor(92,224,255));
-const FLinearColor Mint=FLinearColor::FromSRGBColor(FColor(123,244,191));
+const FLinearColor Mint=FLinearColor::FromSRGBColor(FColor(119,228,197));
 const FLinearColor Coral=FLinearColor::FromSRGBColor(FColor(255,108,84));
 
 FVector2D ClockHand(double Degrees)
@@ -236,6 +237,40 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
     Paint.Disk(Center,R+1.,Trim);
     Paint.Disk(Center,R,FLinearColor(.024,.037,.038,1));
     Paint.Map(V,Atlases[Game.Venue]);
+    // Show where the camera looks while preserving the buggy's steering reference.
+    // A soft edge falloff keeps the map readable without tinting its center.
+    {
+        TArray<FCanvasUVTri> Overlay;
+        Overlay.Reserve(RimSteps*2+14);
+        const FLinearColor Clear(0,0,0,0),Edge(0,0,0,.34);
+        for(int I=0;I<RimSteps;++I) {
+            const auto& D=Rim()[I];
+            const auto& E=Rim()[(I+1)%RimSteps];
+            const auto Inner=Center+D*(R*.72),Outer=Center+D*R;
+            const auto NextInner=Center+E*(R*.72),NextOuter=Center+E*R;
+            auto First=Paint.Tri(Inner,Outer,NextOuter,Edge);
+            First.V0_Color=Clear;
+            auto Second=Paint.Tri(NextOuter,NextInner,Inner,Clear);
+            Second.V0_Color=Edge;
+            Overlay.Add(First);
+            Overlay.Add(Second);
+        }
+        if(const auto* Camera=PlayerOwner->PlayerCameraManager.Get()) {
+            const double Look=FRotator::NormalizeAxis(Camera->GetCameraRotation().Yaw-DialYaw);
+            const double Sweep=FMath::Clamp(double(Camera->GetFOVAngle()),25.,130.);
+            const auto Ink=FLinearColor(.78,.90,1.,.33);
+            const auto Fade=FLinearColor(.78,.90,1.,0.);
+            auto Previous=Player+ClockHand(Look-.5*Sweep)*53.;
+            for(int I=1;I<=14;++I) {
+                const auto Next=Player+ClockHand(Look+Sweep*(I/14.-.5))*53.;
+                auto Fan=Paint.Tri(Player,Previous,Next,Fade);
+                Fan.V0_Color=Ink;
+                Overlay.Add(Fan);
+                Previous=Next;
+            }
+        }
+        Paint.Fill(Overlay);
+    }
     Paint.StormTint(V,V.Project(Game.Zone.Center),Game.Zone.Radius*K);
     Paint.Ring(V,Game.Zone.Center,Game.Zone.Radius,Mint,false);
     if((FVector2D::Distance(Game.Zone.Center,Game.Zone.Forecast)+FMath::Abs(Game.Zone.Radius-Game.Zone.NextRadius))*K>2)
@@ -320,8 +355,8 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
     }
     if(Outside>0 && Game.Zone.Radius>0) EdgeArrow(V.Project(Game.Zone.Center),11.,8.,Mint);
     const auto Nose=ClockHand(FMath::FindDeltaAngleDegrees(DialYaw,Yaw));
-    Paint.Disk(Player,12,FLinearColor(.01,.02,.022,.48),24);
-    Paint.Arrow(Player,Nose,9.4,Ivory);
+    Paint.Disk(Player,12,FLinearColor(.006,.012,.016,.64),24);
+    Paint.Arrow(Player,Nose,10.,Ivory);
 
     const TCHAR* Cardinal[]={TEXT("N"),TEXT("E"),TEXT("S"),TEXT("W")};
     for(int Deg=0;Deg<360;Deg+=5) {
@@ -344,6 +379,11 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
     const auto Bar=Center+FVector2D(0,R*.65);
     Paint.Line(Bar-FVector2D(ScaleWidth*.5,0),Bar+FVector2D(ScaleWidth*.5,0),Coal,3.3);
     Paint.Line(Bar-FVector2D(ScaleWidth*.5,0),Bar+FVector2D(ScaleWidth*.5,0),Ivory,1.1);
+    for(int Sign:{-1,1}) {
+        const auto Tip=Bar+FVector2D(Sign*ScaleWidth*.5,0);
+        Paint.Line(Tip-FVector2D(0,4),Tip+FVector2D(0,1),Coal,3.3);
+        Paint.Line(Tip-FVector2D(0,3),Tip,Ivory,1.1);
+    }
     DrawLabel(DistanceText(ScaleM),Bar+FVector2D(0,1),11.5,S,Ivory,TEXT("Bold"),.5,true);
 
     const ACircuitRoyale::FSite* Nearest=nullptr;
@@ -353,10 +393,21 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
         if(Gap<Distance) {Nearest=&Site; Distance=Gap;}
     }
     const bool Arrived=Goal && FVector2D::Distance(Car,FVector2D(Goal->Position))<=2500.;
-    if(Goal && Outside<=0 && !Arrived && !Route.Points.IsEmpty()) {
-        const auto Cue=Center-FVector2D(74,Bezel+34);
-        DrawRect(Coal,Cue.X*S,Cue.Y*S,148*S,22*S);
-        DrawLabel(Route.Instruction(Car,Fwd,Velocity.Size()),Cue+FVector2D(74,2),15,S,RouteInk,TEXT("Bold"),.5);
+    const auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
+    const bool Contrast=Driver && Driver->HighContrast();
+    const FLinearColor Back(Coal.R,Coal.G,Coal.B,Contrast?.98f:.88f);
+    const FLinearColor Soft(Coal.R,Coal.G,Coal.B,Contrast?.95f:.73f);
+    const bool Guidance=Goal && Outside<=0 && !Arrived && !Route.Points.IsEmpty();
+    const bool RallyTag=(SquadGoal || (Rally && RouteSite==Game.SupplySite)) && Outside<=0;
+    if(Guidance || RallyTag) {
+        const auto Cue=Center-FVector2D(86,Bezel+12+(Guidance?24:0)+(RallyTag?18:0));
+        const float Height=(Guidance?24:0)+(RallyTag?18:0);
+        DrawScrim(Cue,{172,Height},S,Soft,Back);
+        DrawRect(RouteInk,Cue.X*S,Cue.Y*S,2*S,Height*S);
+        if(RallyTag)
+            DrawLabel(SquadGoal?TEXT("SQUAD RALLY"):TEXT("SUPPLY RALLY"),Cue+FVector2D(86,2),12,S,SquadGoal?Mint:Gold,TEXT("Bold"),.5);
+        if(Guidance)
+            DrawLabel(Route.Instruction(Car,Fwd,Velocity.Size()),Cue+FVector2D(86,RallyTag?19:3),15,S,RouteInk,TEXT("Bold"),.5);
     }
     const bool Overtime=Game.Zone.Radius<=0;
     const FString Title=Overtime ? TEXT("Overtime") : Outside>0 ? TEXT("Safe zone") : (Goal ? Goal->Name : (Nearest ? Nearest->Name : Game.VenueName(Game.Venue)));
@@ -364,14 +415,8 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
         Outside>0 ? DistanceText(FMath::CeilToDouble(Outside*.01)) : (Goal ? (Arrived ? TEXT("Arrived") : DistanceText(Route.Metres)) : (Nearest ? DistanceText(FMath::Sqrt(Distance)*.01) : FString()));
     const auto Accent=Overtime ? Coral : Outside>0 ? Mint : (Goal ? RouteInk : Gold);
     const auto L=Center+FVector2D(-108,Bezel+6);
-    if((SquadGoal || (Rally && RouteSite==Game.SupplySite)) && Outside<=0) {
-        const auto Tag=L+FVector2D(4,-16);
-        DrawRect(Coal,Tag.X*S,Tag.Y*S,100*S,16*S);
-        DrawLabel(SquadGoal?TEXT("SQUAD RALLY"):TEXT("SUPPLY RALLY"),Tag+FVector2D(4,0),12,S,SquadGoal?Mint:Gold,TEXT("Bold"));
-    }
-    // Compact destination strip uses the same charcoal and amber as the instruments and briefing.
-    DrawRect(Coal,L.X*S,L.Y*S,216*S,30*S);
-    DrawRect(Accent,L.X*S,L.Y*S,3*S,30*S);
+    DrawScrim(L,{216,30},S,Back,Soft,true);
+    DrawRect(Accent,L.X*S,L.Y*S,2*S,30*S);
     if(Overtime) DrawLabel(TEXT("!"),L+FVector2D(14,5),17,S,Accent,TEXT("Bold"),.5);
     else if(Outside>0) {
         const auto Delta=Game.Zone.Center-Car;
@@ -380,6 +425,6 @@ void ACircuitHUD::DrawDrivingDial(const FCircuitRaceView& Game,float S)
     }
     else if(Goal) DrawFlag(L+FVector2D(12,21),S,Accent);
     else {Diamond(L+FVector2D(14,15),4.6,Accent);Diamond(L+FVector2D(14,15),2.2,Coal);}
-    DrawLabel(Title,L+FVector2D(26,5),17,S,Ivory,TEXT("Bold"));
+    DrawLabel(Title,L+FVector2D(26,6),Title.Len()>15?14:16,S,Ivory,TEXT("Bold"));
     DrawLabel(Value,L+FVector2D(209,7),14,S,Accent,TEXT("Bold"),1);
 }

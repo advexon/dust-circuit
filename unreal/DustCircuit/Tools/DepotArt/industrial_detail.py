@@ -447,4 +447,5 @@ def install():
     u.log(f"TRIM_VERIFIED {sum(sum(r.values()) for r in records.values())} collision-free batches")
 
 
-install()
+if __name__=="__main__":
+    install()

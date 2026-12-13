@@ -19,6 +19,8 @@ class UCircuitBodyDamage : public UActorComponent
     GENERATED_BODY()
 public:
     UCircuitBodyDamage();
+    virtual void BeginPlay() override;
+    void SetLampInputs(bool Braking,bool Reversing);
     static UCircuitBodyDamage* Install(class AWheeledVehiclePawn* Car,int32 Index);
     int32 GetLivery() const { return Livery; }
     void SetLivery(int32 Index);
@@ -31,6 +33,11 @@ public:
     bool HasVisibleWear() const;
     static class UStaticMeshComponent* FindChassis(const class AWheeledVehiclePawn* Car);
 private:
+    enum ELamp : uint8 { StopLamp=1, ReverseLamp=2, PowerOff=4 };
+    UPROPERTY(ReplicatedUsing=RefreshLamps) uint8 Lamps=0;
+    UFUNCTION() void RefreshLamps();
+    UPROPERTY() TArray<TObjectPtr<UStaticMesh>> TrimShapes;
+    TWeakObjectPtr<class UStaticMeshComponent> Trim;
     UPROPERTY(ReplicatedUsing=RefreshLivery) uint8 Livery=0;
     UFUNCTION() void RefreshLivery();
     UFUNCTION() void Refresh();

@@ -1,4 +1,5 @@
 #include "CircuitRoyale.h"
+#include "CircuitBodyDamage.h"
 #include "CircuitField.h"
 #include "CircuitDriveAudio.h"
 #include "CircuitRoadRoute.h"
@@ -69,6 +70,13 @@ void ACircuitRoyale::SampleTires()
             const float Spin=Wheel.bIsSlipping ? FMath::Abs(Wheel.SlipMagnitude) : 0.f;
             const float WheelSlip=FMath::Clamp(FMath::Max(Side,Spin)/500.f,0.f,1.f);
             SlipSum+=FMath::Max(WheelSlip,Local.X<0.f ? Rig.RearSlide : 0.f);
+        }
+        if(Rig.BodyDamage.IsValid()) {
+            const bool Reverse=Move->GetCurrentGear()<0;
+            // In automatic reverse the brake pedal doubles as the throttle.
+            const bool Slowing=Move->GetHandbrakeInput() || (Reverse
+                ? Move->GetThrottleInput()>.08f : Move->GetBrakeInput()>.08f);
+            Rig.BodyDamage->SetLampInputs(Slowing,Reverse);
         }
         if(Rig.DriveAudio.IsValid())
             Rig.DriveAudio->Sample(*Move,Venue,Speed,float(Contacts)/FMath::Max(1,Move->GetNumWheels()),

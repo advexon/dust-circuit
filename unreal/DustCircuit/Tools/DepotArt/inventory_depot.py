@@ -16,6 +16,8 @@ ar.scan_paths_synchronous(['/Game'],True)
 def classify(path,cls,cooked):
     n=path.split('/')[-1]
     if '/Developers/' in path:return 'REMOVE','Personal developer workspace package; exclude from distribution.'
+    if '/Verge/' in path:return 'KEEP','Roadside planting, canopy, lighting or delineator mesh placed independently of gameplay collision.'
+    if 'RallyTrim' in n:return 'KEEP','Buggy lamps and trim with matching damage states.'
     if '/Depot/' in path:return 'KEEP','Fleet depot architecture, physical coatings or service-apron artwork from the current pass.'
     if '/Grid/' in path:return 'KEEP','Separated mesh-number plates and the shared enamel atlas identify the ten competition entrants in chase view.'
     if '/Liveries/' in path:return 'KEEP','Selectable vehicle shell paint and its color atlas.'
@@ -30,8 +32,8 @@ def classify(path,cls,cooked):
     if '/Armory/' in path:return ('IMPROVE','Functional roof-weapon art has a visibly stylized silhouette, finish and palette alongside realistic depot equipment.') if n.startswith('SM_') or n.startswith('T_Armory') else ('KEEP','Loadout or material dependency of fitted game weapons.')
     if '/Namaqualand/' in path:return ('IMPROVE','Source texture reaches 4K; validate size-specific streaming on lower-memory hardware.') if cls.startswith('Texture') and '4k' in n else ('KEEP','CC0 environment scan or its original material dependencies.')
     if '/DownloadedMaps/' in path:return ('IMPROVE','Creator-supplied circuit geometry or regional terrain source. Distant ground and tree edges need additional authored transitions.') if cls in ('StaticMesh','Material','MaterialInstanceConstant') else ('KEEP','Downloaded original map component retained for reproducibility and attribution.')
-    if n=='SM_Workshop':return 'KEEP','Legacy workshop geometry is retained only for its established gameplay collision and trace silhouette.'
-    if n.startswith(('SM_Spruce','SM_Scrub','SM_Workshop','SM_WeatherHut','SM_Chevron')):return 'REPLACE','Low-detail kit prop with a simple repeated silhouette. Use photographed or hand-modeled replacement with independently verified collision.'
+    if n in ('SM_Workshop','SM_Spruce','SM_Scrub'):return 'KEEP','Legacy geometry provides gameplay collision under the new render shell.'
+    if n.startswith('SM_Chevron'):return 'REPLACE','Low-detail roadside post. Use a reflective marker and verify the replacement collision.'
     if n.startswith(('T_Field','SM_Field','M_Field')):return 'KEEP','Scanned field equipment, landforms, materials, terrain blend or directional road masks.'
     if n.startswith(('SM_Headframe','SM_Forklift','SM_Gantry','SM_Tank','SM_Conveyor','SM_Container','SM_CoolingStack','SM_Dish','SM_PipeWorks','SM_Coaster')):return 'IMPROVE','Recognizable industrial landmark still needs distance-appropriate geometry and material variation. Tank coats already receive a native overlay.'
     if cls=='SoundWave':return 'IMPROVE','Existing effects cue. Record and balance multi-surface, interior and distance variation with a listening pass.'
@@ -101,9 +103,9 @@ f'The [source-media index](ASSET_SOURCE_FILES.csv) covers {loose_count} authorin
 '| Area | Action | Evidence and next use |','| --- | --- | --- |',
 '| Training and repair yards | KEEP | The brick, garage opening, window glazing, scanned asphalt and electrical service define a physical workplace. All active districts reuse workshops, and local daylight varies by district. |',
 '| Headframes, conveyors, gantry cranes and signal dishes | IMPROVE | Good navigation silhouettes. Broad undecorated spans, repeated colors and simplified bays are visible in chase view. Keep player sight blockers and wheel contacts while remodeling the render shell. |',
-'| Conifer silhouettes and simple scrub | REPLACE | Repeated polygonal crowns are visible against the snow skyline. Sampled shrub and rock assets already suit Cinder and can serve as scale references. Use a licensed conifer with graded crown density and verified LODs. |',
+'| Conifer silhouettes and scrub | KEEP | Layered branches now cover the legacy snow tree collision. Cinder uses scanned brush. Profile distant tree clusters and add more crown variants. |',
 '| Original buggy | IMPROVE | Chaos skeleton, wheel bodies and steering are functional. Stock shell and simplified cockpit remain recognizable. Verify wheel contact and roof clearances on every new shell. |',
-'| Roof equipment | IMPROVE | The primary and special weapons have readable individual silhouettes. Bright faceted blasters have a different finish from photographic industrial assets. |',
+'| Roof equipment | IMPROVE | Alloy and enamel reduce the saturation of the original arcade palette. Faceted silhouettes remain visible at close range. |',
 '| Briefing, navigation and effects | KEEP / IMPROVE | Preserve surveyed minimap and HUD contrast. Compare illustrated district key art and photographic gameplay, and record spatial audio across cockpit and exterior cameras. |',
 '| Weather, foliage succession and interior props | CREATE | Rain exposure, layered local flora and crew-specific interiors require separately authored sets and lighting tests. |',
 '| Source maps, sports-car template and historic atlases | KEEP / REMOVE | Legacy authoring maps underpin imports. Check referencers before pruning unused template and navigation data. |','',

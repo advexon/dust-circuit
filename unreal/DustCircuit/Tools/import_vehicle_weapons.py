@@ -47,9 +47,8 @@ def prop(expr,channel,slot):
 
 # The palette occupies UV0. The second UV channel tiles microdetail in centimetres.
 surface=runpy.run_path(str(project/"Tools/Production/import_finish.py"))["worked_metal"]
-enamel_code="return Ink*(.976+.045*Finish.r);"
-rough_code="return clamp(Base+.10*(Finish.g-.5)+.035*Finish.b,.38,.80);"
-metal_code="return saturate(Base+Finish.b*.11);"
+finish=runpy.run_path(str(project/"Tools/Production/finish_palette.py"))
+enamel_code,rough_code,metal_code=(finish[k] for k in ("enamel_code","rough_code","metal_code"))
 if finished:
     for slot,code in ((u.MaterialProperty.MP_BASE_COLOR,enamel_code),
                       (u.MaterialProperty.MP_ROUGHNESS,rough_code),

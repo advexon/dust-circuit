@@ -129,12 +129,51 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
         }
     };
 
-    Rect(Panel, PanelSize, Ink);
-    Rect(Panel, {PanelSize.X,2}, Edge);
-    Rect(Panel, {29,2}, Mint);
+    // Dim only the immediate surround, preserving the driver's peripheral view.
+    const FLinearColor Fade(.001,.005,.008,0),Shade(.001,.005,.008,.56);
+    DrawScrim({Panel.X-32,Panel.Y},{32,PanelSize.Y},HudScale,Fade,Shade,true);
+    DrawScrim({Panel.X+PanelSize.X,Panel.Y},{32,PanelSize.Y},HudScale,Shade,Fade,true);
+    Rect(Panel,PanelSize,Ink);
+    Rect(Panel,{PanelSize.X,2},Edge);
+    Rect(Panel,{58,2},Amber);
     Rect(Min, Body, FLinearColor(.052,.082,.086,1));
     if(Atlases.IsValidIndex(Game.Venue) && Atlases[Game.Venue])
         DrawTexture(Atlases[Game.Venue],Min.X*HudScale,Min.Y*HudScale,Body.X*HudScale,Body.Y*HudScale,0,0,1,1);
+    // Shade the part of the chart that is outside the current safe circle.
+    // Clip each vertical span at both map edges, then submit the strips together.
+    const FVector2D Safe=Project(Game.Zone.Center);
+    const double RadiusPixels=FMath::Max(0.,Game.Zone.Radius*PixelsPerCm);
+    if(RadiusPixels<FVector2D::Distance(Safe,Center)+Body.Size()*.5) {
+        constexpr int Spans=96;
+        TArray<FCanvasUVTri> Mesh;
+        Mesh.Reserve(4*Spans);
+        const FLinearColor Wash(.33,.051,.04,.28);
+        auto Add=[&](FVector2D A,FVector2D B,FVector2D C) {
+            auto& Tri=Mesh.AddDefaulted_GetRef();
+            Tri.V0_Pos=A*HudScale; Tri.V1_Pos=B*HudScale; Tri.V2_Pos=C*HudScale;
+            Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+            Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Wash;
+        };
+        FVector2D Prev[4];
+        for(int I=0;I<=Spans;++I) {
+            const double X=Min.X+Body.X*I/Spans;
+            const double DeltaY=FMath::Sqrt(FMath::Max(0.,FMath::Square(RadiusPixels)-FMath::Square(X-Safe.X)));
+            const FVector2D P[]={{X,Min.Y},{X,FMath::Clamp(Safe.Y-DeltaY,Min.Y,Max.Y)},
+                                 {X,FMath::Clamp(Safe.Y+DeltaY,Min.Y,Max.Y)},{X,Max.Y}};
+            for(int J : {0,2}) {
+                if(I>0 && (Prev[J].Y<Prev[J+1].Y || P[J].Y<P[J+1].Y)) {
+                    Add(Prev[J],P[J],P[J+1]);
+                    Add(Prev[J],P[J+1],Prev[J+1]);
+                }
+                Prev[J]=P[J]; Prev[J+1]=P[J+1];
+            }
+        }
+        if(!Mesh.IsEmpty()) {
+            FCanvasTriangleItem Overlay(Mesh,GWhiteTexture);
+            Overlay.BlendMode=SE_BLEND_Translucent;
+            Canvas->DrawItem(Overlay);
+        }
+    }
     const int32 RouteSite=Game.RouteSite();
     const auto* Goal=Game.Sites.IsValidIndex(RouteSite)?&Game.Sites[RouteSite]:nullptr;
     const FLinearColor RouteColor=RouteSite!=INDEX_NONE && RouteSite==Game.SquadSite?Mint:FLinearColor(.11,.75,1,1);
@@ -217,8 +256,10 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
     const double Yaw=FMath::DegreesToRadians(Rig.Car->GetActorRotation().Yaw);
     const FVector2D Direction(FMath::Sin(Yaw),-FMath::Cos(Yaw));
     Arrow(Project(Car),Direction,Paper,10);
-    const FVector2D North=Min+FVector2D(13,9);
+    const FVector2D North=Min+FVector2D(15,5);
+    Rect(Min+FVector2D(4,4),{22,39},Ink);
     DrawLabel(TEXT("N"),North,14,HudScale,Paper,TEXT("Bold"),.5,true);
+    Arrow(North+FVector2D(0,25),{0,-1},Amber,8);
     Text(FString(Game.VenueName(Game.Venue)).ToUpper(),Panel+FVector2D(9,5),21,Paper);
     const auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
     const bool UsePad=Driver && Driver->UsingGamepad();

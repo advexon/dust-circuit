@@ -114,7 +114,7 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
 
     const auto* PlayerDriver=Cast<ACircuitDriver>(PlayerOwner);
     const bool Pad=PlayerDriver && PlayerDriver->UsingGamepad();
-    const FLinearColor Stage=Color(0x0b1115),Steel=Color(0x1b272d),Dim=Color(0x9aafb7),Hairline=Color(0x38454a);
+    const FLinearColor Stage=Color(0x0a1014),Steel=Color(0x1a252b),Dim=Color(0xb1c3c9),Hairline=Color(0x3b494f);
     const auto Hover=[&](FName Id){return Interactive && HitBoxesOver.Contains(Id);};
     auto Keycap=[&](const FString& Key,float Right,float Top,bool Bright=false){
         const float Width=FMath::Max(20.f,10.f+Key.Len()*8.f);
@@ -126,14 +126,18 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     Box(0,0,W,H,Stage);
     const float RailTop=Y+520;
     Cover(VenueArt[Selected],0,0,W,RailTop);
-    DrawScrim({0,0},{W,RailTop},S,Color(0x0b1115,.24f),Stage);
-    DrawScrim({0,0},{X+310,RailTop},S,Color(0x060b10,.43f),Stage,true);
-    Box(X+310,0,500,RailTop,Stage);
-    DrawScrim({X+810,0},{W-X-810,RailTop},S,Stage,Color(0x0b1115,.58f),true);
+    // Keep a strip of each district's sky behind the title. Settle to opaque
+    // charcoal at the controls, independent of snow, forest or desert art.
+    DrawScrim({0,0},{W,Y+289},S,Color(0x0a1014,.18f),Stage);
+    Box(0,Y+289,W,RailTop-Y-289,Stage);
+    DrawScrim({0,0},{X+272,Y+289},S,Color(0x070d13,.33f),Color(0x0a1014,.86f),true);
+    Box(X+272,0,596,Y+289,Stage);
+    DrawScrim({X+868,0},{W-X-868,Y+289},S,Stage,Color(0x0a1014,.6f),true);
 
     // Keep all non-match destinations on the top rail, separate from deployment.
-    Box(0,0,W,Y+64,Color(0x0a1014,.96f));
+    Box(0,0,W,Y+64,Color(0x0a1014,.98f));
     Box(0,Y+63,W,1,Hairline);
+    DrawScrim({X,Y+63},{239,1.5f},S,Amber,Color(0xffbd56,0),true);
     for(int I=0;I<3;++I) DrawLine((X+3+I*8)*S,(Y+44)*S,(X+14+I*8)*S,(Y+20)*S,Amber,4*S);
     Text(TEXT("DUST CIRCUIT"),X+42,Y+13,32,Paper,TEXT("Bold Italic"));
     if(const auto* Session=GetGameInstance<UCircuitSession>()){
@@ -182,16 +186,16 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     }
     // Feather only the studio margins. The chassis and its contact shadow stay at full contrast.
     if(Portrait){
-        const float Left=X+266,Top=Y+75,Width=610,Height=Width*528/960;
-        const auto Clear=Color(0x0b1115,0);
+        const float Left=X+255,Top=Y+66,Width=632,Height=Width*528/960;
+        const auto Clear=Color(0x0a1014,0);
         DrawTexture(Portrait,Left*S,Top*S,Width*S,Height*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-        DrawScrim({Left,Top},{78,Height},S,Stage,Clear,true);
-        DrawScrim({Left+Width-66,Top},{66,Height},S,Clear,Stage,true);
-        DrawScrim({Left,Top},{Width,35},S,Stage,Clear);
-        DrawScrim({Left,Top+Height-32},{Width,32},S,Clear,Stage);
+        DrawScrim({Left,Top},{91,Height},S,Stage,Clear,true);
+        DrawScrim({Left+Width-85,Top},{85,Height},S,Clear,Stage,true);
+        DrawScrim({Left,Top},{Width,45},S,Stage,Clear);
+        DrawScrim({Left,Top+Height-42},{Width,42},S,Clear,Stage);
     }
     if(CanInspect && LiveStudio && Showroom && Showroom->IsShowingLivery(Livery))
-        Text(Pad?TEXT("Right stick to rotate"):TEXT("Drag to rotate"),X+323,Y+90,14,Muted);
+        DrawLabel(Pad?TEXT("Right stick to rotate"):TEXT("Drag to rotate"),{X+316,Y+86},14,S,Muted,TEXT("Regular"),0,true);
     const float StripX=X+316,StripY=Y+435;
     Box(StripX,Y+421,514,1,Hairline);
     Text(TEXT("LIVERY"),StripX,StripY,14,Dim,TEXT("Bold"));
@@ -202,11 +206,13 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         const FName Id=LiveryButton(I);
         const float L=StripX+154+I*57.f,T=StripY+3;
         const bool Equipped=I==Livery;
-        Box(L,T,51,38,Equipped?Paper:Hover(Id)?Amber:Hairline);
+        Box(L,T,51,38,Equipped?Amber:Hover(Id)?Paper:Hairline);
         Box(L+2,T+2,47,34,Stage);
         Box(L+4,T+4,43,30,CircuitLivery::Swatch(I));
         DrawLine((L+24)*S,(T+33)*S,(L+38)*S,(T+5)*S,Stripe[I],5*S);
         DrawLine((L+30)*S,(T+33)*S,(L+44)*S,(T+5)*S,Stripe[I],1.5f*S);
+        DrawScrim({L+4,T+4},{43,12},S,Color(0xffffff,.24f),Color(0xffffff,0));
+        DrawScrim({L+4,T+16},{43,18},S,Color(0x030709,0),Color(0x030709,.37f));
         if(Equipped){
             Box(L+4,T+4,17,16,Stage);
             DrawLine((L+7)*S,(T+11)*S,(L+11)*S,(T+15)*S,Paper,2*S);
@@ -224,8 +230,10 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     PreviousBriefingChoice=ChoiceCode;
     FString Head,Tail;
     FString(Game.VenueName(Selected)).Split(TEXT(" "),&Head,&Tail);
-    Text(Head.ToUpper(),X-2,Y+78,44,Paper,TEXT("Bold Italic"));
-    Text(Tail.ToUpper(),X-2,Y+121,44,Paper,TEXT("Bold Italic"));
+    Box(X,Y+84,24,2,Amber);
+    Text(FString::Printf(TEXT("DISTRICT  %02d  /  %02d"),Selected+1,Game.VenueCount()),X+33,Y+77,13,Amber,TEXT("Bold"));
+    Text(Head.ToUpper(),X-2,Y+93,40,Paper,TEXT("Bold Italic"));
+    Text(Tail.ToUpper(),X-2,Y+131,40,Paper,TEXT("Bold Italic"));
     FString Caption=Game.VenueDescription(Selected);
     int32 LastSpace=INDEX_NONE;
     if(Caption.Len()>31 && Caption.Left(32).FindLastChar(' ',LastSpace)){
@@ -236,9 +244,10 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     constexpr float SetupWidth=276;
     auto Choice=[&](FName Id,const TCHAR* Label,int Index,float Top,bool Active){
         const float Left=X+Index*93.f;
-        Box(Left,Top,90,37,Active?Paper:Hover(Id)?Hairline:Steel);
-        if(!Active && Hover(Id)) Box(Left,Top+35,90,2,Amber);
-        Text(Label,Left+45,Top+8,18,Active?Stage:Paper,TEXT("Bold"),.5f);
+        const bool Focus=Hover(Id);
+        Box(Left,Top,90,37,Active?Color(0x393127):Focus?Hairline:Steel);
+        if(Active || Focus) Box(Left,Top+34,90,3,Active?Amber:Paper);
+        Text(Label,Left+45,Top+7,18,Active?Amber:Paper,TEXT("Bold"),.5f);
         Hit(Id,Left,Top,90,37);
     };
     Text(TEXT("MATCH FORMAT"),X,Y+226,14,Dim,TEXT("Bold"));
@@ -268,7 +277,9 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         Text(TEXT("Call your squad to a pin after deployment."),X,Y+387,14,Muted);
     }
     const bool LaunchHover=Hover(TEXT("Deploy"));
-    Box(X,Y+433,SetupWidth,58,LaunchHover?Paper:Amber);
+    DrawScrim({X,Y+433},{SetupWidth,58},S,LaunchHover?Paper:Color(0xffcd75),LaunchHover?Color(0xffdfa1):Color(0xf1a63e),true);
+    Box(X,Y+433,SetupWidth,1,Color(0xffe6b4,.8f));
+    Box(X,Y+489,SetupWidth,2,Color(0x814512,.54f));
     const FString DeployCaption=FString::Printf(TEXT("Deploy %s"),Game.FormatName(Game.Format));
     Text(DeployCaption.ToUpper(),X+15,Y+446,26,Stage,TEXT("Bold Italic"));
     Keycap(Pad?TEXT("A"):TEXT("ENTER"),X+SetupWidth-15,Y+452,true);
@@ -282,6 +293,15 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     Text(Extent,MapX+Side,Y+84,15,Muted,TEXT("Regular"),1);
     Box(MapX-1,MapY-1,Side+2,Side+2,Hairline);
     if(Atlases[Selected]) DrawTexture(Atlases[Selected],MapX*S,MapY*S,Side*S,Side*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
+    // Survey marks are outside the map art, so they never cover a junction or label.
+    for(int I=0;I<=8;++I){
+        const float Step=Side*I/8,MarkLength=I%4==0?5.f:2.f;
+        const auto Shade=I%4==0?Muted:Hairline;
+        Box(MapX+Step,MapY-MarkLength,1,MarkLength,Shade);
+        Box(MapX+Step,MapY+Side,1,MarkLength,Shade);
+        Box(MapX-MarkLength,MapY+Step,MarkLength,1,Shade);
+        Box(MapX+Side,MapY+Step,MarkLength,1,Shade);
+    }
     for(int I=0;I<Sites.Num();++I){
         const FVector World=Sites[I].Position;
         DrawLandmark({MapX+Side*(.5+World.Y/Width),MapY+Side*(.5-World.X/Width)},Sites[I].Name,I,Game.Waypoint==I,S);
@@ -302,7 +322,7 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         Text(Session->Message.Left(68),X+570,Y+74,15,Amber,TEXT("Bold"),.5f);
     }
 
-    Box(0,RailTop-8,W,H-RailTop+8,Color(0x10191e));
+    DrawScrim({0,RailTop-8},{W,H-RailTop+8},S,Color(0x142026),Color(0x080d10));
     Box(0,RailTop-8,W,1,Hairline);
     Text(TEXT("DISTRICTS"),X,RailTop+7,16,Paper,TEXT("Bold"));
     Text(Pad?TEXT("D-pad    Select district"):TEXT("1–8    Select district"),X+1192,RailTop+8,15,Muted,TEXT("Regular"),1);
@@ -319,10 +339,10 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
         Box(L,T,CardW,CardH,Active?Amber:Focus?Paper:Hairline);
         Cover(VenueArt[I],L+Border,T+Border,CardW-2*Border,CardH-2*Border);
         DrawScrim({L+Border,T+Border},{CardW-2*Border,CardH-2*Border},S,
-            Color(0x0a1117,Active||Focus?.0f:.16f),Color(0x0a1117,.58f));
-        DrawScrim({L+Border,T+62},{CardW-2*Border,CardH-62-Border},S,Color(0x080e12,0),Color(0x080e12,.97f));
-        Box(L+9,T+9,23,22,Active?Amber:Stage);
-        Text(FString::FromInt(I+1),L+20.5f,T+11,16,Active?Stage:Paper,TEXT("Bold"),.5f);
+            Color(0x0a1117,Active||Focus?.0f:.09f),Color(0x0a1117,.44f));
+        DrawScrim({L+Border,T+50},{CardW-2*Border,CardH-50-Border},S,Color(0x080e12,0),Color(0x080e12,.98f));
+        Box(L+9,T+9,26,21,Active?Amber:Color(0x071118,.86f));
+        Text(FString::Printf(TEXT("%02d"),I+1),L+22,T+11,14,Active?Stage:Paper,TEXT("Bold"),.5f);
         FString First,Second;
         FString(Game.VenueName(I)).Split(TEXT(" "),&First,&Second);
         Text(First,L+11,T+86,21,Paper,TEXT("Bold"));

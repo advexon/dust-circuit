@@ -24,6 +24,7 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Chassis;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BodyPanels;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Floor;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Workshop;
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Target;
     double Start=-1, LastFrame=-1;
     int32 PaintedLivery=INDEX_NONE;

@@ -92,6 +92,15 @@ def make_material(grain, routes):
     route=sample(routes,route_uv,-870,-330,"Routes")
     tiny=sample(grain,grain_uv,-870,80)
     broad=sample(grain,broad_uv,-870,380)
+    scree_uv=shader("return float2(.94*P.x+.342*P.y-.44*P.z,-.342*P.x+.94*P.y-.58*P.z)/528.;",
+                    [("P",pos,"")],kinds.CMOT_FLOAT2,-1150,890)
+    survey=sample(lib.load_asset("/Game/DustCircuit/Districts/Art/T_caldera_color"),scree_uv,-850,890,None,False)
+    cliff_uv=shader("return float2((P.x+.35*P.y)/4280.,(P.z+.07*P.x)/920.);",
+                    [("P",pos,"")],kinds.CMOT_FLOAT2,-1150,1190)
+    layers=sample(grain,cliff_uv,-850,1190)
+    patch_uv=shader("return float2(.82*P.x-.57*P.y,.57*P.x+.82*P.y-.27*P.z)/18900.;",
+                    [("P",pos,"")],kinds.CMOT_FLOAT2,-1150,1480)
+    patches=sample(grain,patch_uv,-850,1480)
     albedo=sample(lib.load_asset("/Game/DownloadedMaps/Terrain001/T_Terrain001_2K_Color"),None,-840,-590,"Survey",False)
     vertex_up=node(u.MaterialExpressionVertexNormalWS,-900,670)
     normals=node(u.MaterialExpressionVertexInterpolator,-590,670)
@@ -100,18 +109,23 @@ def make_material(grain, routes):
     road=tint("TrackSoil",(.175,.126,.077),250)
 
     color=shader("""
-float relief=saturate((1.-abs(Up.z)) * 3.0);
-float3 stone=Rock*(.52+.85*Fine.g+.24*Broad.g);
+float relief=smoothstep(.05,.47,1.-abs(normalize(Up).z));
+float strata=smoothstep(.31,.71,Layer.g+.20*(Broad.g-.5));
+float chips=clamp(dot(Stone,float3(1.2,3.2,.6)),.36,2.);
+float3 stone=Rock*(.52+.85*Fine.g+.24*Broad.g)*lerp(.6,1.48,strata)*lerp(1.,chips,.69);
 float3 soil=Base*(.55+.72*Fine.r+.30*Broad.r);
 float bare=saturate(.12+relief*.72+(Broad.g-.5)*.72);
 // Fade into alpine heath between cliff faces. Break up the low-resolution survey
 // with two scales of stone grain while keeping the road mask independent.
-float meadow=saturate((.94-relief*1.28)+(Broad.r-.56)*1.86+(Fine.g-.5)*.56);
-float3 heath=lerp(float3(.052,.068,.025),float3(.216,.162,.055),saturate(Broad.g*.85+Fine.r*.22));
+float climate=(Patch.g-.5)*2.18+(Patch.r-.5)*1.4;
+float meadow=smoothstep(.06,.82,.76-relief*1.13+climate*.76+(Broad.r-.5)*1.28+(Fine.g-.5)*.32);
+float3 heath=lerp(float3(.047,.086,.026),float3(.218,.167,.064),
+                  saturate(.33+climate*.67+(Broad.g-.48)*1.13+(Fine.r-.5)*.52));
 float3 slope=lerp(soil,stone,bare)*(.47+.56*Fine.g+.45*Broad.r);
-float3 land=lerp(slope,heath*(.53+.75*Fine.r),meadow*.77);
+float3 land=lerp(slope,heath*(.49+.98*Fine.r)*lerp(.63,1.38,Layer.r),meadow*.93);
+land*=clamp(.92+climate*.33+(.5-Broad.r)*.27,.58,1.29);
 float d=Route.r*16.;
-float variation=(Broad.g-.5)*2.25+(Fine.r-.5)*.48;
+float variation=(Broad.g-.5)*3.08+(Fine.r-.5)*.69+climate*.67;
 float edge=d+variation;
 float road=max(1.-smoothstep(3.8,5.5,edge),Route.b*.76);
 float verge=max(1.-smoothstep(4.8,7.7,edge),Route.b);
@@ -119,18 +133,19 @@ float px=max(length(ddx(P.xy)),length(ddy(P.xy)));
 float distant=saturate((px-72.)/250.);
 road=lerp(road,Route.g,distant);
 verge=lerp(verge,Route.g,distant);
-float tread=1.-smoothstep(.16,.53,min(abs(d-1.12),abs(d-3.18)) + .19*(Broad.r-.5));
+float tread=1.-smoothstep(.16,.55,min(abs(d-1.12),abs(d-3.18)) + .34*(Broad.r-.5)+.16*climate);
 float wear=tread*(.53+.47*Broad.r)*(1.-distant);
-float3 grit=Track*(.22+Fine.r*1.16+Broad.g*.34);
+float3 grit=Track*(.13+Fine.r*1.27+Broad.g*.43)*lerp(1.,chips,.57);
 float3 bank=lerp(land,grit*.78,.62)*(.79+.40*Fine.g);
-float3 travelled=grit*(1.02-.34*wear);
+float3 travelled=grit*(1.02-.24*wear);
 return lerp(lerp(land,bank,verge),travelled,road);
 """,[("P",pos,""),("Base",albedo,"RGB"),("Route",route,"RGB"),("Fine",tiny,"RGB"),
-     ("Broad",broad,"RGB"),("Up",normals,""),("Rock",mineral,""),("Track",road,"")],kinds.CMOT_FLOAT3,-210,-120)
+     ("Broad",broad,"RGB"),("Up",normals,""),("Rock",mineral,""),("Track",road,""),
+     ("Stone",survey,"RGB"),("Layer",layers,"RGB"),("Patch",patches,"RGB")],kinds.CMOT_FLOAT3,-210,-120)
     normal=shader("""
-float2 relief=(float2(X,Y)*2.-1.)*.77;
-return float3(relief,sqrt(saturate(1.-dot(relief,relief))));
-""",[("X",tiny,"B"),("Y",tiny,"A")],kinds.CMOT_FLOAT3,-220,280)
+float2 relief=(float2(X,Y)*2.-1.)*.85+(float2(A,B)*2.-1.)*.46;
+return normalize(float3(relief,1.));
+""",[("X",tiny,"B"),("Y",tiny,"A"),("A",broad,"B"),("B",broad,"A")],kinds.CMOT_FLOAT3,-220,280)
     rough=node(u.MaterialExpressionConstant,-210,525)
     rough.r=.93
     spec=node(u.MaterialExpressionConstant,-210,645)

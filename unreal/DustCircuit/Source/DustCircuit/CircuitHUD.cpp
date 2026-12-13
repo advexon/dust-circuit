@@ -272,16 +272,19 @@ void ACircuitHUD::DrawHUD()
             return;
         }
         if(G->Stage!=ECircuitStage::Racing) return;
+        // Keep transients near their instruments and away from the driving line.
         if(G->Clock<Human.LootFlashUntil) {
-            const float Travel=FMath::Clamp(1.f-(Human.LootFlashUntil-G->Clock)*4.f,0.f,1.f);
-            const float Y=H-59-Travel*8;
-            Box(W*.5f-132,Y,264,34,Ink);
-            Box(W*.5f-132,Y,3,34,Amber);
-            DrawLabel(Human.LootMessage,{W*.5f,Y+7},17,S,Paper,TEXT("Bold"),.5f);
-        } else if(G->Clock<8 && !G->Outside(G->Watched)) {
-            Box(W*.5f-161,H-54,322,30,Panel);
-            DrawLabel(Gamepad?TEXT("RB  Fire     Ram crates for loot     View  Map"):TEXT("LMB  Fire     Ram crates for loot     V  Map"),
-                {W*.5f,H-49},16,S,Paper,TEXT("Regular"),.5f);
+            const float Remaining=Human.LootFlashUntil-G->Clock;
+            const float Y=H-184+FMath::Clamp(Remaining-1.82f,0.f,.18f)*27.f;
+            const auto Surface=Color(0x091116,.85f);
+            DrawScrim({165,Y},{193,29},S,Surface,Color(0x091116,.65f),true);
+            Box(165,Y,2,29,Amber);
+            DrawLabel(Human.LootMessage,{175,Y+5},15,S,Paper,TEXT("Bold"));
+            Box(167,Y+27,191*FMath::Clamp(Remaining*.5f,0.f,1.f),2,Amber);
+        } else if(G->Clock<4.f && Human.Occupied()==0 && !G->Outside(G->Watched)) {
+            DrawScrim({24,H-184},{334,27},S,Color(0x091116,.89f),Color(0x091116,.62f),true);
+            DrawLabel(Gamepad?TEXT("RB   Fire      Ram crates for loot      View   Map"):TEXT("LMB   Fire      Ram crates for loot      V   Map"),
+                {191,H-179},14,S,Paper,TEXT("Bold"),.5f);
         }
 
         const FCircuitCache* Nearby=nullptr;
@@ -303,12 +306,20 @@ void ACircuitHUD::DrawHUD()
             const bool UnderMap=X>W-342 && Y>H-360;
             if(!UnderStatus && !UnderMap && X>110 && X<W-110 && Y>116 && Y<H-208) {
                 const bool Full=View.FirstEmpty()==INDEX_NONE;
-                const auto Caption=Full ? TEXT("RACK FULL") : Nearby->IsSalvage ? TEXT("WRECK CRATE") : TEXT("SUPPLY CRATE");
-                const auto Marker=Full?Red:Gold;
-                Box(X-79,Y-26,158,22,Ink);
-                DrawLabel(FString::Printf(TEXT("%s   %dm"),Caption,FMath::RoundToInt(Best*.01)),{X,Y-23},14,S,Marker,TEXT("Bold"),.5f);
-                Line(X-4,Y-3,X,Y+1,Marker,2);
-                Line(X,Y+1,X+4,Y-3,Marker,2);
+                const auto Caption=Full ? TEXT("RACK FULL") : Nearby->IsSalvage ? TEXT("SALVAGE") : TEXT("LOOT");
+                const auto Marker=Full?Red:Amber;
+                // A small offset label leaves the road, crate and sight visible.
+                const float Side=X>W*.68f?-1.f:1.f;
+                const float Span=Full?107.f:Nearby->IsSalvage?98.f:78.f;
+                const float Left=X+Side*16-(Side<0?Span:0);
+                const float Top=Y-28;
+                Box(Left,Top,Span,20,Color(0x091116,.78f));
+                DrawLabel(FString::Printf(TEXT("%s  %d m"),Caption,FMath::RoundToInt(Best*.01)),
+                    {Left+Span*.5f,Top+2},13,S,Marker,TEXT("Bold"),.5f);
+                Line(X,Y,X+Side*16,Top+10,Carbon,3);
+                Line(X,Y,X+Side*16,Top+10,Marker,1.35f);
+                Box(X-3,Y-3,6,6,Carbon);
+                Box(X-2,Y-2,4,4,Marker);
             }
         }
         if(G->TeamSize()>1) for(int I=0;I<G->Rigs.Num();++I) {

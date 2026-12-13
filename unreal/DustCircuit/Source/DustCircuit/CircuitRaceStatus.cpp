@@ -31,37 +31,56 @@ void ACircuitHUD::DrawRaceStatus(const FCircuitRaceView& Race,float S)
         DrawLine(A.X*S,A.Y*S,B.X*S,B.Y*S,Tint,Thickness*S);
     };
 
-    // Match identity and live standings. Keep all team rows readable against snow.
-    const auto Back=Color(0x10191b,.91f);
+    const auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
+    const bool Contrast=Driver && Driver->HighContrast();
+    const auto Back=Color(0x091116,Contrast?.97f:.84f);
+    const auto Glass=Color(0x091116,Contrast?.93f:.68f);
+    const auto Clear=Color(0x091116,0.f);
+    auto Strip=[&](float X,float Y,float Width,float Height,bool ToLeft) {
+        const float Feather=Contrast?6.f:22.f;
+        if(ToLeft) {
+            DrawScrim({X-Feather,Y},{Feather,Height},S,Clear,Glass,true);
+            DrawScrim({X,Y},{Width,Height},S,Glass,Back,true);
+        } else {
+            DrawScrim({X,Y},{Width,Height},S,Back,Glass,true);
+            DrawScrim({X+Width,Y},{Feather,Height},S,Glass,Clear,true);
+        }
+    };
+    // Keep a stable readout for the changing counts, with the roster underneath.
     const bool Squads=Race.TeamSize()>1;
-    Box(24,18,292,67,Back);
-    Box(24,18,3,67,Amber);
-    Label(Race.MatchTitle(),38,25,14,Amber);
-    DrawLabel(FString::Printf(TEXT("%02d"),Race.AliveCount),{37,40},35,S,Paper,TEXT("Bold Italic"));
-    Label(TEXT("ALIVE"),82,56,13,Muted);
+    Strip(24,18,260,53,false);
+    Box(24,18,3,53,Amber);
+    Label(Race.MatchTitle(),36,21,13,Amber);
+    auto Stat=[&](float X,int32 Count,const TCHAR* Caption,bool DoubleDigits) {
+        const auto Value=DoubleDigits?FString::Printf(TEXT("%02d"),Count):FString::FromInt(Count);
+        DrawLabel(Value,{X,35},29,S,Paper,TEXT("Bold Italic"));
+        Label(Caption,X+(DoubleDigits?37:22),48,12,Muted);
+    };
+    Stat(35,Race.AliveCount,TEXT("ALIVE"),true);
+    Box(119,42,1,21,Rail);
     if(Squads) {
-        Label(FString::FromInt(Race.TeamsAlive),148,46,26,Paper);
-        Label(Race.TeamsAlive==1?TEXT("TEAM"):TEXT("TEAMS"),166,56,13,Muted);
+        Stat(130,Race.TeamsAlive,Race.TeamsAlive==1?TEXT("TEAM"):TEXT("TEAMS"),false);
+        Box(202,42,1,21,Rail);
     }
-    Label(FString::Printf(TEXT("%d ELIMS"),Local.Kills),302,52,16,Paper,1);
+    Stat(Squads?212:130,Local.Kills,Local.Kills==1?TEXT("ELIM"):TEXT("ELIMS"),false);
     if(Squads) {
         int32 Row=0;
         for(int32 Index=0;Index<Race.Rigs.Num();++Index) {
             if(Index==Race.LocalId || !Race.Allied(Race.LocalId,Index)) continue;
             const auto& Mate=Race.Rigs[Index];
-            const float Y=90+Row++*27;
+            const float Y=75+Row++*23;
             const bool Active=Mate.Alive();
             const auto Tint=Active ? (Mate.Hull<=30 ? Danger : Mint) : Muted;
-            Box(24,Y,212,25,Back);
-            Box(24,Y,3,25,Active ? Mint : Rail);
-            Label(Mate.Name,35,Y+3,15,Active?Paper:Muted);
+            Strip(24,Y,209,22,false);
+            Box(24,Y,2,22,Active ? Tint : Rail);
+            Label(Mate.Name,35,Y+2,14,Active?Paper:Muted);
             if(Active) {
-                Box(121,Y+10,49,5,Rail);
-                Box(121,Y+10,49*FMath::Clamp(Mate.Hull*.01f,0.f,1.f),5,Tint);
+                Box(121,Y+9,49,4,Rail);
+                Box(121,Y+9,49*FMath::Clamp(Mate.Hull*.01f,0.f,1.f),4,Tint);
             }
             const FString Status=!Active ? FString(TEXT("OUT")) : Index==Race.Watched ? FString(TEXT("VIEW")) :
                 RaceDistance(FVector2D::Distance(Position,FVector2D(Mate.Position())));
-            Label(Status,229,Y+4,14,Tint,1);
+            Label(Status,229,Y+3,13,Tint,1);
         }
     }
 
@@ -70,12 +89,12 @@ void ACircuitHUD::DrawRaceStatus(const FCircuitRaceView& Race,float S)
     const int32 Seconds=FMath::Max(0,FMath::CeilToInt(Zone.Seconds));
     const bool ClosingSoon=!Zone.Closing && Seconds<=10;
     const auto Signal=Outside ? Danger : (Zone.Closing || ClosingSoon ? Amber : Mint);
-    const float Left=W-253;
-    Box(Left,18,229,67,Back);
-    Box(W-27,18,3,67,Signal);
-    Label(FString::Printf(TEXT("STORM   /   PHASE %d"),Zone.Phase),Left+13,25,14,Muted);
-    Label(Zone.Radius<=0 ? TEXT("OVERTIME") : Zone.Closing ? TEXT("CLOSING") : TEXT("CLOSES IN"),Left+13,54,15,Signal);
-    DrawLabel(FString::Printf(TEXT("%d:%02d"),Seconds/60,Seconds%60),{W-39,40},35,S,Paper,TEXT("Bold Italic"),1);
+    const float Left=W-233;
+    Strip(Left,18,209,53,true);
+    Box(W-27,18,3,53,Signal);
+    Label(FString::Printf(TEXT("STORM  /  PHASE %d"),Zone.Phase),Left+3,23,13,Paper);
+    Label(Zone.Radius<=0 ? TEXT("OVERTIME") : Zone.Closing ? TEXT("CLOSING") : TEXT("CLOSES IN"),Left+3,43,15,Signal);
+    DrawLabel(FString::Printf(TEXT("%d:%02d"),Seconds/60,Seconds%60),{W-38,23},33,S,Paper,TEXT("Bold Italic"),1);
 
     const double Yaw=Watched.Car->GetActorRotation().Yaw;
     const FVector2D Target=Outside ? Zone.Center : Zone.Forecast;
@@ -86,34 +105,34 @@ void ACircuitHUD::DrawRaceStatus(const FCircuitRaceView& Race,float S)
     const bool Urgent=Outside || (ShowEscape && (ClosingSoon || Zone.Closing));
     const double Bearing=FMath::RadiansToDegrees(FMath::Atan2(Offset.Y,Offset.X));
     const double Steering=FMath::FindDeltaAngleDegrees(Yaw,Bearing);
-    float RowY=90;
+    float RowY=74;
     if(ShowEscape) {
         const auto Cue=Outside?Mint:Amber;
-        const FVector2D Center(Left+18,RowY+14);
+        const FVector2D Center(Left+10,RowY+13);
         const double Theta=FMath::DegreesToRadians(Steering);
         const FVector2D Nose(FMath::Sin(Theta),-FMath::Cos(Theta)),Side(-Nose.Y,Nose.X);
-        Box(Left,RowY,229,28,Back);
+        Strip(Left,RowY,209,26,true);
         Line(Center-Nose*7,Center+Nose*7,Cue,2.3f);
         for(int Sign : {-1,1}) Line(Center+Nose*7,Center+Side*6*Sign,Cue,2.3f);
-        Label(Outside ? TEXT("SAFE ZONE") : Radius<=0 ? TEXT("FINAL CENTER") : TEXT("NEXT ZONE"),Left+36,RowY+5,14,Cue);
+        Label(Outside ? TEXT("SAFE ZONE") : Radius<=0 ? TEXT("FINAL CENTER") : TEXT("NEXT ZONE"),Left+27,RowY+5,13,Cue);
         Label(RaceDistance(Gap),W-38,RowY+4,16,Paper,1);
-        RowY+=32;
+        RowY+=29;
     }
     if(Outside) {
-        Box(Left,RowY,229,27,Color(0x531f18,.96f));
-        Label(FString::Printf(TEXT("STORM    -%.1f HULL/S"),Zone.Damage),Left+13,RowY+4,16,Paper);
+        Box(Left,RowY,209,27,Color(0x531f18,.96f));
+        Label(FString::Printf(TEXT("STORM    -%.1f HULL/S"),Zone.Damage),Left+9,RowY+4,15,Paper);
         RowY+=31;
     }
     if(Zone.DuelIn>=0.f) {
-        Box(Left,RowY,229,28,Back);
+        Strip(Left,RowY,209,26,true);
         Label(Zone.DuelIn>0.f ? FString::Printf(TEXT("FINAL TWO   /   SURGE IN %ds"),FMath::CeilToInt(Zone.DuelIn)) :
-            FString(TEXT("FINAL TWO   /   SURGE ACTIVE")),Left+12,RowY+5,14,Amber);
-        RowY+=32;
+            FString(TEXT("FINAL TWO   /   SURGE ACTIVE")),Left+3,RowY+5,13,Amber);
+        RowY+=29;
     }
     for(int32 I=Race.Feed.Num()-1; I>=0 && I>=Race.Feed.Num()-3; --I) {
         const auto& Event=Race.Feed[I];
         const bool OwnElim=Event.Text.StartsWith(Local.Name+TEXT("  >  "));
-        Box(Left,RowY,229,23,Back);
+        Strip(Left-20,RowY,229,23,true);
         if(OwnElim) Box(W-27,RowY,3,23,Amber);
         Label(Event.Text,W-37,RowY+3,15,OwnElim?Amber:Paper,1);
         RowY+=26;
@@ -125,9 +144,9 @@ void ACircuitHUD::DrawRaceStatus(const FCircuitRaceView& Race,float S)
     constexpr float Extent=223, PixelsPerDegree=3.6f;
     const int32 Major=FMath::RoundToInt(Yaw/5.);
     const TCHAR* Points[]={TEXT("N"),TEXT("NE"),TEXT("E"),TEXT("SE"),TEXT("S"),TEXT("SW"),TEXT("W"),TEXT("NW")};
-    DrawScrim({Mid-257,18},{75,37},S,Color(0x10191b,0),Back,true);
-    Box(Mid-182,18,364,37,Back);
-    DrawScrim({Mid+182,18},{75,37},S,Back,Color(0x10191b,0),true);
+    DrawScrim({Mid-258,18},{74,37},S,Clear,Glass,true);
+    DrawScrim({Mid-184,18},{368,37},S,Glass,Back);
+    DrawScrim({Mid+184,18},{74,37},S,Glass,Clear,true);
     for(int32 I=Major-12;I<=Major+12;++I) {
         const int32 Degrees=(I*5+720)%360;
         const float Delta=(I*5-Yaw)*PixelsPerDegree;
@@ -135,6 +154,7 @@ void ACircuitHUD::DrawRaceStatus(const FCircuitRaceView& Race,float S)
         const float X=Mid+Delta;
         const bool Landmark=Degrees%45==0;
         const bool Number=Degrees%15==0;
+        if(FMath::Abs(Delta)<10) continue;
         const auto Tint=Landmark?Paper:Muted;
         Box(X,Number?45:49,Landmark?2:1,Number?8:4,Tint);
         if(!Number || FMath::Abs(Delta)<39) continue;
@@ -143,6 +163,7 @@ void ACircuitHUD::DrawRaceStatus(const FCircuitRaceView& Race,float S)
     }
     const int32 Heading=FMath::RoundToInt(FRotator::ClampAxis(Yaw))%360;
     Box(Mid-27,15,54,27,Carbon);
+    Box(Mid-27,15,54,2,Amber);
     Label(FString::Printf(TEXT("%03d°"),Heading),Mid,17,19,Paper,.5f);
     Line({Mid-5,43},{Mid,49},Amber,2);
     Line({Mid+5,43},{Mid,49},Amber,2);
@@ -178,17 +199,29 @@ void ACircuitHUD::DrawStartLights(const FCircuitRaceView& Race,float S)
     const float Beat=Counting?FMath::Clamp(Count-Race.Countdown,0.f,1.f):FMath::Clamp(Race.Clock/.87f,0.f,1.f);
     const float Top=Counting?101.f:101.f-9.f*Beat;
     const auto Tint=Counting?Amber:Mint;
-    DrawRect(Panel,(Mid-158)*S,Top*S,316*S,(Counting?88:58)*S);
+    const auto Core=Color(0x091116,.91f);
+    const auto Fade=Color(0x091116,0);
+    const float Depth=Counting?82:57;
+    DrawScrim({Mid-186,Top},{102,Depth},S,Fade,Core,true);
+    DrawRect(Core,(Mid-84)*S,Top*S,168*S,Depth*S);
+    DrawScrim({Mid+84,Top},{102,Depth},S,Core,Fade,true);
     DrawLabel(Counting?FString::FromInt(Count):FString(TEXT("GO")),{Mid,Top+3},43,S,Tint,TEXT("Bold Italic"),.5f);
     for(int I=0;I<4;++I) {
         const bool Active=!Counting || I<=4-Count;
         const float X=Mid+(I<2?-142.f:52.f)+(I%2)*48;
-        DrawRect(Active?Tint:Rail,X*S,(Top+24)*S,41*S,9*S);
+        DrawRect(Active?Tint:Rail,X*S,(Top+24)*S,41*S,7*S);
+        if(Active) {
+            auto Glow=Tint;
+            Glow.A=.36f;
+            DrawScrim({X,Top+16},{41,8},S,Fade,Glow);
+            DrawScrim({X,Top+31},{41,8},S,Glow,Fade);
+            DrawRect(Color(0xffffff,.6f),X*S,(Top+26)*S,41*S,2*S);
+        }
     }
     if(Counting) {
         const auto Squad=Race.TeamName(Race.Rigs[Race.LocalId].Team);
         DrawLabel(Race.TeamSize()==1 ? FString(TEXT("Outlast the other 9 buggies")) : Squad+TEXT(" squad   /   Last team standing"),
-            {Mid,Top+57},16,S,Paper,TEXT("Regular"),.5f);
-        DrawRect(Amber,(Mid-158)*S,(Top+86)*S,316*Beat*S,2*S);
+            {Mid,Top+52},16,S,Paper,TEXT("Regular"),.5f,true);
+        DrawRect(Amber,(Mid-74*Beat)*S,(Top+79)*S,148*Beat*S,2*S);
     }
 }

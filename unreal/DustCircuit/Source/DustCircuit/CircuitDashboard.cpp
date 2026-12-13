@@ -48,64 +48,118 @@ void ACircuitHUD::DrawInstruments(const FCircuitRaceView& Race,float S)
     const auto& Local=Race.Rigs[Race.LocalId];
     const auto& Rig=Race.Rigs[Race.Watched];
     const bool Live=Local.Alive();
-    const float L=24,Width=310,Height=Live?171:82,T=Canvas->SizeY/S-22-Height;
+    const auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
+    const bool Pad=Driver && Driver->UsingGamepad();
+    const bool Contrast=Driver && Driver->HighContrast();
+    const float L=24,T=Canvas->SizeY/S-152;
     auto Box=[&](float X,float Y,float W,float H,FLinearColor C){DrawRect(C,(L+X)*S,(T+Y)*S,W*S,H*S);};
     auto Label=[&](const FString& Str,float X,float Y,float Font,FLinearColor C,FName Face=TEXT("Bold"),float Anchor=0.f){
         DrawLabel(Str,{L+X,T+Y},Font,S,C,Face,Anchor);
     };
-    const auto Surface=Color(0x10191b,.92f);
+    const FLinearColor Glass=Color(0x091116,Contrast?.98f:.84f);
+    const FLinearColor Shade=Color(0x091116,Contrast?.96f:.68f);
+    constexpr float Hub=65.f;
+    constexpr float Fascia=141.f;
+    constexpr float Span=193.f;
     const float Hull=FMath::Clamp(Rig.Hull,0.f,100.f);
     const auto Signal=Hull<30?Danger:(Hull<55?Amber:Mint);
-    Box(0,0,Width,82,Surface);
-    Box(0,0,3,82,Live?Signal:Muted);
-    const FString Driver=Live?(Race.TeamSize()==1?Rig.Name:Rig.Name+TEXT("  /  ")+Race.TeamName(Rig.Team)):
-                              TEXT("Watching  /  ")+Rig.Name;
-    Label(Driver.ToUpper(),12,6,13,Muted);
     const int32 Speed=FMath::RoundToInt(Rig.Car->GetVelocity().Size2D()*.036);
-    Label(FString::FromInt(Speed),10,18,48,Paper,TEXT("Bold Italic"));
-    Label(TEXT("KM/H"),92,46,13,Muted);
-    if(auto* Wheels=Cast<UChaosWheeledVehicleMovementComponent>(Rig.Car->GetVehicleMovementComponent())){
-        const int Gear=Wheels->GetCurrentGear();
-        const FString GearText=Gear<0?FString(TEXT("R")):Gear>0?FString::FromInt(Gear):FString(TEXT("N"));
-        Box(132,31,25,28,Rail);
-        Label(GearText,144,33,19,Paper,TEXT("Bold"),.5f);
-        const float MaxRpm=Wheels->GetEngineMaxRotationSpeed();
-        if(MaxRpm>0) {
-            const float Rpm=FMath::Clamp(Wheels->GetEngineRotationSpeed()/MaxRpm,0.f,1.f);
-            for(int32 I=0;I<16;++I)
-                Box(12+I*9.2f,70,7.2f,4,Rpm>(I+.5f)/16.f?(I>=13?Amber:Mint):Rail);
-        }
+    float Rpm=0.f;
+    int Gear=0;
+    if(const auto* Wheels=Cast<UChaosWheeledVehicleMovementComponent>(Rig.Car->GetVehicleMovementComponent())){
+        Gear=Wheels->GetCurrentGear();
+        const float Limit=Wheels->GetEngineMaxRotationSpeed();
+        if(Limit>0) Rpm=FMath::Clamp(Wheels->GetEngineRotationSpeed()/Limit,0.f,1.f);
     }
-    Box(167,11,1,62,Rail);
-    Label(Hull<30 ? TEXT("CRITICAL") : TEXT("HULL"),179,8,13,Hull<30?Danger:Muted);
-    Label(FString::Printf(TEXT("%d%%"),FMath::CeilToInt(Hull)),298,24,30,Signal,TEXT("Bold Italic"),1);
+    // A single canvas batch draws the smoked dial, graduated rev band and shift mark.
+    const FVector2D Center(L+Hub,T+Hub);
+    TArray<FCanvasUVTri> Mesh;
+    Mesh.Reserve(280);
+    auto Triangle=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor Ink) {
+        auto& Tri=Mesh.AddDefaulted_GetRef();
+        Tri.V0_Pos=A*S; Tri.V1_Pos=B*S; Tri.V2_Pos=C*S;
+        Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+        Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Ink;
+    };
+    auto Unit=[](double Degrees) {
+        double Sin,Cos;
+        FMath::SinCos(&Sin,&Cos,FMath::DegreesToRadians(Degrees));
+        return FVector2D(Sin,-Cos);
+    };
+    const auto Rim=Color(0x738083,.68f);
+    auto Band=[&](FVector2D A,FVector2D B,double Inner,double Outer,FLinearColor Ink) {
+        Triangle(Center+A*Inner,Center+A*Outer,Center+B*Outer,Ink);
+        Triangle(Center+B*Outer,Center+B*Inner,Center+A*Inner,Ink);
+    };
+    static const TArray<FVector2D> RimTable=[Unit]{
+        TArray<FVector2D> D;
+        for(int Index=0;Index<=64;++Index) D.Add(Unit(Index*360./64.));
+        return D;
+    }();
+    for(int I=0;I<64;++I){
+        const auto& A=RimTable[I];
+        const auto& B=RimTable[I+1];
+        Triangle(Center,Center+A*63.,Center+B*63.,Glass);
+        Band(A,B,63.,64.,Rim);
+    }
+    for(int I=0;I<32;++I){
+        const auto A=Unit(-136.+8.5*I),B=Unit(-129.2+8.5*I);
+        const bool Lit=Rpm*32.f>I+.5f;
+        const auto Ink=Lit?(I>=28?Danger:I>=24?Amber:Paper):(I>=28?Color(0x8e4234):Color(0x465459));
+        Band(A,B,I%4==0?49.:53.,59.,Ink);
+    }
+    const auto Peak=Unit(-136.+272.*Rpm);
+    const FVector2D Across(-Peak.Y,Peak.X);
+    Triangle(Center+Peak*47.,Center+Peak*61.-Across*2.5,Center+Peak*61.+Across*2.5,Amber);
+    FCanvasTriangleItem Gauge(Mesh,GWhiteTexture);
+    Gauge.BlendMode=SE_BLEND_Translucent;
+    Canvas->DrawItem(Gauge);
+    Label(FString::FromInt(Speed),Hub-1,31,48,Paper,TEXT("Bold Italic"),.5f);
+    Label(TEXT("KM/H"),Hub,80,12,Muted,TEXT("Bold"),.5f);
+    const FString GearText=Gear<0?FString(TEXT("R")):Gear>0?FString::FromInt(Gear):FString(TEXT("N"));
+    Box(Hub-13,99,26,22,Rpm>.87f?Danger:Amber);
+    Label(GearText,Hub,99,18,Carbon,TEXT("Bold"),.5f);
+
+    // Keep the permanent readouts above the three removable equipment slots.
+    const float Top=Live?5.f:41.f;
+    DrawScrim({L+Fascia,T+Top},{Span,43},S,Glass,Shade,true);
+    const FString Name=Race.TeamSize()==1?Rig.Name:Rig.Name+TEXT(" / ")+Race.TeamName(Rig.Team);
+    if(!Live) {
+        Box(Fascia,Top-22,Span,20,Glass);
+        Label(TEXT("WATCHING"),Fascia+9,Top-20,13,Muted);
+    }
+    Label(Name.ToUpper(),Fascia+9,Top+4,Name.Len()>14?11:12,Paper);
+    Label(Hull<30?TEXT("LOW"):TEXT("HULL"),Fascia+129,Top+6,11,Hull<30?Danger:Muted,TEXT("Bold"),1);
+    Label(FString::Printf(TEXT("%d%%"),FMath::CeilToInt(Hull)),Fascia+Span-8,Top+1,19,Signal,TEXT("Bold Italic"),1);
     for(int I=0;I<10;++I){
-        Box(179+I*12,63,10,9,Rail);
+        const float X=Fascia+9+I*17.7f;
+        Box(X,Top+28,15.7f,7,Rail);
         const float Fill=FMath::Clamp(Hull*.1f-I,0.f,1.f);
-        if(Fill>0) Box(179+I*12,63,10*Fill,9,Signal);
+        if(Fill>0) Box(X,Top+28,15.7f*Fill,7,Signal);
     }
     if(!Live) return;
-    Box(0,86,Width,24,Surface);
-    const auto* PadDriver=Cast<ACircuitDriver>(PlayerOwner);
-    const bool Pad=PadDriver && PadDriver->UsingGamepad();
-    Label(TEXT("LOADOUT"),10,90,13,Muted);
-    Label(Pad?TEXT("D-pad  Select     LB  Use"):TEXT("Wheel  Select     RMB  Use"),299,90,13,Paper,TEXT("Regular"),1);
     for(int I=0;I<Local.SlotCount;++I) {
         const auto& Slot=Local.Slots[I];
         const bool Active=Local.Selected==I;
-        const float X=I*104;
-        Box(X,111,102,60,Active?Color(0x39413c,.96f):Surface);
-        if(Active) Box(X,111,102,3,Amber);
-        Label(FString::FromInt(I+1),X+7,117,14,Active?Amber:Muted);
+        const float X=Fascia+I*65;
+        Box(X,51,63,48,Slot.Charges||Contrast?Glass:Shade);
+        Box(X,51,63,Active?3:1,Active?Amber:Rim);
+        Label(FString::FromInt(I+1),X+5,56,12,Active?Amber:Muted);
         if(Slot.Charges) {
-            Label(FString::Printf(TEXT("×%d"),Slot.Charges),X+95,116,15,Paper,TEXT("Bold"),1);
+            Label(FString::Printf(TEXT("×%d"),Slot.Charges),X+58,55,14,Paper,TEXT("Bold"),1);
             if(LoadoutAtlas) {
                 const float Tile=static_cast<uint8>(Slot.Gear)*.25f;
-                DrawTexture(LoadoutAtlas,(L+X+17)*S,(T+118)*S,54*S,27*S,Tile,0,.25f,1);
+                DrawTexture(LoadoutAtlas,(L+X+5)*S,(T+70)*S,53*S,26.5f*S,Tile,0,.25f,1);
             }
+        } else {
+            Box(X+26,79,11,1.5f,Rim);
         }
-        Label(Slot.Charges?Race.ItemName(Slot.Gear):TEXT("Empty"),X+8,146,17,Slot.Charges?Paper:Muted,
-              Slot.Charges?TEXT("Bold"):TEXT("Regular"));
+    }
+    const auto& Current=Local.Slots[FMath::Clamp(Local.Selected,0,Local.SlotCount-1)];
+    if(Current.Charges || Local.Occupied() || Race.Clock<7.f) {
+        DrawScrim({L+Fascia,T+101},{Span,24},S,Glass,Shade,true);
+        Label(Current.Charges?Race.ItemName(Current.Gear):TEXT("Empty"),Fascia+8,104,14,Current.Charges?Amber:Muted);
+        Label(Pad?TEXT("D-pad   LB Use"):TEXT("Wheel   RMB Use"),Fascia+Span-7,106,12,Paper,TEXT("Bold"),1);
     }
 }
 void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
@@ -160,11 +214,17 @@ void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
         Label(Pad?ControllerKeys[I]:KeyboardKeys[I],567,123+32*I,16,Paper,TEXT("Bold"));
         Label(Pad?ControllerActions[I]:KeyboardActions[I],694,123+32*I,16,Muted);
     }
+    if(!Pad) {
+        Label(TEXT("Mouse / MMB"),567,347,16,Paper,TEXT("Bold"));
+        Label(TEXT("Look / recenter"),694,347,16,Muted);
+        Label(TEXT("Tab"),567,379,16,Paper,TEXT("Bold"));
+        Label(TEXT("Switch camera"),694,379,16,Muted);
+    }
     if(Driver.DisplayChanged()){
         PanelButton(TEXT("ApplyDisplay"),TEXT("Apply display"),Pad?TEXT("A"):TEXT("ENTER"),{L+26,T+499},{243,39},S);
         if(Driver.FocusedOption()==TEXT("ApplyDisplay")) Box(26,540,243,2,Amber);
     }
-    Label(Pad?TEXT("D-pad  Move / adjust     A  Select"):TEXT("↑ ↓  Select     ← →  Adjust     Enter  Select"),567,381,15,Muted);
+    Label(Pad?TEXT("D-pad  Move / adjust     A  Select"):TEXT("↑ ↓  Select     ← →  Adjust     Enter  Select"),567,424,15,Muted);
     Box(26,548,848,1,Rail);
     auto Action=[&](FName Id,const FString& Title,const FString& Key,float X,float Width,bool Primary=false){
         PanelButton(Id,Title,Key,{L+X,T+568},{Width,43},S,Primary);

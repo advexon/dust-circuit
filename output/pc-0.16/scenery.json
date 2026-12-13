@@ -1,0 +1,127 @@
+{
+  "CinderBasin": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "SM_Headframe": 7,
+      "Brush": 582,
+      "SM_Conveyor": 7,
+      "Tower": 14,
+      "Straw": 594
+    }
+  },
+  "WhiteoutRelay": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "SM_Dish": 14,
+      "SnowFir": 492,
+      "SM_WeatherHut": 7,
+      "Tower": 14,
+      "Sedge": 594,
+      "LooseRock": 103
+    }
+  },
+  "TidebreakPort": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "SM_Gantry": 7,
+      "SM_Forklift": 14,
+      "SM_Coaster": 2,
+      "Tower": 14,
+      "Sedge": 257
+    }
+  },
+  "EmberCaldera": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "SM_CoolingStack": 14,
+      "SM_PipeWorks": 7,
+      "Tower": 14,
+      "Sedge": 600,
+      "Brush": 93
+    }
+  },
+  "Terrain001": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "SM_WeatherHut": 9,
+      "SM_Headframe": 2,
+      "Straw": 989,
+      "Brush": 507,
+      "Post": 619,
+      "Pine": 2409,
+      "LooseRock": 223
+    }
+  },
+  "Terrain002": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "SM_WeatherHut": 9,
+      "SM_Dish": 2,
+      "Grass": 1008,
+      "Brush": 526,
+      "Post": 628,
+      "Pine": 2442,
+      "LooseRock": 231
+    }
+  },
+  "OsmicRally": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "Pine": 821,
+      "Hills": 2,
+      "Grass": 417,
+      "Brush": 65
+    }
+  },
+  "SmallCircuit": {
+    "light": {
+      "key": 1,
+      "sky": 1,
+      "mist": 1,
+      "grade": 1
+    },
+    "placed": {
+      "Tower": 26,
+      "Hills": 2,
+      "Stand": 6,
+      "Grass": 261,
+      "Brush": 45,
+      "Pine": 305
+    }
+  }
+}
