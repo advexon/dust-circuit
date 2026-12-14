@@ -5,6 +5,7 @@
 #include "CircuitField.h"
 #include "Net/UnrealNetwork.h"
 #include "WheeledVehiclePawn.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerInput.h"
@@ -361,6 +362,14 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
         const FString Dir=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Playtests/Network"));
         IFileManager::Get().MakeDirectory(*Dir,true);
         const auto* Field=Net.GetField();
+        int32 ResolvedWrecks=0,BlockingWrecks=0;
+        for(const auto& SeatState:Net.Drivers) {
+            if(SeatState.Hull>0 || !IsValid(SeatState.Car.Get())) continue;
+            ++ResolvedWrecks;
+            if(SeatState.Car->GetActorEnableCollision() ||
+                SeatState.Car->GetMesh()->GetCollisionEnabled()!=ECollisionEnabled::NoCollision)
+                ++BlockingWrecks;
+        }
         FString Record=FString::Printf(TEXT("{\"seat\":%d,\"entrants\":%d,\"humans\":%d,\"winner\":%d,\"teams\":%d,\"shots\":%d,\"boxes\":%d,\"distanceM\":%.1f,\"clock\":%.2f,\"localTireClouds\":%d,\"localCrateEffects\":%d,\"nearbyCrashes\":%d,\"nearbyWreckBlasts\":%d,\"nearbyDischarges\":%d,\"spottedSamples\":%d,\"viewResolved\":%s}"),Seat,Net.Drivers.Num(),PeakHumans,Net.Winner,Net.Teams,R.Shots,R.Boxes,TestDistance*.01,Net.Clock,Field?Field->RenderedTireClouds:0,Field?Field->RenderedCrates:0,Field?Field->SeenCrashes:0,Field?Field->SeenWrecks:0,Field?Field->SeenDischarges:0,RaceHUD?RaceHUD->SpottedSamples:0,GetViewTarget()==Net.Drivers[Net.Winner].Car?TEXT("true"):TEXT("false"));
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"supplySite\":%d,\"surgeWarning\":%s,\"surgeActive\":%s}"),Net.SupplySite,SawSurgeWarning?TEXT("true"):TEXT("false"),SawActiveSurge?TEXT("true"):TEXT("false"));
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"damageHudEvents\":%d,\"damageHudKinds\":%d}"),RaceHUD?RaceHUD->DamageHudEvents:0,RaceHUD?int32(RaceHUD->DamageHudKinds):0);
@@ -380,6 +389,8 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
                 RaceHUD?RaceHUD->ReplayFrameCount():0,RaceHUD?RaceHUD->FinalReplayMask():INDEX_NONE);
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"guestCameraSwitches\":%d,\"sawGuestBoost\":%s,\"leastGuestBoost\":%d}"),
             CameraChanges,SawGuestBoost?TEXT("true"):TEXT("false"),LeastGuestBoost);
+        Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"resolvedWrecks\":%d,\"blockingWrecks\":%d}"),
+            ResolvedWrecks,BlockingWrecks);
         const int32 LanPort=GetGameInstance<UCircuitSession>()->DiscoveredPort;
         if(LanPort)Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"discoveredGamePort\":%d}"),LanPort);
         FFileHelper::SaveStringToFile(Record,*FPaths::Combine(Dir,TEXT("guest.json")));TestWrote=true;

@@ -107,6 +107,8 @@ private:
     void DrawFlag(FVector2D Point, float Scale, FLinearColor Color);
     UPROPERTY(Transient) TObjectPtr<class ACircuitShowroom> Showroom;
     int32 PreviousBriefingChoice=INDEX_NONE;
+    double GridArtStarted=-1.;
+    uint8 GridArtShot=0;
     UPROPERTY() TObjectPtr<class UFont> ChartFont;
     UPROPERTY() TArray<TObjectPtr<class UTexture2D>> GaragePlates;
     UPROPERTY() TObjectPtr<class UTexture2D> LoadoutAtlas;

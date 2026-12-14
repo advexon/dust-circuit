@@ -232,6 +232,7 @@ void ACircuitRoyale::BeginPlay()
         CheckMouse=FParse::Param(FCommandLine::Get(),TEXT("CircuitMouseCheck"));
         CheckHandling=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitHandlingCheck"));
         CheckBoost=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitBoostCheck"));
+        CheckLoot=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitLootCheck"));
         CheckDriveAudio=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitDriveAudioCheck"));
         CheckCrashes=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitCollisionCheck"));
         CheckScenery=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitSceneryCheck"));
@@ -620,16 +621,30 @@ void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamag
     // Falling below the level can destroy the pawn before the game mode ticks.
     // Its slot, team and loot still need to be settled exactly once.
     if(!R.Car.IsValid()) return;
-    R.Car->GetVehicleMovementComponent()->SetHandbrakeInput(true);
-    R.Car->SetActorHiddenInGame(true);
-    R.Car->SetActorEnableCollision(false);
+    R.RetireChassis();
+    R.Car->ForceNetUpdate();
     if(R.DriveAudio.IsValid()) R.DriveAudio->StopDriving();
-    R.Car->GetMesh()->SetSimulatePhysics(false);
-    R.Car->GetVehicleMovementComponent()->Deactivate();
     TInlineComponentArray<UAudioComponent*> Audio(R.Car.Get());
     for(auto* Component:Audio) Component->Stop();
-    R.Car->SetActorTickEnabled(false);
     if(Victim==0) R.Car->DisableInput(GetWorld()->GetFirstPlayerController());
+}
+
+void FCircuitRig::RetireChassis()
+{
+    // Keep the pawn for results and spectator references. Neither its
+    // skeletal physics bodies nor its wheel traces can occupy the drop site.
+    if(!Car.IsValid()) return;
+    auto* Move=Car->GetVehicleMovementComponent();
+    Move->SetHandbrakeInput(true);
+    Move->Deactivate();
+    Move->SetComponentTickEnabled(false);
+    auto* Chassis=Car->GetMesh();
+    Chassis->SetSimulatePhysics(false);
+    Chassis->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Chassis->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Car->SetActorEnableCollision(false);
+    Car->SetActorHiddenInGame(true);
+    Car->SetActorTickEnabled(false);
 }
 
 void ACircuitRoyale::Spectate(APlayerController* PC,bool Advance)
@@ -810,6 +825,7 @@ void ACircuitRoyale::Tick(float Dt)
     if(CheckScenery){TickSceneryCheck(Dt);return;}
     if(CheckHandling){TickHandlingCheck(Dt);return;}
     if(CheckBoost){TickBoostCheck(Dt);return;}
+    if(CheckLoot){TickLootCheck(Dt);return;}
     if(CheckDriveAudio){TickDriveAudioCheck(Dt);return;}
     if(IsPlaytest())
     {

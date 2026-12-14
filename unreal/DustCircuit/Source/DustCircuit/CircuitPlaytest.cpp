@@ -484,6 +484,8 @@ void ACircuitRoyale::WriteReport() const
         }
         C->SetArrayField(TEXT("inventory"),Inventory);
         C->SetNumberField(TEXT("roadsideBoxesBroken"),R.DepotBoxes);
+        C->SetNumberField(TEXT("fullRackBreaks"),R.FullRackBreaks);
+        C->SetNumberField(TEXT("salvageBreaks"),R.SalvageBreaks);
         C->SetNumberField(TEXT("routedDecisions"),R.RoutedDecisions);
         C->SetNumberField(TEXT("cacheDetours"),R.CacheDetours);
         C->SetNumberField(TEXT("recoveryAttempts"),R.RecoveryAttempts);

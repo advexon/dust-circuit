@@ -89,6 +89,8 @@ struct FCircuitRig
     int32 FirstEmpty() const;
     void NextItem(int Direction=1);
     int32 GunPickups = 0, PodPickups = 0, Salvaged = 0;
+    int32 FullRackBreaks = 0, SalvageBreaks = 0;
+    void RetireChassis();
     int32 GunShots = 0, GunHits = 0, MissilesLaunched = 0, MissileHits = 0;
     int32 GunReceived = 0, MissilesReceived = 0, GunLeftAtKO = 0, MissilesLeftAtKO = 0;
     float MissileReady = 0, LootFlashUntil = 0;
@@ -246,6 +248,8 @@ private:
     void SampleTires();
     void UpdateBoost(FCircuitRig& Rig,float Dt);
     void TickBoostCheck(float Dt);
+    void TickLootCheck(float Dt);
+    bool CheckLoot=false;
     bool CheckBoost=false, TookBoostShot=false;
     float LastTireSample = -1, NextWakeAt = 0;
     int32 TireSamples = 0, RoadContacts = 0, LooseContacts = 0, HardLandings = 0;

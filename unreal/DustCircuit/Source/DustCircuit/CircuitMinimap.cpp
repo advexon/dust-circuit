@@ -1,5 +1,6 @@
 #include "CircuitHUD.h"
 #include "CircuitRaceView.h"
+#include "CircuitMapGlyph.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
 #include "GlobalRenderResources.h"
@@ -104,16 +105,6 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
             const auto Rear = P - Direction*(.68*Length);
             Triangle(Tip, Rear+Right*(.58*Length), Tail, Fill);
             Triangle(Tip, Tail, Rear-Right*(.58*Length), Fill);
-        }
-    };
-    auto Supply = [&](FVector2D P, bool Gun) {
-        if (Gun) {
-            Rect(P-FVector2D(4.5,2),{9,4},Shadow); Rect(P-FVector2D(2,4.5),{4,9},Shadow);
-            Rect(P-FVector2D(3.5,1),{7,2},Mint); Rect(P-FVector2D(1,3.5),{2,7},Mint);
-        } else {
-            const FVector2D Top(0,4.4), Side(3.6,0);
-            Triangle(P-Top,P+Side,P+Top,Shadow); Triangle(P-Top,P+Top,P-Side,Shadow);
-            Triangle(P-Top*.78,P+Side*.78,P+Top*.78,Amber); Triangle(P-Top*.78,P+Top*.78,P-Side*.78,Amber);
         }
     };
     auto Rival = [&](FVector2D P) {
@@ -242,7 +233,7 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
         // Avoid revealing opening loadouts and distant wrecks on the district overview.
         if (FVector2D::DistSquared(Location,Car)>5000.*5000.) continue;
         const auto P=Project(Location);
-        if (Inside(P,5)) Supply(P,false);
+        if (Inside(P,5)) CircuitMapGlyph::Parcel(P,.76,Cache.IsSalvage?Paper:Amber,Shadow,Rect);
     }
     for (int32 I=0; I<Game.Rigs.Num(); ++I) {
         const auto& Other=Game.Rigs[I];
@@ -273,7 +264,7 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
         const double Y=Max.Y+12;
         Arrow({Min.X+96,Y},{0,-1},Paper,6); Text(Game.Watched==Game.LocalId?TEXT("You"):TEXT("Watched"),{Min.X+106,Y-8},14,Paper);
         Arrow({Min.X+185,Y},{0,-1},Mint,6); Text(TEXT("Ally"),{Min.X+194,Y-8},14,Paper);
-        Supply({Min.X+278,Y},false); Text(TEXT("Crate"),{Min.X+287,Y-8},14,Paper);
+        CircuitMapGlyph::Parcel({Min.X+278,Y},1.,Amber,Shadow,Rect); Text(TEXT("Crate"),{Min.X+287,Y-8},14,Paper);
         Rival({Min.X+375,Y}); Text(TEXT("Spotted rival"),{Min.X+384,Y-8},14,Paper);
         const double Y2=Max.Y+34;
         Stroke({Min.X+9,Y2},{Min.X+31,Y2},Mint,2);

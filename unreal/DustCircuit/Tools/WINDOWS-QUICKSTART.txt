@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.21.0
+DUST CIRCUIT  |  WINDOWS 0.22.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
@@ -28,7 +28,7 @@ Choose a district by clicking it, pressing 1–8 or using the arrow keys. Choose
 
 Granite Pass and Slate Highlands cover 4 km per side. Look for SUPPLY RALLY on their maps. Crates stock the marked junction and its approach roads. The shrinking zone draws drivers toward this junction. Osmic Rally spans 800 m per side and Pavel Circuit spans 600 m. With two opposing buggies left in the mountains, the dashboard counts down a 12-second warning. The storm then speeds up.
 
-Click a named landmark in the briefing to mark it. The heading-up minimap shows the road route in cyan. Dashes connect your buggy to the road. Press V for the north-up district chart and click another landmark to change your destination. A cue above the minimap gives the next bend and its distance. Driving outside the storm ring switches guidance to safety. Both maps show your chosen route. Rivals appear on the maps while your camera can see them.
+Click a named landmark in the briefing to mark it. The heading-up minimap shows the road route in cyan and crates in amber. Press Z to switch between local and wide views. Dashes connect your buggy to the road. Press V for the north-up district chart and click another landmark to change your destination. A cue above the minimap gives the next bend and its distance. Driving outside the storm ring switches guidance to safety. Both maps show your chosen route. Rivals appear on the maps while your camera can see them.
 
 In Duos and 5 vs 5, press G or D-pad down to call your squad to a marked landmark. Without a pin this uses the mountain supply rally or the nearest landmark. A team rally lasts one minute. Call the same destination again to cancel. Bot teammates drive toward safe rally points while clear of combat. Your own waypoint takes priority on your map.
 
@@ -39,7 +39,7 @@ Tree trunks and boulders can stop your buggy. You can pass under branches and ro
 
 The standard blaster stays fitted. The mounted loot weapons and the illustrated inventory slots follow your loadout. The sight opens with a shot and flashes an amber X on a confirmed hit.
 
-Drive through a wooden supply crate to collect a random repeater, missile pack, scatter gun or repair kit. Each pack takes one of three slots. A full rack leaves the box intact. Roadside crates restock after 30 seconds. Wreck crates can hold a destroyed buggy's remaining packs. Left click always fires the standard gun. Right click uses the selected pack. Release and press again after a pack runs out to use another one.
+Drive through a wooden supply crate to collect a random repeater, missile pack, scatter gun or repair kit. Each pack takes one of three slots. Even with all three slots full you can smash crates without losing any gear. Fresh supplies still give up to 15 boost points. Roadside crates restock after 30 seconds once the space is clear. Wreck crates carry the eliminated buggy's remaining packs. These break once and give no boost. Left click always fires the standard gun. Right click uses the selected pack. Release and press again after a pack runs out to use another one.
 
 RACE REPORT
 After the finish, see your route, survival time and the final standings. Press R or controller X to play or pause the map replay at 8x. Use left and right arrows or D-pad left and right to jump ten seconds. Click the timeline to seek. The map uses amber for you, mint for teammates, coral for opponents and blue for the storm boundary. Recordings start when you join the grid and last until you leave the report.

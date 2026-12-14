@@ -2,6 +2,7 @@
 #include "CircuitMountainCamera.h"
 #include "CircuitSoundscape.h"
 #include "CircuitInterface.h"
+#include "CircuitLoading.h"
 #include "CircuitRoyale.h"
 #include "CircuitOnline.h"
 #include "CircuitPractice.h"
@@ -214,16 +215,31 @@ void ACircuitHUD::DrawHUD()
     }
     if(Cover){
         const int32 Venue=FMath::Clamp(Server ? Server->Venue : Net->Venue,0,ACircuitRoyale::VenueCount()-1);
+        const double Now=FPlatformTime::Seconds();
+        if(GridArtStarted<0) GridArtStarted=Now;
+        const float Age=float(Now-GridArtStarted);
+        const float Motion=Driver ? Driver->ImpactScale() : 1.f;
+        const float Zoom=1.f+.046f*Motion*(1.f-FMath::Exp(-Age*.60f));
+        // Crop uniformly to cover any viewport, including ultrawide. Keep the
+        // text and controls inside a centred 16:9 safe area.
+        const float PhotoW=FMath::Max(W,H*(16.f/9.f))*Zoom;
+        const float U=W/PhotoW,V=H/(PhotoW*.5625f);
         Box(0,0,W,H,FLinearColor(.012,.017,.02,1));
-        const float PhotoW=FMath::Min(W,1280.f),PhotoH=PhotoW*.5625f;
-        DrawTexture(VenueArt[Venue],(W-PhotoW)*.5f*S,(H-PhotoH)*.5f*S,PhotoW*S,PhotoH*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-        DrawScrim({0,H-226},{W,226},S,CircuitInterface::Color(0x0a1111,0),CircuitInterface::Carbon);
-        const float Left=(W-PhotoW)*.5f+44;
-        DrawLabel(Waiting?TEXT("MULTIPLAYER GRID"):TEXT("DISTRICT DEPLOYMENT"),{Left,H-155},15,S,CircuitInterface::Mint,TEXT("Bold"));
-        DrawLabel(FString(ACircuitRoyale::VenueName(Venue)).ToUpper(),{Left-2,H-135},45,S,White,TEXT("Bold Italic"));
+        DrawTexture(VenueArt[Venue],0,0,W*S,H*S,(1.f-U)*.5f,(1.f-V)*.5f,U,V,FLinearColor::White,BLEND_Opaque);
+        const auto Clear=CircuitInterface::Color(0x0a1111,0);
+        DrawScrim({0,0},{W,151},S,CircuitInterface::Color(0x0a1111,.77f),Clear);
+        DrawScrim({0,H-315},{W,256},S,Clear,CircuitInterface::Carbon);
+        Box(0,H-59,W,59,CircuitInterface::Carbon);
+        const float Left=(W-1280.f)*.5f+52, Right=W-Left;
+        for(int32 I=0;I<3;++I) Line(Left+I*10,54,Left+I*10+7,36,CircuitInterface::Amber,6);
+        DrawLabel(TEXT("DUST CIRCUIT"),{Left+41,31},22,S,White,TEXT("Bold Italic"));
+        DrawLabel(FString::Printf(TEXT("DISTRICT   %02d"),Venue+1),{Right,35},16,S,White,TEXT("Bold"),1);
+        DrawLabel(Waiting?TEXT("MULTIPLAYER GRID"):TEXT("DISTRICT DEPLOYMENT"),{Left,H-180},15,S,CircuitInterface::Mint,TEXT("Bold"));
+        DrawLabel(FString(ACircuitRoyale::VenueName(Venue)).ToUpper(),{Left-2,H-160},52,S,White,TEXT("Bold Italic"));
         const FString Format=ACircuitRoyale::FormatName(Server?Server->Format:ECircuitFormat(Net->Format));
-        DrawLabel(Format+TEXT("   /   10 drivers"),{Left,H-78},18,S,White);
-        Box(Left,H-51,PhotoW-88,1,CircuitInterface::Rail);
+        DrawLabel(Format+TEXT("   /   10 drivers"),{Left,H-96},18,S,White);
+        DrawLabel(ACircuitRoyale::VenueDescription(Venue),{Right,H-96},17,S,Faint,TEXT("Regular"),1);
+        FCircuitLoading::Trail(Left,H-59,Right-Left,Now,Box);
         FString Status=TEXT("Preparing the starting grid");
         const bool Pad=Driver && Driver->UsingGamepad();
         if(Waiting && Server)Status=FString::Printf(TEXT("HOST LOBBY    %s    /    %d of 10 human drivers    /    %s  Start"),
@@ -232,6 +248,10 @@ void ACircuitHUD::DrawHUD()
         if(Waiting || Stage==ECircuitStage::PreparingGrid) Status+=Pad?TEXT("    /    B  Leave"):TEXT("    /    M  Leave");
         else if(!Server && GuestGridReadiness.WaitSeconds>=10.) Status=TEXT("Waiting for the host to assign a vehicle    /    M  Leave");
         DrawLabel(Status,{Left,H-40},17,S,Faint);
+        if(Server && Server->IsPlaytest() && !Waiting && Stage==ECircuitStage::PreparingGrid){
+            if(GridArtShot==0){ Server->TestCapture(TEXT("grid-loading")); ++GridArtShot; }
+            else if(GridArtShot==1 && Age>.18f){ Server->TestCapture(TEXT("grid-loading-late")); ++GridArtShot; }
+        }
         return;
     }
     const FCircuitRaceView Race=Server ? FCircuitRaceView{Server->Rigs,Server->Caches,Server->Sites,Server->Feed,Server->TeamPlace,
@@ -312,15 +332,16 @@ void ACircuitHUD::DrawHUD()
         if(Nearby && PlayerOwner->ProjectWorldLocationToScreen(Nearby->Position+FVector(0,0,155),Pixel)) {
             const float X=Pixel.X/S,Y=Pixel.Y/S;
             const bool UnderStatus=(X<321 || X>W-336) && Y<286;
-            const bool UnderMap=X>W-342 && Y>H-360;
+            const bool UnderMap=X>W-342 && Y>H-373;
             const bool UnderDash=X<365 && Y>H-NoticeInset-5;
             if(!UnderStatus && !UnderMap && !UnderDash && X>110 && X<W-110 && Y>116 && Y<H-208) {
                 const bool Full=View.FirstEmpty()==INDEX_NONE;
-                const auto Caption=Full ? TEXT("RACK FULL") : Nearby->IsSalvage ? TEXT("SALVAGE") : TEXT("LOOT");
-                const auto Marker=Full?Red:Amber;
+                const bool Charge=Full && !Nearby->IsSalvage && View.BoostCharge<99.5f;
+                const auto Caption=Full ? (Charge?TEXT("BOOST"):TEXT("SMASH")) : Nearby->IsSalvage ? TEXT("SALVAGE") : TEXT("LOOT");
+                const auto Marker=Charge?Ice:Amber;
                 // A small offset label leaves the road, crate and sight visible.
                 const float Side=X>W*.68f?-1.f:1.f;
-                const float Span=Full?107.f:Nearby->IsSalvage?98.f:78.f;
+                const float Span=Full?91.f:Nearby->IsSalvage?98.f:78.f;
                 const float Left=X+Side*16-(Side<0?Span:0);
                 const float Top=Y-28;
                 Box(Left,Top,Span,20,Color(0x091116,.78f));
@@ -339,7 +360,7 @@ void ACircuitHUD::DrawHUD()
             if(!PlayerOwner->ProjectWorldLocationToScreen(Ally.Position()+FVector(0,0,205),Point)) continue;
             const auto P=Point/S;
             if(P.X<65 || P.X>W-65 || P.Y<105 || P.Y>H-205) continue;
-            if((P.X<292 && P.Y<222) || (P.X>W-311 && (P.Y<301 || P.Y>H-339)) ||
+            if((P.X<292 && P.Y<222) || (P.X>W-311 && (P.Y<301 || P.Y>H-373)) ||
                (P.X<420 && P.Y>H-NoticeInset-5)) continue;
             DrawLabel(Ally.Name,P-FVector2D(0,18),14,S,Teal,TEXT("Bold"),.5,true);
             Line(P.X-4,P.Y-3,P.X,P.Y+1,Teal,2);Line(P.X,P.Y+1,P.X+4,P.Y-3,Teal,2);

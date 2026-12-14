@@ -1,0 +1,115 @@
+{
+  "build": "be5fba477afe7f27993c294781b60d343b5ce1442f20c7626b4ad6b85d96b299",
+  "trials": {
+    "CinderBasin-solo-28700": {
+      "total": 19,
+      "full": 0,
+      "salvage": 5,
+      "wreckPickups": 5,
+      "paintCounts": [
+        26,
+        17,
+        12
+      ],
+      "railPixelsChanged": 2349,
+      "dialPixelsChanged": 32065
+    },
+    "WhiteoutRelay-duos-28801": {
+      "total": 25,
+      "full": 1,
+      "salvage": 2,
+      "wreckPickups": 1,
+      "paintCounts": [
+        22,
+        13,
+        14
+      ],
+      "railPixelsChanged": 2316,
+      "dialPixelsChanged": 67967
+    },
+    "TidebreakPort-5v5-28902": {
+      "total": 27,
+      "full": 2,
+      "salvage": 5,
+      "wreckPickups": 4,
+      "paintCounts": [
+        18,
+        10,
+        12
+      ],
+      "railPixelsChanged": 2316,
+      "dialPixelsChanged": 53643
+    },
+    "EmberCaldera-solo-29000": {
+      "total": 23,
+      "full": 2,
+      "salvage": 5,
+      "wreckPickups": 4,
+      "paintCounts": [
+        18,
+        13,
+        12
+      ],
+      "railPixelsChanged": 2394,
+      "dialPixelsChanged": 50094
+    },
+    "Terrain001-duos-29101": {
+      "total": 41,
+      "full": 11,
+      "salvage": 8,
+      "wreckPickups": 4,
+      "paintCounts": [
+        25,
+        26,
+        24
+      ],
+      "railPixelsChanged": 2346,
+      "dialPixelsChanged": 84586
+    },
+    "Terrain002-duos-29201": {
+      "total": 38,
+      "full": 8,
+      "salvage": 7,
+      "wreckPickups": 3,
+      "paintCounts": [
+        23,
+        26,
+        28
+      ],
+      "railPixelsChanged": 2346,
+      "dialPixelsChanged": 84846
+    },
+    "OsmicRally-duos-29301": {
+      "total": 47,
+      "full": 19,
+      "salvage": 5,
+      "wreckPickups": 2,
+      "paintCounts": [
+        19,
+        12,
+        11
+      ],
+      "railPixelsChanged": 2361,
+      "dialPixelsChanged": 52010
+    },
+    "SmallCircuit-5v5-29402": {
+      "total": 48,
+      "full": 15,
+      "salvage": 3,
+      "wreckPickups": 2,
+      "paintCounts": [
+        17,
+        8,
+        8
+      ],
+      "railPixelsChanged": 2028,
+      "dialPixelsChanged": 43186
+    }
+  },
+  "totals": {
+    "total": 268,
+    "full": 58,
+    "salvage": 40,
+    "wreckPickups": 25
+  }
+}

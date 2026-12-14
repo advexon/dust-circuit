@@ -12,7 +12,7 @@ from pathlib import Path
 import shutil
 import traceback
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 PROJECT = Path(__file__).resolve().parents[1]
 GAME = PROJECT.parents[1]
@@ -51,6 +51,25 @@ def label(trial):
     return "-".join(str(value) for value in trial)
 
 
+def check_screen_motion(report_dir):
+    """Check the actual 1080p HUD regions, ignoring movement elsewhere on screen."""
+    def changed(first, second, region):
+        with Image.open(report_dir / (first + ".png")) as a, Image.open(report_dir / (second + ".png")) as b:
+            assert a.size == b.size == (1920, 1080)
+            delta = ImageChops.difference(a.crop(region).convert("RGB"), b.crop(region).convert("RGB"))
+            return sum(delta.convert("L").histogram()[20:])
+
+    # The strip runs along the upper edge of the 59-unit deployment footer.
+    rail = changed("grid-loading", "grid-loading-late", (78, 986, 1842, 997))
+    dial = changed("minimap-local", "minimap-wide", (1450, 610, 1918, 1080))
+    assert rail > 30, "Deployment activity indicator did not move"
+    assert dial > 1000, "Minimap views look identical"
+    frames = report_dir.parents[1] / "LoadingFrames.txt"
+    paints = [int(line) for line in frames.read_text(encoding="utf-8-sig").splitlines()]
+    assert len(paints) >= 2 and min(paints[:2]) > 1, ("Loading screen failed to animate", paints)
+    return {"paintCounts": paints, "railPixelsChanged": rail, "dialPixelsChanged": dial}
+
+
 def archive(report_dir, destination, result):
     if not report_dir.is_dir():
         return
@@ -74,7 +93,9 @@ def archive(report_dir, destination, result):
                   lastHit=round(report["lastCombatAt"], 2), gridSpan=round(report["spawnSpanM"], 1),
                   surgeWarning=round(report["duelWarningAt"], 2), surgeStarted=round(report["duelSurgeAt"], 2),
                   stormScheduleSeconds=round(report["stormScheduleSeconds"], 2))
-    for scene in ("menu", "grid-reveal", "drive", "boost", "rally", "surge", "atlas", "result", "replay"):
+    for scene in ("menu", "grid-loading", "grid-loading-late", "grid-reveal", "drive", "boost",
+                  "minimap-local", "minimap-wide", "minimap-storm", "minimap-spectator",
+                  "rally", "surge", "atlas", "result", "replay"):
         source = report_dir / (scene + ".png")
         if source.is_file():
             with Image.open(source) as image:
@@ -128,6 +149,7 @@ def run_match(binary, folder, trial):
     try:
         report_dir = playtest.run(seed, 1920, 1080, executable=binary, arena=arena, mode=mode, offscreen=True,
                                   renderer="d3d12", simulation_rate=3, verify_minimap=True, graphics="performance")
+        result["hud"] = check_screen_motion(report_dir)
         result["passed"] = True
     except Exception:
         result["error"] = traceback.format_exc()

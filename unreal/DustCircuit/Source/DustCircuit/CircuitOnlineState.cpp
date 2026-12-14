@@ -68,7 +68,13 @@ void ACircuitOnlineState::RefreshDisplay()
     DisplayStage=Stage;
     DisplayRigs.SetNum(Drivers.Num());
     for(int I=0;I<Drivers.Num();++I){
-        const auto& D=Drivers[I];auto& R=DisplayRigs[I];R.Car=D.Car;R.Name=D.Name;R.Team=D.Team;
+        const auto& D=Drivers[I];auto& R=DisplayRigs[I];
+        // Actor visibility replicates separately from the chassis collision
+        // settings. Also retire pawns that resolve after their knockout.
+        const bool Retire=D.Hull<=0 && IsValid(D.Car.Get()) &&
+            (R.Hull>0 || R.Car.Get()!=D.Car.Get() || D.Car->GetActorEnableCollision());
+        R.Car=D.Car;R.Name=D.Name;R.Team=D.Team;
+        if(Retire && GetNetMode()==NM_Client) R.RetireChassis();
         R.EliminatedAt=D.EliminatedAt;
         R.EliminatedBy=D.EliminatedBy;
         R.BoostCharge=D.Boost&255;

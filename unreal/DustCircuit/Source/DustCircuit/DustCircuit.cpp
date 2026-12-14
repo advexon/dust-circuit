@@ -1,5 +1,6 @@
 #include "Modules/ModuleManager.h"
 #include "CircuitTakeRecorder.h"
+#include "CircuitLoading.h"
 
 #if WITH_EDITOR
 #include "Engine/GameViewportClient.h"
@@ -55,8 +56,9 @@ IMPLEMENT_PRIMARY_GAME_MODULE(FDustCircuitEditorModule, DustCircuit, "DustCircui
 class FDustCircuitGameModule : public FDefaultGameModuleImpl
 {
     FCircuitTakeRecorder Recorder;
-    void StartupModule() override { Recorder.Startup(); }
-    void ShutdownModule() override { Recorder.Shutdown(); }
+    FCircuitLoading Loading;
+    void StartupModule() override { Loading.Startup(); Recorder.Startup(); }
+    void ShutdownModule() override { Recorder.Shutdown(); Loading.Shutdown(); }
 };
 IMPLEMENT_PRIMARY_GAME_MODULE(FDustCircuitGameModule, DustCircuit, "DustCircuit");
 #endif

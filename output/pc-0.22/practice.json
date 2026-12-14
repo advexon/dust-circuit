@@ -1,0 +1,18 @@
+{
+	"livery": 3,
+	"liveryVisible": true,
+	"metresDriven": 32.368007812500004,
+	"cratesBroken": 2,
+	"standardShots": 1,
+	"missilesLaunched": 1,
+	"inputTransitions": 27,
+	"selectedMissiles": true,
+	"recoveredPackSelection": true,
+	"courseCompleted": true,
+	"returnInput": true,
+	"clickedReturn": true,
+	"menuClick": true,
+	"returnedToBriefing": true,
+	"earlyExitDuringCourse": true,
+	"earlyExitReturned": true
+}

@@ -7,7 +7,9 @@
 UCircuitEquipmentMesh::UCircuitEquipmentMesh()
 {
     SetMobility(EComponentMobility::Movable);
+    SetCollisionProfileName(TEXT("NoCollision"));
     SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    SetCollisionResponseToAllChannels(ECR_Ignore);
     SetGenerateOverlapEvents(false);
     SetCanEverAffectNavigation(false);
 }

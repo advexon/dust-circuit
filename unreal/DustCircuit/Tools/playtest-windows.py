@@ -74,7 +74,9 @@ def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=Fa
         earned=car["boostFromRoad"]+car["boostFromDrift"]+car["boostFromLoot"]
         assert 0<=car["boostLeft"]<=100 and car["boostSpent"]>=0
         assert abs(100+earned-car["boostSpent"]-car["boostLeft"])<.1, car
-        assert car["boostFromLoot"]<=15*car["boxesBroken"]+.01
+        assert 0<=car["wreckPickups"]<=car["salvageBreaks"]<=car["boxesBroken"]
+        assert 0<=car["salvageBreaks"]-car["wreckPickups"]<=car["fullRackBreaks"]<=car["boxesBroken"]
+        assert car["boostFromLoot"]<=15*(car["boxesBroken"]-car["salvageBreaks"])+.01
         assert abs(car["boostSeconds"]*100/2.3-car["boostSpent"])<.1
     stranded = [c["name"] for c in cars if c.get("recoveryAttempts", 0) >= 6 and c["drivenMetres"] < 30]
     assert not stranded, f"Repeated recovery without clearing the grid: {stranded}"
@@ -141,7 +143,8 @@ def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=Fa
     assert any(c["boxesBroken"] for c in cars[1:]) and any(c["boxesBroken"] for c in cars)
     assert max(c["peakSlots"] for c in cars)<=3
     for car in cars:
-        assert car["peakSlots"]<=min(3,car["boxesBroken"])
+        assert car["peakSlots"]<=min(3,car["boxesBroken"]-car["fullRackBreaks"])
+        assert not car["fullRackBreaks"] or car["peakSlots"]==3
         for item in car["inventory"]:
             assert item["granted"]==sum(item[k] for k in ("used","held","dropped","discarded"))
     assert sum(sum(i["used"] for i in c["inventory"][:3]) for c in cars[1:])>0

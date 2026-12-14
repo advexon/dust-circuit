@@ -388,7 +388,7 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
                             FCollisionShape::MakeBox(FVector(130,108,60)),Query)) continue;
                 }
                 if(Rigs.ContainsByPredicate([&](const FCircuitRig& Other) {
-                    return &Other!=&R && Other.Car.IsValid() && FVector::DistSquared2D(Reset,Other.Position())<FMath::Square(465.);
+                    return &Other!=&R && Other.Alive() && FVector::DistSquared2D(Reset,Other.Position())<FMath::Square(465.);
                 })) continue;
                 Car->GetMesh()->SetPhysicsLinearVelocity(FVector::ZeroVector);
                 Car->GetMesh()->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
@@ -397,7 +397,7 @@ void ACircuitRoyale::Drive(int32 Id,float Dt)
                 R.ReversingUntil=R.DetourUntil=0.f;
                 R.EscapeUntil=Wedged ? Clock+1.5f : 0.f;
                 R.CheckAt=Clock+2.5f;
-                R.LastCheck=Reset;
+                R.LastCheck=R.LastPosition=Reset;
                 break;
             }
         }

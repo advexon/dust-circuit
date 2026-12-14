@@ -167,36 +167,62 @@ int32 ACircuitRoyale::DesiredCache(int32 Id) const
 void ACircuitRoyale::CheckPickups(int32 Id)
 {
     auto& R=Rigs[Id];
-    if(R.FirstEmpty()==INDEX_NONE || R.Car->GetVelocity().SizeSquared2D()<80.*80.) return;
+    if(!R.Alive()) return;
+    const FVector Velocity=R.Car->GetVelocity();
     const FVector Here=R.Position();
+    // Accept a crawl and the final swept step of a car brought to a stop
+    // this frame. Standing still over a respawn is not another impact.
+    if(Velocity.SizeSquared2D()<FMath::Square(5.) && FVector::DistSquared2D(Here,R.LastPosition)<1.) return;
     const auto Rotation=FRotator(0,R.Car->GetActorRotation().Yaw,0);
     const FBox Hull(FVector(-237,-148,-100),FVector(237,148,150));
+    bool Collected=false;
     for(auto& C:Caches) {
         if(!C.Available) continue;
-        const int Slot=R.FirstEmpty(); if(Slot==INDEX_NONE) break;
         const FVector Mid=C.Position+FVector(0,0,65);
         const auto From=Rotation.UnrotateVector(R.LastPosition-Mid), To=Rotation.UnrotateVector(Here-Mid);
         if(!Hull.IsInsideOrOn(To) && !FMath::LineBoxIntersection(Hull,From,To,To-From)) continue;
+
+        // Claim before checking the rack. Multiple drivers can cross a
+        // supply in a single frame and one sweep can cross several boxes.
+        C.Available=false;
+        if(C.IsSalvage) ++R.SalvageBreaks;
+        else C.ReadyAt=Clock+30.f;
+        if(auto* Box=C.Model.Get()) {
+            Box->SetVisibility(false);
+            if(C.IsSalvage) Box->DestroyComponent();
+        }
+        Field->CrateImpact(C.Position,Velocity);
+        if(C.AtDepot) ++R.DepotBoxes;
+        if(C.AtRally) ++R.RallyBoxesBroken;
+        ++R.BoxesBroken;
+        const float Refill=C.IsSalvage ? 0.f : R.AddBoost(15.f);
+        R.BoostFromLoot+=Refill;
+        const int Slot=R.FirstEmpty();
+        if(Slot==INDEX_NONE) {
+            ++R.FullRackBreaks;
+            // Do not replace the pickup notice when the first box in
+            // this same pass supplied the last free slot.
+            if(!Collected) {
+                R.LootFlashUntil=Clock+1.45f;
+                const int Points=FMath::RoundToInt(Refill);
+                R.LootMessage=Points>0 ? FString::Printf(TEXT("Rack full   +%d boost"),Points) : FString(TEXT("Crate broken   Rack full"));
+            }
+            continue;
+        }
+        Collected=true;
         const int Roll=C.IsSalvage ? 0 : Rand.RandRange(0,99);
         const auto Kind=C.IsSalvage ? C.Gear : Roll<39 ? ECacheGear::Repeater : Roll<65 ? ECacheGear::MissilePod : Roll<86 ? ECacheGear::Scatter : ECacheGear::Repair;
         const int Amount=C.IsSalvage ? C.Rounds : Charges[int(Kind)];
         if(!R.Occupied() || !R.Slots[R.Selected].Charges) R.Selected=Slot;
         R.Slots[Slot]={Kind,Amount};
-        if(C.AtDepot) ++R.DepotBoxes;
-        if(C.AtRally) ++R.RallyBoxesBroken;
-        ++R.BoxesBroken; R.PeakSlots=FMath::Max(R.PeakSlots,R.Occupied());R.Granted[int(Kind)]+=Amount;
-        if(!C.IsSalvage) R.BoostFromLoot+=R.AddBoost(15.f);
+        R.PeakSlots=FMath::Max(R.PeakSlots,R.Occupied());R.Granted[int(Kind)]+=Amount;
         if(Kind==ECacheGear::Repeater){++R.GunPickups;R.GunReceived+=Amount;}
         if(Kind==ECacheGear::MissilePod){++R.PodPickups;R.MissilesReceived+=Amount;}
         if(Kind!=ECacheGear::Repair) SyncLootMounts(R);
         if(C.IsSalvage) ++R.Salvaged;
         R.LootFlashUntil=Clock+2.f;
         R.LootMessage=FString::Printf(TEXT("Slot %d    %s   ×%d"),Slot+1,ItemName(Kind),Amount);
-        if(!C.IsSalvage) Field->CrateImpact(C.Position,R.Car->GetVelocity());
         PlayRackCue(Id);
-        C.Available=false;
-        if(C.IsSalvage) C.Model->DestroyComponent();
-        else {C.ReadyAt=Clock+30;C.Model->SetVisibility(false);}
         if(!Id && IsPlaytest() && !TookLoadoutShot && R.Occupied()>=2){TestCapture(TEXT("loadout"));TookLoadoutShot=true;}
     }
 }
@@ -249,8 +275,17 @@ void ACircuitRoyale::TickArmory(float Dt)
 {
     for(auto& C:Caches)
     {
-        if(!C.Available && !C.IsSalvage && Clock>=C.ReadyAt)
-        { C.Available=true; C.Model->SetVisibility(true); ++CachesReopened; }
+        if(C.Available || C.IsSalvage || Clock<C.ReadyAt || !C.Model.IsValid()) continue;
+        // Don't materialize a new box inside an active car.
+        if(Rigs.ContainsByPredicate([&](const FCircuitRig& Car) {
+            return Car.Alive() && FVector::DistSquared(Car.Position(),C.Position)<FMath::Square(315.);
+        })) {
+            C.ReadyAt=Clock+.5f;
+            continue;
+        }
+        C.Available=true;
+        C.Model->SetVisibility(true);
+        ++CachesReopened;
     }
     FCollisionQueryParams Cover(SCENE_QUERY_STAT(CircuitMissileCover),true);
     for(int32 I=Missiles.Num()-1;I>=0;--I)

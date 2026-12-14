@@ -89,7 +89,7 @@ void ACircuitRoyale::RemoteSlot(ACircuitOnlineDriver& Guest,uint8 Action)
         FVector Road;
         if(!BareRoad(FVector2D(Here),Road) || FMath::Abs(Here.Z-Road.Z)>260.) return;
         for(const auto& Other:Rigs) {
-            if(&Other!=&Rig && Other.Car.IsValid() && FVector::DistSquared(Here,Other.Position())<FMath::Square(450.)) return;
+            if(&Other!=&Rig && Other.Alive() && FVector::DistSquared(Here,Other.Position())<FMath::Square(450.)) return;
         }
         const FVector Target=Road+FVector(0,0,120);
         const FRotator Upright(0,Car->GetActorRotation().Yaw,0);
@@ -99,6 +99,7 @@ void ACircuitRoyale::RemoteSlot(ACircuitOnlineDriver& Guest,uint8 Action)
             Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
             Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
             Car->SetActorLocationAndRotation(Target,Upright,false,nullptr,ETeleportType::TeleportPhysics);
+            Rig.LastPosition=Target;
             Mesh->WakeAllRigidBodies();
             Car->ForceNetUpdate();
         }

@@ -119,6 +119,8 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
         for record in clients:
             driver = standings[record["seat"]]
             assert record["shots"] == driver["shots"] and record["boxes"] == driver["boxesBroken"]
+            assert record["blockingWrecks"] == 0, "A guest can still collide with a wreck"
+            assert 0 <= record["resolvedWrecks"] <= sum(not car["alive"] for car in standings)
         if arena in ("Terrain001", "Terrain002"):
             assert all(0 <= c["supplySite"] < server["landmarks"] for c in clients)
             for field, guest_flag in (("duelWarningAt","surgeWarning"),("duelSurgeAt","surgeActive")):
