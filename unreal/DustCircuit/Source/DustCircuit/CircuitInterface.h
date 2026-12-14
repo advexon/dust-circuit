@@ -9,8 +9,8 @@ inline FLinearColor Color(uint32 RGB,float Alpha=1.f)
     C.A=Alpha;
     return C;
 }
-inline const auto Carbon=Color(0x101819), Panel=Color(0x182324,.96f), Rail=Color(0x334242);
-inline const auto Paper=Color(0xfff8e9), Muted=Color(0xb4c3bf), Amber=Color(0xffbd56);
-inline const auto Mint=Color(0x77e4c5), Ice=Color(0x82ddff), Danger=Color(0xff795f);
+inline const auto Carbon=Color(0x0c1116), Panel=Color(0x161e26,.96f), Rail=Color(0x39444d);
+inline const auto Paper=Color(0xf0eee8), Muted=Color(0xaeb9c2), Amber=Color(0xeda94d);
+inline const auto Mint=Color(0x77c9bd), Ice=Color(0x95c8de), Danger=Color(0xeb735a);
 }
 

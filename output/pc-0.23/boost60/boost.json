@@ -1,0 +1,68 @@
+{
+  "trials": [
+    {
+      "control": "throttle",
+      "startingCharge": 100,
+      "lockedAtEmpty": false,
+      "pushedWithHandbrake": false,
+      "peakIntake": 0,
+      "speedKmh": 59.25196154256278,
+      "boostSeconds": 0,
+      "spent": 0,
+      "fromRoad": 0,
+      "fromDrift": 0,
+      "endCharge": 100,
+      "endLocked": false,
+      "endActive": false
+    },
+    {
+      "control": "Shift",
+      "startingCharge": 100,
+      "lockedAtEmpty": false,
+      "pushedWithHandbrake": false,
+      "peakIntake": 0.3339531421661377,
+      "chargeAtActivation": 100,
+      "speedKmh": 78.81467282891417,
+      "boostSeconds": 2.249998092651367,
+      "spent": 97.82612609863281,
+      "fromRoad": 0,
+      "fromDrift": 0,
+      "endCharge": 2.1738667488098145,
+      "endLocked": false,
+      "endActive": false
+    },
+    {
+      "control": "L3",
+      "startingCharge": 25,
+      "lockedAtEmpty": true,
+      "pushedWithHandbrake": false,
+      "peakIntake": 0.3072764277458191,
+      "chargeAtActivation": 25.117895126342773,
+      "speedKmh": 68.06655550009492,
+      "boostSeconds": 0.5777111649513245,
+      "spent": 25.117895126342773,
+      "fromRoad": 28.117870330810547,
+      "fromDrift": 0,
+      "endCharge": 27.999975204467773,
+      "endLocked": false,
+      "endActive": false
+    },
+    {
+      "control": "drift",
+      "startingCharge": 40,
+      "lockedAtEmpty": false,
+      "pushedWithHandbrake": false,
+      "peakIntake": 1.2379740143833466e-18,
+      "speedKmh": 61.034394170517395,
+      "boostSeconds": 0,
+      "spent": 0,
+      "fromRoad": 11.73343276977539,
+      "fromDrift": 14.69266128540039,
+      "endCharge": 66.42609405517578,
+      "endLocked": false,
+      "endActive": false
+    }
+  ],
+  "jetFrames": 206,
+  "requestedHz": 60
+}

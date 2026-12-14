@@ -96,8 +96,13 @@ def verify(folder, archive, paktool):
               *("m_field_ground_" + k for k in ("relay", "cinder", "port", "caldera")),
               *("m_course_" + k for k in ("track", "terrain", "terraintransition", "infield"))}
     assert finish <= present, ("Missing world materials or terrain", sorted(finish - present))
+    optics = {"t_weatherfield", "t_scree", "m_rallyshell", "m_rallywheels",
+              "m_mountainsky_terrain001", "m_mountainsky_terrain002",
+              *("m_sky_" + k for k in ("cinder", "relay", "port", "caldera", "osmicrally", "smallcircuit")),
+              *("m_escarpment_" + k for k in ("ochre", "glacial", "coastal", "cinder", "granite", "pine"))}
+    assert optics <= present, ("Missing weather, ridges or vehicle finishes", sorted(optics - present))
     counts = {"Briefing portraits": len(portraits), "District cards": len(district_cards),
-              "World materials and terrain": len(finish)}
+              "World materials and terrain": len(finish), "Sky, relief and vehicle finishes": len(optics)}
     for area in areas:
         expected = {p.stem.lower() for p in (assets / area).rglob("*") if p.suffix in (".uasset", ".umap")}
         assert expected and expected <= present, (area, sorted(expected - present))

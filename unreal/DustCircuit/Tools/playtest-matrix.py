@@ -67,6 +67,8 @@ def check_screen_motion(report_dir):
     frames = report_dir.parents[1] / "LoadingFrames.txt"
     paints = [int(line) for line in frames.read_text(encoding="utf-8-sig").splitlines()]
     assert len(paints) >= 2 and min(paints[:2]) > 1, ("Loading screen failed to animate", paints)
+    match = json.loads((report_dir / "match.json").read_text(encoding="utf-8-sig"))
+    assert match["localTrailSegments"] > 0, "Viewed vehicle generated no tire marks"
     return {"paintCounts": paints, "railPixelsChanged": rail, "dialPixelsChanged": dial}
 
 

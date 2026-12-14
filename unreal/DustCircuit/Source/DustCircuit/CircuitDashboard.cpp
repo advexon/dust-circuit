@@ -1,4 +1,5 @@
 #include "CircuitHUD.h"
+#include "CircuitDriveAudio.h"
 #include "CircuitInterface.h"
 #include "CircuitRaceView.h"
 #include "CircuitOnline.h"
@@ -32,13 +33,13 @@ void ACircuitHUD::PanelButton(FName Id,const FString& Caption,const FString& Key
 {
     using namespace CircuitInterface;
     const bool Hover=Interactive && HitBoxesOver.Contains(Id);
-    const auto Fill=Primary?(Hover?Paper:Amber):(Hover?Color(0x435453):Color(0x273534));
+    const auto Fill=Primary?(Hover?Paper:Amber):(Hover?Color(0x40505d):Color(0x22303a));
     DrawRect(Fill,P.X*S,P.Y*S,Size.X*S,Size.Y*S);
     const float Font=Primary?26.f:Size.Y<35?16.f:19.f;
     DrawLabel(Caption,P+FVector2D(Primary?16:11,(Size.Y-Font)*.5f-1),Font,S,Primary?Carbon:Paper,TEXT("Bold"));
     const float Badge=FMath::Max(22.f,10.f+Key.Len()*8.f);
     const FVector2D Cap=P+FVector2D(Size.X-8-Badge,(Size.Y-22)*.5f);
-    DrawRect(Primary?Color(0x272d2c):Carbon,Cap.X*S,Cap.Y*S,Badge*S,22*S);
+    DrawRect(Primary?Color(0x1c252d):Carbon,Cap.X*S,Cap.Y*S,Badge*S,22*S);
     DrawLabel(Key,Cap+FVector2D(Badge*.5f,3),14,S,Primary?Paper:Muted,TEXT("Bold"),.5f);
     if(Interactive) AddHitBox(P*S,Size*S,Id,true,10);
 }
@@ -48,162 +49,168 @@ void ACircuitHUD::DrawInstruments(const FCircuitRaceView& Race,float S)
     using namespace CircuitInterface;
     const auto& Local=Race.Rigs[Race.LocalId];
     const auto& Rig=Race.Rigs[Race.Watched];
+    const auto* Car=Rig.Car.Get();
+    if(!Car) return;
     const bool Live=Local.Alive();
     const auto* Driver=Cast<ACircuitDriver>(PlayerOwner);
     const bool Pad=Driver && Driver->UsingGamepad();
     const bool Contrast=Driver && Driver->HighContrast();
-    const float L=24,T=Canvas->SizeY/S-152;
-    auto Box=[&](float X,float Y,float W,float H,FLinearColor C){DrawRect(C,(L+X)*S,(T+Y)*S,W*S,H*S);};
-    auto Label=[&](const FString& Str,float X,float Y,float Font,FLinearColor C,FName Face=TEXT("Bold"),float Anchor=0.f){
-        DrawLabel(Str,{L+X,T+Y},Font,S,C,Face,Anchor);
-    };
-    const FLinearColor Glass=Color(0x091116,Contrast?.98f:.84f);
-    const FLinearColor Shade=Color(0x091116,Contrast?.96f:.68f);
-    constexpr float Hub=65.f;
-    constexpr float Fascia=141.f;
-    constexpr float Span=193.f;
-    const float Hull=FMath::Clamp(Rig.Hull,0.f,100.f);
-    const auto Signal=Hull<30?Danger:(Hull<55?Amber:Mint);
-    const int32 Speed=FMath::RoundToInt(Rig.Car->GetVelocity().Size2D()*.036);
-    float Rpm=0.f;
-    int Gear=0;
-    if(const auto* Wheels=Cast<UChaosWheeledVehicleMovementComponent>(Rig.Car->GetVehicleMovementComponent())){
-        Gear=Wheels->GetCurrentGear();
-        const float Limit=Wheels->GetEngineMaxRotationSpeed();
-        if(Limit>0) Rpm=FMath::Clamp(Wheels->GetEngineRotationSpeed()/Limit,0.f,1.f);
-    }
+    const bool OwnCar=Live && Race.Watched==Race.LocalId;
     const bool ShowBoost=!IsA<ACircuitPracticeHUD>();
     const bool Boosting=ShowBoost && Rig.BoostActive;
-    // Draw the charge cells, dial and shift mark in the same canvas batch.
-    const FVector2D Center(L+Hub,T+Hub);
+    const bool Locked=Rig.BoostLocked;
+    const float Charge=FMath::Clamp(Rig.BoostCharge,0.f,100.f);
+    const float Hull=FMath::Clamp(Rig.Hull,0.f,100.f);
+    const auto Health=Hull<30 ? Danger : Hull<55 ? Amber : Mint;
+    const auto Energy=Locked ? Amber : Boosting ? Ice : Color(0x9abace);
+    const auto Glass=Color(0x0c1116,Contrast?.99f:.90f);
+    const auto Etch=Color(Contrast?0x657580:0x42505a);
+    const auto Dim=Color(Contrast?0xe2e7e9:0xaeb9c2);
+
+    // Chaos supplies live readouts locally. Simulated proxies already receive
+    // the host's gearbox and shaft speed in the audio component's snapshot.
+    int32 Speed=FMath::RoundToInt(Car->GetVelocity().Size2D()*.036);
+    float RotationSpeed=0.f,Limit=0.f;
+    int32 Gear=0;
+    if(const auto* Wheels=Cast<UChaosWheeledVehicleMovementComponent>(Car->GetVehicleMovementComponent())) {
+        Limit=Wheels->GetEngineMaxRotationSpeed();
+        Gear=Wheels->GetCurrentGear();
+        RotationSpeed=Wheels->GetEngineRotationSpeed();
+    }
+    if(GetNetMode()==NM_Client) {
+        if(const auto* Audio=Car->FindComponentByClass<UCircuitDriveAudio>()) {
+            const auto& Sample=Audio->Powertrain();
+            Gear=Sample.Gear;
+            RotationSpeed=Sample.Rpm;
+            Speed=FMath::RoundToInt(Sample.SpeedCm*.036);
+        }
+    }
+    const float Rev=Limit>0.f?FMath::Clamp(RotationSpeed/Limit,0.f,1.f):0.f;
+    // Chaos can select reverse while the grid hold brakes on an incline.
+    // No gear is available to the driver until the lights go out.
+    if(Race.Stage==ECircuitStage::Countdown) Gear=0;
+    const auto ShiftColor=Rev>.87f?Danger:Amber;
+    const float L=24,T=Canvas->SizeY/S-184;
+    auto Label=[&](const FString& Str,float X,float Y,float Font,FLinearColor Ink,FName Face=TEXT("Bold"),float Anchor=0.f){
+        DrawLabel(Str,{L+X,T+Y},Font,S,Ink,Face,Anchor);
+    };
+
+    // Draw the two dark, chamfered instrument faces, fine dividers, tacho
+    // lights and meter tracks together. The lower row shares a baseline.
     TArray<FCanvasUVTri> Mesh;
-    Mesh.Reserve(336);
-    auto Triangle=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor Ink) {
+    Mesh.Reserve(188);
+    auto Face=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor Ink) {
         auto& Tri=Mesh.AddDefaulted_GetRef();
-        Tri.V0_Pos=A*S; Tri.V1_Pos=B*S; Tri.V2_Pos=C*S;
-        Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+        Tri.V0_Pos=(A+FVector2D(L,T))*S;
+        Tri.V1_Pos=(B+FVector2D(L,T))*S;
+        Tri.V2_Pos=(C+FVector2D(L,T))*S;
         Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Ink;
     };
-    if(ShowBoost) {
-        // Spectators see the watched car's energy, without an input prompt.
-        const bool OwnCar=Live && Race.Watched==Race.LocalId;
-        const bool Locked=Rig.BoostLocked;
-        const float Charge=FMath::Clamp(Rig.BoostCharge,0.f,100.f);
-        const auto Accent=Locked?Amber:Ice;
-        constexpr float Row=-33.f;
-        DrawScrim({L,T+Row},{Fascia+Span,28},S,Boosting?Color(0x123b50,.97f):Glass,Glass,true);
-        Box(0,Row,3,28,Accent);
-        if(OwnCar) {
-            Box(8,Row+4,44,20,Boosting?Ice:Rail);
-            Label(Pad?TEXT("L3"):TEXT("SHIFT"),30,Row+6,13,Boosting?Carbon:Paper,TEXT("Bold"),.5f);
-        }
-        const auto Caption=Locked?TEXT("CHARGING"):Boosting?TEXT("BOOSTING"):TEXT("BOOST");
-        Label(Caption,OwnCar?59:10,Row+5,14,Boosting?Paper:Accent,TEXT("Bold Italic"));
-        Label(FString::Printf(TEXT("%d%%"),FMath::FloorToInt(Charge)),Fascia+Span-8,Row+3,18,
-            Locked?Amber:Paper,TEXT("Bold Italic"),1);
-
-        // Four groups of four. The first gap marks the restart threshold.
-        const float Start=OwnCar?135.f:89.f;
-        const float Pitch=(274.f-Start)/16.f;
-        const auto Empty=Color(Contrast?0x40525b:0x33454e);
-        const auto Cell=[&](float X,float Width,FLinearColor Tint) {
-            const FVector2D A(L+X,T+Row+20),B=A+FVector2D(4,-12),Edge(Width,0);
-            Triangle(A,B,B+Edge,Tint);
-            Triangle(A,B+Edge,A+Edge,Tint);
-        };
-        for(int I=0;I<16;++I) {
-            const float X=Start+Pitch*I;
-            const float Width=Pitch-(I%4==3?3.5f:1.6f);
-            const float Fill=FMath::Clamp(Charge*.16f-I,0.f,1.f);
-            if(Fill<1) Cell(X,Width,Empty);
-            if(Fill>0) Cell(X,Width*Fill,Boosting && Fill<1?Paper:Accent);
-        }
-        if(Locked) {
-            const FVector2D Tip(L+Start+Pitch*4+2,T+Row+8);
-            Triangle(Tip+FVector2D(-4,-5),Tip+FVector2D(4,-5),Tip,Amber);
-        }
-    }
-    auto Unit=[](double Degrees) {
-        double Sin,Cos;
-        FMath::SinCos(&Sin,&Cos,FMath::DegreesToRadians(Degrees));
-        return FVector2D(Sin,-Cos);
+    auto Box=[&](float X,float Y,float Width,float Depth,FLinearColor Ink) {
+        if(Width<=0 || Depth<=0) return;
+        Face({X,Y},{X+Width,Y},{X,Y+Depth},Ink);
+        Face({X,Y+Depth},{X+Width,Y},{X+Width,Y+Depth},Ink);
     };
-    const auto Rim=Color(0x738083,.68f);
-    auto Band=[&](FVector2D A,FVector2D B,double Inner,double Outer,FLinearColor Ink) {
-        Triangle(Center+A*Inner,Center+A*Outer,Center+B*Outer,Ink);
-        Triangle(Center+B*Outer,Center+B*Inner,Center+A*Inner,Ink);
+    auto Plate=[&](float X,float Y,float Width,float Depth,FLinearColor Ink) {
+        constexpr float Cut=9;
+        Box(X,Y+Cut,Width,Depth-Cut*2,Ink);
+        Box(X,Y,Width-Cut,Cut,Ink);
+        Box(X+Cut,Y+Depth-Cut,Width-Cut,Cut,Ink);
+        Face({X+Width-Cut,Y},{X+Width,Y+Cut},{X+Width-Cut,Y+Cut},Ink);
+        Face({X,Y+Depth-Cut},{X+Cut,Y+Depth-Cut},{X+Cut,Y+Depth},Ink);
     };
-    static const TArray<FVector2D> RimTable=[Unit]{
-        TArray<FVector2D> D;
-        for(int Index=0;Index<=64;++Index) D.Add(Unit(Index*360./64.));
-        return D;
-    }();
-    for(int I=0;I<64;++I){
-        const auto& A=RimTable[I];
-        const auto& B=RimTable[I+1];
-        Triangle(Center,Center+A*63.,Center+B*63.,Glass);
-        if(Boosting) Band(A,B,62.,65.,Ice);
-        else Band(A,B,63.,64.,Rim);
+    constexpr float LeftSpan=149,RightX=152,RightSpan=182;
+    const float Base=ShowBoost?160:121;
+    Plate(0,0,LeftSpan,Base,Glass);
+    Box(0,0,LeftSpan-9,1,Etch);
+    Box(0,0,33,2,Boosting?Ice:Amber);
+    // A fixed-pitch rev ladder distinguishes throttle from road speed.
+    constexpr float Pitch=5.35f;
+    for(int32 I=0;I<24;++I) {
+        const bool Lit=Rev*24.f>I+.5f;
+        const auto Ink=Lit?(I>=21?Danger:I>=18?Amber:Paper):(I>=21?Color(0x70443b):Etch);
+        const float X=11.f+Pitch*I;
+        Box(X,25,Pitch-1.3f,6,Ink);
+        if(I%6==0) Box(X,33,1,3,Dim);
     }
-    for(int I=0;I<32;++I){
-        const auto A=Unit(-136.+8.5*I),B=Unit(-129.2+8.5*I);
-        const bool Lit=Rpm*32.f>I+.5f;
-        const auto Ink=Lit?(I>=28?Danger:I>=24?Amber:Paper):(I>=28?Color(0x8e4234):Color(0x465459));
-        Band(A,B,I%4==0?49.:53.,59.,Ink);
-    }
-    const auto Peak=Unit(-136.+272.*Rpm);
-    const FVector2D Across(-Peak.Y,Peak.X);
-    Triangle(Center+Peak*47.,Center+Peak*61.-Across*2.5,Center+Peak*61.+Across*2.5,Amber);
-    FCanvasTriangleItem Gauge(Mesh,GWhiteTexture);
-    Gauge.BlendMode=SE_BLEND_Translucent;
-    Canvas->DrawItem(Gauge);
-    Label(FString::FromInt(Speed),Hub-1,31,48,Boosting?Ice:Paper,TEXT("Bold Italic"),.5f);
-    Label(TEXT("KM/H"),Hub,80,12,Muted,TEXT("Bold"),.5f);
-    const FString GearText=Gear<0?FString(TEXT("R")):Gear>0?FString::FromInt(Gear):FString(TEXT("N"));
-    Box(Hub-13,99,26,22,Rpm>.87f?Danger:Amber);
-    Label(GearText,Hub,99,18,Carbon,TEXT("Bold"),.5f);
-
-    // Keep the permanent readouts above the three removable equipment slots.
-    const float Top=Live?5.f:41.f;
-    DrawScrim({L+Fascia,T+Top},{Span,43},S,Glass,Shade,true);
-    const FString Name=Race.TeamSize()==1?Rig.Name:Rig.Name+TEXT(" / ")+Race.TeamName(Rig.Team);
-    if(!Live) {
-        Box(Fascia,Top-22,Span,20,Glass);
-        Label(TEXT("WATCHING"),Fascia+9,Top-20,13,Muted);
-    }
-    Label(Name.ToUpper(),Fascia+9,Top+4,Name.Len()>14?11:12,Paper);
-    Label(Hull<30?TEXT("LOW"):TEXT("HULL"),Fascia+129,Top+6,11,Hull<30?Danger:Muted,TEXT("Bold"),1);
-    Label(FString::Printf(TEXT("%d%%"),FMath::CeilToInt(Hull)),Fascia+Span-8,Top+1,19,Signal,TEXT("Bold Italic"),1);
-    for(int I=0;I<10;++I){
-        const float X=Fascia+9+I*17.7f;
-        Box(X,Top+28,15.7f,7,Rail);
-        const float Fill=FMath::Clamp(Hull*.1f-I,0.f,1.f);
-        if(Fill>0) Box(X,Top+28,15.7f*Fill,7,Signal);
-    }
-    if(!Live) return;
-    for(int I=0;I<Local.SlotCount;++I) {
-        const auto& Slot=Local.Slots[I];
-        const bool Active=Local.Selected==I;
-        const float X=Fascia+I*65;
-        Box(X,51,63,48,Slot.Charges||Contrast?Glass:Shade);
-        Box(X,51,63,Active?3:1,Active?Amber:Rim);
-        Label(FString::FromInt(I+1),X+5,56,12,Active?Amber:Muted);
-        if(Slot.Charges) {
-            Label(FString::Printf(TEXT("×%d"),Slot.Charges),X+58,55,14,Paper,TEXT("Bold"),1);
-            if(LoadoutAtlas) {
-                const float Tile=static_cast<uint8>(Slot.Gear)*.25f;
-                DrawTexture(LoadoutAtlas,(L+X+5)*S,(T+70)*S,53*S,26.5f*S,Tile,0,.25f,1);
+    Box(137,33,1,3,Dim);
+    Box(105,46,31,37,ShiftColor);
+    Box(106,47,29,35,Color(0x131c23));
+    // Selection and the item's remaining charges are separate fields.
+    if(Live) {
+        Plate(RightX,0,RightSpan,160,Glass);
+        Box(RightX,0,RightSpan-9,1,Etch);
+        Box(162,26,162,1,Rail);
+        for(int32 I=0;I<Local.SlotCount;++I) {
+            const bool Active=I==Local.Selected;
+            const float X=161+I*56;
+            Box(X,34,52,54,Active?Color(0x433929):Color(0x1c2730));
+            Box(X,34,52,Active?2:1,Active?Amber:Etch);
+            if(Active) {
+                Box(X,79,1,9,Amber);
+                Box(X,87,8,1,Amber);
+                Box(X+51,79,1,9,Amber);
+                Box(X+44,87,8,1,Amber);
             }
-        } else {
-            Box(X+26,79,11,1.5f,Rim);
+            if(!Local.Slots[I].Charges) Box(X+21,66,10,1,Etch);
+        }
+    } else {
+        // No inventory details are exposed when following another driver.
+        Plate(RightX,71,RightSpan,89,Glass);
+        Box(RightX,71,RightSpan-9,1,Etch);
+    }
+    Box(162,117,162,1,Rail);
+    auto Meter=[&](float X,float Width,float Percent,FLinearColor Ink) {
+        const float Fill=Width*Percent*.01f;
+        Box(X,145,Width,5,Etch);
+        Box(X,145,Fill,5,Ink);
+        for(int32 I=1;I<4;++I) Box(X+Width*I*.25f,145,1,5,Carbon);
+    };
+    Meter(162,162,Hull,Health);
+    if(ShowBoost) {
+        Box(11,117,127,1,Rail);
+        Meter(11,127,Charge,Energy);
+        // The first mark is the restart threshold after draining the tank.
+        if(Locked) Face({39,153},{47,153},{43,149},Amber);
+        if(OwnCar) Box(11,123,37,17,Boosting?Ice:Rail);
+    }
+    FCanvasTriangleItem Instruments(Mesh,GWhiteTexture);
+    Instruments.BlendMode=SE_BLEND_Translucent;
+    Canvas->DrawItem(Instruments);
+
+    Label(TEXT("RPM"),11,6,13,Dim);
+    Label(FString::FromInt(FMath::RoundToInt(RotationSpeed/10.f)*10),137,4,16,Rev>.87f?Danger:Paper,TEXT("Bold"),1);
+    Label(FString::FromInt(Speed),55,32,Speed>=100?53:59,Paper,TEXT("Bold Italic"),.5f);
+    Label(TEXT("KM/H"),55,94,13,Dim,TEXT("Bold"),.5f);
+    const FString GearText=Gear<0?FString(TEXT("R")):Gear>0?FString::FromInt(Gear):FString(TEXT("N"));
+    Label(GearText,120.5f,47,29,ShiftColor,TEXT("Bold"),.5f);
+    Label(TEXT("GEAR"),120.5f,94,12,Dim,TEXT("Bold"),.5f);
+    if(ShowBoost) {
+        if(OwnCar) Label(Pad?TEXT("L3"):TEXT("SHIFT"),29.5f,125,11,Boosting?Carbon:Paper,TEXT("Bold"),.5f);
+        Label(Locked?TEXT("CHARGE"):Boosting?TEXT("ACTIVE"):TEXT("BOOST"),OwnCar?53:11,124,12,Energy);
+        Label(FString::Printf(TEXT("%d%%"),FMath::FloorToInt(Charge)),138,123,13,Paper,TEXT("Bold"),1);
+    }
+    const FString Name=Race.TeamSize()==1?Rig.Name:Rig.Name+TEXT(" / ")+Race.TeamName(Rig.Team);
+    if(!Live) Label(TEXT("WATCHING"),162,76,12,Amber);
+    Label(Name.ToUpper(),162,Live?6:94,Name.Len()>17?13:14,Paper);
+    Label(Hull<30?TEXT("HULL CRITICAL"):TEXT("HULL"),162,124,12,Hull<30?Danger:Dim);
+    Label(FString::Printf(TEXT("%d%%"),FMath::CeilToInt(Hull)),324,120,18,Health,TEXT("Bold"),1);
+    if(!Live) return;
+    for(int32 I=0;I<Local.SlotCount;++I) {
+        const auto& Slot=Local.Slots[I];
+        const float X=161+I*56;
+        Label(FString::FromInt(I+1),X+5,38,13,I==Local.Selected?Amber:Dim);
+        if(!Slot.Charges) continue;
+        Label(FString::Printf(TEXT("×%d"),Slot.Charges),X+48,37,14,Paper,TEXT("Bold"),1);
+        if(LoadoutAtlas) {
+            const float Tile=static_cast<uint8>(Slot.Gear)*.25f;
+            DrawTexture(LoadoutAtlas,(L+X+2)*S,(T+56)*S,48*S,24*S,Tile,0,.25f,1);
         }
     }
     const auto& Current=Local.Slots[FMath::Clamp(Local.Selected,0,Local.SlotCount-1)];
-    if(Current.Charges || Local.Occupied() || Race.Clock<7.f) {
-        DrawScrim({L+Fascia,T+101},{Span,24},S,Glass,Shade,true);
-        Label(Current.Charges?Race.ItemName(Current.Gear):TEXT("Empty"),Fascia+8,104,14,Current.Charges?Amber:Muted);
-        Label(Pad?TEXT("D-pad   LB Use"):TEXT("Wheel   RMB Use"),Fascia+Span-7,106,12,Paper,TEXT("Bold"),1);
-    }
+    Label(Current.Charges?Race.ItemName(Current.Gear):TEXT("Empty"),162,94,14,Current.Charges?Amber:Dim);
+    if(Current.Charges || Local.Occupied() || Race.Clock<7.f)
+        Label(Pad?TEXT("D-pad   LB Use"):TEXT("Wheel   RMB Use"),324,96,12,Paper,TEXT("Bold"),1);
 }
 void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
 {
@@ -233,7 +240,7 @@ void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
     for(int I=0;I<UE_ARRAY_COUNT(Ids);++I){
         const float Y=104+I*43;
         const bool Focus=Driver.FocusedOption()==Ids[I];
-        Box(26,Y,487,40,Focus?Color(0x31423e):Panel);
+        Box(26,Y,487,40,Focus?Color(0x283a48):Panel);
         if(Focus) Box(26,Y,3,40,Amber);
         const bool Editable=!(Ids[I]==TEXT("Resolution") && !Driver.WindowSizeEditable()) &&
             !(Ids[I]==TEXT("WindowMode") && !Driver.DisplayAvailable());
@@ -243,7 +250,7 @@ void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
         for(int Side=0;Side<2;++Side){
             const float X=407+Side*50;
             FName Id(*(FString(Side?TEXT("Next_"):TEXT("Previous_"))+Ids[I].ToString()));
-            Box(X,Y+4,46,36,HitBoxesOver.Contains(Id)?Color(0x546560):Rail);
+            Box(X,Y+4,46,36,HitBoxesOver.Contains(Id)?Color(0x516472):Rail);
             Label(Side?TEXT("+"):TEXT("−"),X+23,Y+8,23,Paper,TEXT("Bold"),.5f);
             AddHitBox({(L+X)*S,(T+Y+4)*S},{46*S,36*S},Id,true,11);
         }

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dust Circuit / 0.23 visual review</title>
+<style>
+:root{color-scheme:dark;--amber:#f0af54;--muted:#a9b6bd;--edge:#334049;--split:50%}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1014;color:#f3f0e9;font:16px/1.45 'Segoe UI',sans-serif}
+main{width:min(1160px,95%,calc(155vh - 304px));min-width:min(95%,680px);margin:auto;padding:24px 0 40px}
+header,.bar,nav,footer,.tools{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding-bottom:15px}
+b,.tag,button,select{font-weight:680}
+b{font-size:22px;letter-spacing:-.7px;line-height:1;font-style:italic}
+b::before{content:'';display:inline-block;width:5px;height:17px;transform:skew(-18deg);background:var(--amber);box-shadow:8px 0 var(--amber),16px 0 var(--amber);margin:0 27px 0 4px}
+.tag{color:var(--muted);text-transform:uppercase;font-size:12px;letter-spacing:2px}
+.tools{margin:18px 0 12px}
+button,select{background:transparent;border:1px solid var(--edge);border-radius:4px;color:inherit;font:600 14px/1.35 'Segoe UI',sans-serif;padding:8px 13px;cursor:pointer}
+select{background:#161f26;font-size:16px}
+button:hover,select:hover{border-color:var(--amber)}
+button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#11161a}
+nav{gap:6px;justify-content:flex-start}
+#screen{position:relative;background:#131c22;aspect-ratio:16/9;isolation:isolate;overflow:hidden;box-shadow:0 12px 32px #0004}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;left:var(--split);height:100%;width:2px;background:#ffd898;box-shadow:0 0 6px #000;pointer-events:none}
+#divider::after{content:'‹  ›';position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);width:36px;height:36px;line-height:31px;font-size:20px;text-align:center;font-weight:bold;color:#161a1d;background:var(--amber);border-radius:100%;border:2px solid #171a1c}
+input{cursor:ew-resize;accent-color:var(--amber);width:100%}
+#grab{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;touch-action:pan-y}
+#grab:focus-visible~#divider{outline:3px solid white}
+.bar{margin:13px 0;flex-wrap:nowrap}
+.bar button{white-space:nowrap;padding:6px 10px}
+footer{border-top:1px solid var(--edge);margin-top:15px;padding-top:14px;gap:8px}
+p,footer{color:var(--muted);font-size:14px}
+p{margin:0}
+a{color:#8cd5cd;text-underline-offset:3px}
+#label{color:#ecece9;margin-right:8px}
+@media(max-width:670px){main{padding-top:14px}.bar button{font-size:12px}nav button{padding:7px}.tag{font-size:10px}b{font-size:18px}.bar{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>DUST CIRCUIT</b><span class="tag">Windows / Visual review</span></header>
+<section class="tools" aria-label="Choose a capture">
+<select id="track" aria-label="District"></select>
+<nav aria-label="View" id="views"></nav>
+</section>
+<div id="screen">
+<img id="current" alt="Windows 0.23">
+<img id="old" alt="Windows 0.22">
+<input id="grab" type="range" aria-label="Show more of the older build" value="50">
+<div id="divider"></div>
+</div>
+<div class="bar">
+<button id="before">0.22 · Previous</button>
+<input type="range" id="range" value="50" aria-label="Share of previous frame">
+<button id="after">0.23 · Current</button>
+</div>
+<p><strong id="label" aria-live="polite"></strong>Drag across the frame to compare. Select a version to see the whole screen.</p>
+<footer><span>Same district, mode and seed. The timing and driver positions can vary.</span>
+<a id="hd" href="garage-high/briefing.png">Open 1080p capture</a>
+<a href="PLAYTEST.md">Test report</a></footer>
+</main>
+<script>
+const rows = [["CinderBasin-solo-28700", "Cinder Basin", "Solo"], ["WhiteoutRelay-duos-28801", "Whiteout Relay", "Duos"], ["TidebreakPort-5v5-28902", "Tidebreak Port", "5 vs 5"], ["EmberCaldera-solo-29000", "Ember Caldera", "Solo"], ["Terrain001-duos-29101", "Granite Pass", "Duos"], ["Terrain002-duos-29201", "Slate Highlands", "Duos"], ["OsmicRally-duos-29301", "Osmic Rally", "Duos"], ["SmallCircuit-5v5-29402", "Pavel Circuit", "5 vs 5"]];
+const views = {drive:'Driving',menu:'Garage',boost:'Boost','minimap-local':'Navigation',result:'Results'};
+const byId = id=>document.getElementById(id);
+let scene = 'drive';
+function split(percent) {
+  byId('grab').value=byId('range').value=percent;
+  byId('screen').style.setProperty('--split',percent+'%');
+  byId('divider').hidden=percent==0||percent==100;
+}
+function update(){
+  const [key,name,mode]=rows[byId('track').selectedIndex];
+  const shot=key+'/'+scene;
+  byId('current').src='matches/'+shot+'.jpg';
+  byId('old').src='../pc-0.22/rounds/'+shot+'.jpg';
+  byId('label').textContent=name+' / '+mode+' / '+views[scene]+'.';
+  byId('hd').href='matches/'+key+'/'+scene+'.png';
+  byId('hd').hidden=!['drive','menu'].includes(scene);
+  for(const item of byId('views').children) item.setAttribute('aria-pressed',String(item.dataset.scene===scene));
+}
+for(const [key,name] of rows) byId('track').add(new Option(name,key));
+for(const [value,text] of Object.entries(views)){
+  const button=document.createElement('button');
+  button.textContent=text;
+  button.dataset.scene=value;
+  button.onclick=()=>{scene=value;update()};
+  byId('views').append(button);
+}
+byId('before').onclick=()=>split(100);
+byId('after').onclick=()=>split(0);
+for(const id of ['grab','range']) byId(id).oninput=e=>split(e.target.value);
+byId('track').onchange=update;
+update();
+</script>
+</body>
+</html>

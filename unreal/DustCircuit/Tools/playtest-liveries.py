@@ -107,14 +107,18 @@ def publish(profile, output, runs):
     return {"briefing": different_pixels(portraits), "raceDoor": different_pixels(doors)}
 
 
-def inspect_garage(exe, output):
-    """Start from a clean High preset and turn the live showroom car using the right stick."""
+PRESETS = ("performance", "balanced", "high", "epic", "cinematic")
+
+
+def inspect_garage(exe, output, preset="high"):
+    """Start from a clean preset and turn the live showroom car using the right stick."""
     profile = PROJECT / "Saved/QAProfiles" / ("inspection-" + uuid.uuid4().hex[:10])
     settings = profile / "Saved/Config/Windows/GameUserSettings.ini"
     settings.parent.mkdir(parents=True)
     groups = ("ViewDistance", "AntiAliasing", "Shadow", "GlobalIllumination", "Reflection",
               "PostProcess", "Texture", "Effects", "Foliage", "Shading", "Landscape")
-    settings.write_text("[ScalabilityGroups]\n" + "".join(f"sg.{key}Quality=2\n" for key in groups)
+    tier = PRESETS.index(preset)
+    settings.write_text("[ScalabilityGroups]\n" + "".join(f"sg.{key}Quality={tier}\n" for key in groups)
                         + "\n[/Script/Engine.GameUserSettings]\nVersion=5\nFullscreenMode=2\n"
                           "ResolutionSizeX=1920\nResolutionSizeY=1080\n", encoding="utf-8")
     subprocess.run([str(exe), "-RenderOffScreen", "-windowed", "-ForceRes", "-ResX=1920", "-ResY=1080",
@@ -134,20 +138,21 @@ def inspect_garage(exe, output):
     output.mkdir(parents=True, exist_ok=True)
     for name in ("briefing.png", "inspection.png", "menu.json"):
         shutil.copyfile(folder / name, output / name)
-    print("High preset garage inspection passed", folder)
+    print(preset.title(), "preset garage inspection passed", folder)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", type=Path, default=ROOT / "release/Dust-Circuit-PC/Windows/DustCircuit.exe")
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--inspect", action="store_true", help="Check the 1080p High preset turntable only")
+    parser.add_argument("--inspect", action="store_true", help="Check the 1080p live turntable only")
+    parser.add_argument("--inspect-preset", choices=PRESETS, default="high")
     parser.add_argument("--targets", nargs="+", type=int, choices=range(len(NAMES)), default=[1, 3, 4, 2, 0])
     args = parser.parse_args()
     exe = args.exe.resolve(strict=True)
     if args.inspect:
-        return inspect_garage(exe, args.output or ROOT / "output/pc-0.15/garage")
-    args.output = args.output or ROOT / "output/pc-0.15/liveries"
+        return inspect_garage(exe, args.output or ROOT / ("output/pc-0.23/garage-" + args.inspect_preset), args.inspect_preset)
+    args.output = args.output or ROOT / "output/pc-0.23/liveries"
     profile = PROJECT / "Saved/QAProfiles" / ("liveries-" + uuid.uuid4().hex[:10])
     profile.mkdir(parents=True)
     print(f"Testing {exe}\nProfile {profile}", flush=True)

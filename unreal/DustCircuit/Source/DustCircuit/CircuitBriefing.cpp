@@ -6,7 +6,6 @@
 #include "CircuitShowroom.h"
 #include "CircuitLivery.h"
 #include "Engine/TextureRenderTarget2D.h"
-#include "GameFramework/GameUserSettings.h"
 #include "CircuitOnline.h"
 #include "CanvasItem.h"
 #include "GlobalRenderResources.h"
@@ -114,114 +113,87 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
 
     const auto* PlayerDriver=Cast<ACircuitDriver>(PlayerOwner);
     const bool Pad=PlayerDriver && PlayerDriver->UsingGamepad();
-    const FLinearColor Stage=Color(0x0a1014),Steel=Color(0x1a252b),Dim=Color(0xb1c3c9),Hairline=Color(0x3b494f);
+    const FLinearColor Stage=Carbon,Hairline=Color(0x36404b),Clear=Stage.CopyWithNewOpacity(0.f);
     const auto Hover=[&](FName Id){return Interactive && HitBoxesOver.Contains(Id);};
     auto Keycap=[&](const FString& Key,float Right,float Top,bool Bright=false){
         const float Width=FMath::Max(20.f,10.f+Key.Len()*8.f);
-        Box(Right-Width,Top,Width,20,Bright?Color(0x202628):Hairline);
+        Box(Right-Width,Top,Width,20,Bright?Stage:Color(0x424c56));
         if(!Bright) Box(Right-Width+1,Top+1,Width-2,18,Stage);
         Text(Key,Right-Width*.5f,Top+2,13,Bright?Paper:Muted,TEXT("Bold"),.5f);
     };
-
-    Box(0,0,W,H,Stage);
-    const float RailTop=Y+520;
-    Cover(VenueArt[Selected],0,0,W,RailTop);
-    // Keep a strip of each district's sky behind the title. Settle to opaque
-    // charcoal at the controls, independent of snow, forest or desert art.
-    DrawScrim({0,0},{W,Y+289},S,Color(0x0a1014,.18f),Stage);
-    Box(0,Y+289,W,RailTop-Y-289,Stage);
-    DrawScrim({0,0},{X+272,Y+289},S,Color(0x070d13,.33f),Color(0x0a1014,.86f),true);
-    Box(X+272,0,596,Y+289,Stage);
-    DrawScrim({X+868,0},{W-X-868,Y+289},S,Stage,Color(0x0a1014,.6f),true);
-
-    // Keep all non-match destinations on the top rail, separate from deployment.
-    Box(0,0,W,Y+64,Color(0x0a1014,.98f));
-    Box(0,Y+63,W,1,Hairline);
-    DrawScrim({X,Y+63},{239,1.5f},S,Amber,Color(0xffbd56,0),true);
-    for(int I=0;I<3;++I) DrawLine((X+3+I*8)*S,(Y+44)*S,(X+14+I*8)*S,(Y+20)*S,Amber,4*S);
-    Text(TEXT("DUST CIRCUIT"),X+42,Y+13,32,Paper,TEXT("Bold Italic"));
-    if(const auto* Session=GetGameInstance<UCircuitSession>()){
-        const auto& Record=Session->DriverRecords[int32(Game.Format)];
-        if(Record.Finishes>0){
-            Box(X+265,Y+14,1,36,Hairline);
-            Text(FString(Game.FormatName(Game.Format)).ToUpper()+TEXT(" RECORD"),X+286,Y+13,13,Dim,TEXT("Bold"));
-            Text(FString::Printf(TEXT("Finishes  %d    Wins  %d    Best  %d"),Record.Finishes,Record.Wins,Record.BestEliminations),X+286,Y+31,15,Paper);
+    auto Slashes=[&](float Left,float Top,float Length,float Weight,FLinearColor Tint){
+        for(int32 I=0;I<3;++I) {
+            const float At=Left+I*Weight*2;
+            DrawLine(At*S,(Top+Length)*S,(At+Length*.36f)*S,Top*S,Tint,Weight*S);
         }
-    }
-    auto TopLink=[&](FName Id,const TCHAR* Label,const TCHAR* Key,float Left,float Width){
-        const bool Focused=Hover(Id);
-        if(Focused){
-            Box(Left,Y+6,Width,57,Steel);
-            Box(Left,Y+61,Width,2,Amber);
-        }
-        Text(Label,Left+12,Y+22,17,Focused?Amber:Paper,TEXT("Bold"));
-        Keycap(Key,Left+Width-10,Y+22);
-        Hit(Id,Left,Y+6,Width,57);
     };
-    TopLink(TEXT("Practice"),TEXT("Driving school"),Pad?TEXT("LB"):TEXT("K"),X+601,175);
-    Box(X+781,Y+21,1,22,Hairline);
-    TopLink(TEXT("HostOnline"),TEXT("Host game"),TEXT("H"),X+788,131);
-    TopLink(TEXT("JoinOnline"),TEXT("Join game"),TEXT("J"),X+925,127);
-    Box(X+1059,Y+21,1,22,Hairline);
-    TopLink(TEXT("Options"),TEXT("Options"),Pad?TEXT("Menu"):TEXT("ESC"),X+1066,126);
 
-    const auto* Settings=GEngine?GEngine->GetGameUserSettings():nullptr;
-    const bool LiveStudio=!Settings || Settings->GetOverallScalabilityLevel()>=2 || ACircuitShowroom::Baking();
-    if(!Showroom && LiveStudio && FApp::CanEverRender()){
+    // Reserve the centre of the service bay for the actual player vehicle.
+    // The district horizon bleeds into the left edge of the bay, while the
+    // control strips remain anchored to a safe 1280 x 720 frame.
+    Box(0,0,W,H,Stage);
+    Cover(VenueArt[Selected],0,Y+60,X+307,395);
+    DrawScrim({0,Y+60},{X+307,395},S,Color(0x070b10,.63f),Stage);
+    DrawScrim({0,Y+60},{X+157,395},S,Clear,Stage,true);
+    Box(X+157,Y+60,200,395,Stage);
+    const double Now=FPlatformTime::Seconds();
+    const int32 Livery=Game.GetSelectedLivery();
+    if(!Showroom && FApp::CanEverRender()){
         FActorSpawnParameters Params;
         Params.Owner=this;
         Params.ObjectFlags|=RF_Transient;
         Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         Showroom=GetWorld()->SpawnActor<ACircuitShowroom>(FVector(400000,330000,-150000),FRotator::ZeroRotator,Params);
     }
-    const double Now=FPlatformTime::Seconds();
-    const int32 Livery=Game.GetSelectedLivery();
     UTexture* Portrait=GaragePlates[Livery].Get();
     const auto* Online=Cast<ACircuitOnlineDriver>(PlayerOwner);
     const bool CanInspect=Interactive && !(Online && Online->JoinOpen());
-    if(LiveStudio && Showroom){
-        const FBox2D Bounds(FVector2D(X+320,Y+76)*S,FVector2D(X+828,Y+410)*S);
+    if(Showroom){
+        const FBox2D Bounds(FVector2D(X+237,Y+65)*S,FVector2D(X+846,Y+437)*S);
         Showroom->Inspect(*PlayerOwner,Bounds,Now,CanInspect);
         if(auto* LivePortrait=Showroom->Portrait(Now,!Interactive,Livery)) Portrait=LivePortrait;
     }
-    // Feather only the studio margins. The chassis and its contact shadow stay at full contrast.
     if(Portrait){
-        const float Left=X+255,Top=Y+66,Width=632,Height=Width*528/960;
-        const auto Clear=Color(0x0a1014,0);
-        DrawTexture(Portrait,Left*S,Top*S,Width*S,Height*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-        DrawScrim({Left,Top},{91,Height},S,Stage,Clear,true);
-        DrawScrim({Left+Width-85,Top},{85,Height},S,Clear,Stage,true);
-        DrawScrim({Left,Top},{Width,45},S,Stage,Clear);
-        DrawScrim({Left,Top+Height-42},{Width,42},S,Clear,Stage);
+        constexpr float PortraitWidth=750,PortraitHeight=PortraitWidth*528/960;
+        const float Left=X+141,Top=Y+47;
+        DrawTexture(Portrait,Left*S,Top*S,PortraitWidth*S,PortraitHeight*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
+        DrawScrim({Left,Top},{123,PortraitHeight},S,Stage,Clear,true);
+        DrawScrim({Left+PortraitWidth-90,Top},{90,PortraitHeight},S,Clear,Stage,true);
+        DrawScrim({Left,Top},{PortraitWidth,48},S,Stage,Clear);
+        DrawScrim({Left,Top+PortraitHeight-57},{PortraitWidth,57},S,Clear,Stage);
     }
-    if(CanInspect && LiveStudio && Showroom && Showroom->IsShowingLivery(Livery))
-        DrawLabel(Pad?TEXT("Right stick to rotate"):TEXT("Drag to rotate"),{X+316,Y+86},14,S,Muted,TEXT("Regular"),0,true);
-    const float StripX=X+316,StripY=Y+435;
-    Box(StripX,Y+421,514,1,Hairline);
-    Text(TEXT("LIVERY"),StripX,StripY,14,Dim,TEXT("Bold"));
-    Text(CircuitLivery::Name(Livery),StripX,StripY+17,24,Paper,TEXT("Bold Italic"));
-    const FLinearColor Stripe[]={Color(0xdce4ef),Color(0xffedc8),Color(0x12426b),Color(0x183960),Color(0xd1ff39)};
-    static_assert(UE_ARRAY_COUNT(Stripe)==CircuitLivery::Count);
-    for(int32 I=0;I<CircuitLivery::Count;++I){
-        const FName Id=LiveryButton(I);
-        const float L=StripX+154+I*57.f,T=StripY+3;
-        const bool Equipped=I==Livery;
-        Box(L,T,51,38,Equipped?Amber:Hover(Id)?Paper:Hairline);
-        Box(L+2,T+2,47,34,Stage);
-        Box(L+4,T+4,43,30,CircuitLivery::Swatch(I));
-        DrawLine((L+24)*S,(T+33)*S,(L+38)*S,(T+5)*S,Stripe[I],5*S);
-        DrawLine((L+30)*S,(T+33)*S,(L+44)*S,(T+5)*S,Stripe[I],1.5f*S);
-        DrawScrim({L+4,T+4},{43,12},S,Color(0xffffff,.24f),Color(0xffffff,0));
-        DrawScrim({L+4,T+16},{43,18},S,Color(0x030709,0),Color(0x030709,.37f));
-        if(Equipped){
-            Box(L+4,T+4,17,16,Stage);
-            DrawLine((L+7)*S,(T+11)*S,(L+11)*S,(T+15)*S,Paper,2*S);
-            DrawLine((L+11)*S,(T+15)*S,(L+17)*S,(T+8)*S,Paper,2*S);
+    if(CanInspect && Showroom && Showroom->IsShowingLivery(Livery)){
+        DrawLabel(Pad?TEXT("Right stick to rotate"):TEXT("Drag to rotate"),{X+852,Y+419},15,S,Muted,TEXT("Regular"),1,true);
+    }
+
+    Box(0,0,W,Y+60,Stage);
+    Box(0,Y+59,W,1,Hairline);
+    Slashes(X+3,Y+19,22,4,Amber);
+    Text(TEXT("DUST CIRCUIT"),X+38,Y+13,29,Paper,TEXT("Bold Italic"));
+    if(const auto* Session=GetGameInstance<UCircuitSession>()){
+        const auto& Record=Session->DriverRecords[int32(Game.Format)];
+        if(Record.Finishes>0){
+            Box(X+242,Y+15,1,30,Hairline);
+            Text(FString(Game.FormatName(Game.Format)).ToUpper()+TEXT(" RECORD"),X+263,Y+11,12,Muted,TEXT("Bold"));
+            Text(FString::Printf(TEXT("Finishes  %d    Wins  %d    Best  %d"),Record.Finishes,Record.Wins,Record.BestEliminations),X+263,Y+27,15,Paper);
         }
-        Hit(Id,L-1,T-3,53,44);
     }
-    Keycap(Pad?TEXT("X"):TEXT("C"),StripX+471,StripY+12);
-    Text(TEXT("Cycle"),StripX+514,StripY+14,14,Muted,TEXT("Regular"),1);
+    auto TopLink=[&](FName Id,const TCHAR* Label,const TCHAR* Key,float Left,float Width){
+        const bool Focused=Hover(Id);
+        if(Focused) {
+            DrawScrim({Left,Y+5},{Width,53},S,Clear,Panel);
+            Box(Left,Y+58,Width,2,Amber);
+        }
+        Text(Label,Left+8,Y+20,16,Focused?Amber:Paper,TEXT("Bold"));
+        Keycap(Key,Left+Width-8,Y+20);
+        Hit(Id,Left,Y+5,Width,53);
+    };
+    TopLink(TEXT("Practice"),TEXT("Driving school"),Pad?TEXT("LB"):TEXT("K"),X+605,165);
+    TopLink(TEXT("HostOnline"),TEXT("Host game"),TEXT("H"),X+791,123);
+    TopLink(TEXT("JoinOnline"),TEXT("Join game"),TEXT("J"),X+935,115);
+    Box(X+1069,Y+20,1,20,Hairline);
+    TopLink(TEXT("Options"),TEXT("Options"),Pad?TEXT("Menu"):TEXT("ESC"),X+1080,120);
+
     const int32 ChoiceCode=((Selected*3+int32(Game.Format))*3+int32(Game.GetSelectedBotDifficulty()))*CircuitLivery::Count+Livery;
     if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
         Audio->SetDistrict(Selected);
@@ -230,70 +202,55 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     PreviousBriefingChoice=ChoiceCode;
     FString Head,Tail;
     FString(Game.VenueName(Selected)).Split(TEXT(" "),&Head,&Tail);
-    Box(X,Y+84,24,2,Amber);
-    Text(FString::Printf(TEXT("DISTRICT  %02d  /  %02d"),Selected+1,Game.VenueCount()),X+33,Y+77,13,Amber,TEXT("Bold"));
-    Text(Head.ToUpper(),X-2,Y+93,40,Paper,TEXT("Bold Italic"));
-    Text(Tail.ToUpper(),X-2,Y+131,40,Paper,TEXT("Bold Italic"));
-    FString Caption=Game.VenueDescription(Selected);
-    int32 LastSpace=INDEX_NONE;
-    if(Caption.Len()>31 && Caption.Left(32).FindLastChar(' ',LastSpace)){
-        Text(Caption.Left(LastSpace),X,Y+175,16,Paper);
-        Text(Caption.Mid(LastSpace+1),X,Y+195,16,Paper);
-    } else Text(Caption,X,Y+175,16,Paper);
-
-    constexpr float SetupWidth=276;
-    auto Choice=[&](FName Id,const TCHAR* Label,int Index,float Top,bool Active){
-        const float Left=X+Index*93.f;
-        const bool Focus=Hover(Id);
-        Box(Left,Top,90,37,Active?Color(0x393127):Focus?Hairline:Steel);
-        if(Active || Focus) Box(Left,Top+34,90,3,Active?Amber:Paper);
-        Text(Label,Left+45,Top+7,18,Active?Amber:Paper,TEXT("Bold"),.5f);
-        Hit(Id,Left,Top,90,37);
-    };
-    Text(TEXT("MATCH FORMAT"),X,Y+226,14,Dim,TEXT("Bold"));
-    Keycap(Pad?TEXT("Y"):TEXT("T"),X+SetupWidth,Y+223);
-    const TCHAR* Modes[]={TEXT("Solo"),TEXT("Duos"),TEXT("5 vs 5")};
-    for(int I=0;I<3;++I){
-        const FName Id(*FString::Printf(TEXT("Format_%d"),I));
-        Choice(Id,Modes[I],I,Y+250,I==int32(Game.Format));
+    Box(X,Y+96,21,2,Amber);
+    Text(FString::Printf(TEXT("DISTRICT   %02d    /    %02d"),Selected+1,Game.VenueCount()),X+32,Y+88,14,Amber,TEXT("Bold"));
+    Text(Head.ToUpper(),X-2,Y+110,42,Paper,TEXT("Bold Italic"));
+    Text(Tail.ToUpper(),X-2,Y+152,42,Paper,TEXT("Bold Italic"));
+    const FString Caption=Game.VenueDescription(Selected);
+    const FSlateFontInfo CaptionFont(ChartFont,FMath::RoundToInt(16*S*.70f),TEXT("Regular"));
+    FString Line;
+    TArray<FString> Words;
+    Caption.ParseIntoArrayWS(Words);
+    float Baseline=Y+212;
+    for(const FString& Word:Words){
+        const FString Candidate=Line.IsEmpty()?Word:Line+TEXT(" ")+Word;
+        if(!Line.IsEmpty() && LabelWidth(Candidate,CaptionFont)>202*S){
+            Text(Line,X,Baseline,16,Muted);
+            Baseline+=20;
+            Line=Word;
+        } else Line=Candidate;
     }
-    Text(Game.TeamSize()==1?TEXT("10 drivers   /   Last buggy wins"):Game.TeamSize()==2?
-        TEXT("5 pairs   /   Last team wins"):TEXT("2 teams of 5   /   Last team wins"),X,Y+293,15,Muted);
+    Text(Line,X,Baseline,16,Muted);
 
-    if(Game.Format==ECircuitFormat::Solo){
-        const auto Difficulty=Game.GetSelectedBotDifficulty();
-        Text(TEXT("BOT DIFFICULTY"),X,Y+327,14,Dim,TEXT("Bold"));
-        Keycap(Pad?TEXT("RB"):TEXT("F"),X+SetupWidth,Y+324);
-        for(int32 I=0;I<3;++I){
-            const auto Level=ECircuitBotDifficulty(I);
-            Choice(BotDifficultyButton(I),Game.BotDifficultyName(Level),I,Y+351,Level==Difficulty);
-        }
-        const TCHAR* Description=Difficulty==ECircuitBotDifficulty::Easy?TEXT("Slower reactions and shorter range"):
-            Difficulty==ECircuitBotDifficulty::Hard?TEXT("Fast reactions and pursuit cutoffs"):TEXT("Balanced pursuit and reaction time");
-        Text(Description,X,Y+394,15,Muted);
-    }else{
-        Text(TEXT("SQUAD RALLY"),X,Y+327,14,Dim,TEXT("Bold"));
-        Text(Pad?TEXT("D-pad down  /  Call squad"):TEXT("G  /  Call squad"),X,Y+352,21,Mint,TEXT("Bold"));
-        Text(TEXT("Call your squad to a pin after deployment."),X,Y+387,14,Muted);
+    // Paint chips sit beneath the vehicle nameplate. The narrow exposed
+    // stripe is a second cue for distinguishing similar base colours.
+    Text(TEXT("LIVERY"),X,Y+319,14,Muted,TEXT("Bold"));
+    Text(CircuitLivery::Name(Livery),X,Y+340,25,Paper,TEXT("Bold Italic"));
+    Keycap(Pad?TEXT("X"):TEXT("C"),X+173,Y+320);
+    Text(TEXT("Cycle"),X+219,Y+321,14,Muted,TEXT("Regular"),1);
+    const FLinearColor Stripe[]={Color(0xdce4ef),Color(0xffedc8),Color(0x12426b),Color(0x183960),Color(0xd1ff39)};
+    static_assert(UE_ARRAY_COUNT(Stripe)==CircuitLivery::Count);
+    for(int32 I=0;I<CircuitLivery::Count;++I){
+        const FName Id=LiveryButton(I);
+        const float L=X+I*45.f,T=Y+385;
+        const bool Equipped=I==Livery;
+        Box(L,T,39,28,CircuitLivery::Swatch(I));
+        DrawLine((L+23)*S,(T+27)*S,(L+33)*S,(T+1)*S,Stripe[I],4*S);
+        DrawScrim({L,T},{39,28},S,Color(0xffffff,.15f),Color(0x030709,.42f));
+        Box(L,T,39,1,Color(0xffffff,.35f));
+        if(Equipped || Hover(Id)) Box(L,T+32,39,3,Equipped?Amber:Paper);
+        Hit(Id,L-2,T-6,43,44);
     }
-    const bool LaunchHover=Hover(TEXT("Deploy"));
-    DrawScrim({X,Y+433},{SetupWidth,58},S,LaunchHover?Paper:Color(0xffcd75),LaunchHover?Color(0xffdfa1):Color(0xf1a63e),true);
-    Box(X,Y+433,SetupWidth,1,Color(0xffe6b4,.8f));
-    Box(X,Y+489,SetupWidth,2,Color(0x814512,.54f));
-    const FString DeployCaption=FString::Printf(TEXT("Deploy %s"),Game.FormatName(Game.Format));
-    Text(DeployCaption.ToUpper(),X+15,Y+446,26,Stage,TEXT("Bold Italic"));
-    Keycap(Pad?TEXT("A"):TEXT("ENTER"),X+SetupWidth-15,Y+452,true);
-    Hit(TEXT("Deploy"),X,Y+433,SetupWidth,58);
 
-    constexpr float Side=322;
-    const float MapX=X+1192-Side,MapY=Y+115;
-    Text(TEXT("DISTRICT MAP"),MapX,Y+84,15,Paper,TEXT("Bold"));
+    constexpr float Side=304;
+    const float MapX=X+1192-Side,MapY=Y+102;
+    Text(TEXT("DISTRICT MAP"),MapX,Y+72,15,Paper,TEXT("Bold"));
     const float Width=Game.ChartWidth(Selected);
     const FString Extent=Width>=100000?FString::Printf(TEXT("%.0f × %.0f km"),Width/100000,Width/100000):FString::Printf(TEXT("%.0f × %.0f m"),Width/100,Width/100);
-    Text(Extent,MapX+Side,Y+84,15,Muted,TEXT("Regular"),1);
+    Text(Extent,MapX+Side,Y+72,15,Muted,TEXT("Regular"),1);
     Box(MapX-1,MapY-1,Side+2,Side+2,Hairline);
     if(Atlases[Selected]) DrawTexture(Atlases[Selected],MapX*S,MapY*S,Side*S,Side*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-    // Survey marks are outside the map art, so they never cover a junction or label.
+    Box(MapX,MapY,Side,Side,Color(0x0b1820,.16f));
     for(int I=0;I<=8;++I){
         const float Step=Side*I/8,MarkLength=I%4==0?5.f:2.f;
         const auto Shade=I%4==0?Muted:Hairline;
@@ -309,45 +266,90 @@ void ACircuitHUD::DrawBriefing(const ACircuitRoyale& Game,float S)
     Box(MapX+5,MapY+5,20,20,Stage);
     Text(TEXT("N"),MapX+15,MapY+6,15,Paper,TEXT("Bold"),.5f);
     Box(MapX+Side-56,MapY+Side-26,51,21,Stage);
-    Box(MapX+Side-51,MapY+Side-9,Side/8,2,Paper);
+    Box(MapX+Side-50,MapY+Side-9,Side/8,2,Paper);
     Text(FString::Printf(TEXT("%.0f m"),Width/800),MapX+Side-31,MapY+Side-24,12,Paper,TEXT("Bold"),.5f);
-    Text(TEXT("WAYPOINT"),MapX,Y+450,13,Dim,TEXT("Bold"));
-    if(Pinned) DrawFlag({MapX+2,Y+484},S,Ice);
+    DrawFlag({MapX+2,Y+436},S,Pinned?Ice:Muted);
     const TCHAR* PinHint=Pad?TEXT("In a match, press View then A to pin"):TEXT("Click a landmark or press P to pin it");
-    Text(Pinned?Sites[Game.Waypoint].Name:PinHint,MapX+(Pinned?20:0),Y+468,17,Pinned?Ice:Paper);
-    if(Pinned && !Pad) PanelButton(TEXT("ClearPin"),TEXT("Clear"),TEXT("X"),{MapX+Side-94,Y+455},{94,33},S,false,Interactive);
-
+    Text(Pinned?Sites[Game.Waypoint].Name:PinHint,MapX+21,Y+420,Pinned?17:15,Pinned?Ice:Muted,TEXT("Regular"));
+    if(Pinned && !Pad) PanelButton(TEXT("ClearPin"),TEXT("Clear"),TEXT("X"),{MapX+Side-94,Y+414},{94,31},S,false,Interactive);
     if(const auto* Session=GetGameInstance<UCircuitSession>();Session && !Session->Message.IsEmpty()){
-        Box(X+279,Y+68,582,30,Steel);
-        Text(Session->Message.Left(68),X+570,Y+74,15,Amber,TEXT("Bold"),.5f);
+        Box(X+252,Y+67,600,30,Panel);
+        Text(Session->Message.Left(68),X+552,Y+73,15,Amber,TEXT("Bold"),.5f);
     }
 
-    DrawScrim({0,RailTop-8},{W,H-RailTop+8},S,Color(0x142026),Color(0x080d10));
-    Box(0,RailTop-8,W,1,Hairline);
-    Text(TEXT("DISTRICTS"),X,RailTop+7,16,Paper,TEXT("Bold"));
-    Text(Pad?TEXT("D-pad    Select district"):TEXT("1–8    Select district"),X+1192,RailTop+8,15,Muted,TEXT("Regular"),1);
-    if(Selected==6) Text(TEXT("Race Track by Ville Seppanen"),X+596,RailTop+8,14,Muted,TEXT("Regular"),.5f);
-    else if(Selected==7) Text(TEXT("Small Race Track by Lucian Pavel"),X+596,RailTop+8,14,Muted,TEXT("Regular"),.5f);
-    else if(Selected>=4) Text(TEXT("Terrain by ambientCG"),X+596,RailTop+8,14,Muted,TEXT("Regular"),.5f);
+    // Keep all match settings in a single horizontal scan before launch.
+    Box(0,Y+456,W,H-Y-456,Stage);
+    Box(0,Y+456,W,1,Hairline);
+    DrawScrim({0,Y+457},{W,101},S,Color(0x181f26),Stage);
+    constexpr float Group=385;
+    const float SecondGroup=X+442;
+    auto Choice=[&](FName Id,const TCHAR* Label,float Origin,int Index,bool Active){
+        const float Left=Origin+Index*Group/3;
+        const bool Focus=Hover(Id);
+        const float Top=Y+491,Span=Group/3;
+        if(Focus) Box(Left,Top,Span,34,Hairline);
+        if(Active) DrawScrim({Left,Top},{Span,34},S,Clear,Color(0xeda94d,.11f));
+        Box(Left,Top+34,Span,Active?2.f:1.f,Active?Amber:Focus?Paper:Hairline);
+        Text(Label,Left+Span*.5f,Top+4,20,Active?Amber:Focus?Paper:Muted,TEXT("Bold"),.5f);
+        Hit(Id,Left,Top-1,Span,39);
+    };
+    Text(TEXT("MATCH FORMAT"),X,Y+466,14,Paper,TEXT("Bold"));
+    Keycap(Pad?TEXT("Y"):TEXT("T"),X+Group,Y+465);
+    const TCHAR* Modes[]={TEXT("Solo"),TEXT("Duos"),TEXT("5 vs 5")};
+    for(int I=0;I<3;++I){
+        const FName Id(*FString::Printf(TEXT("Format_%d"),I));
+        Choice(Id,Modes[I],X,I,I==int32(Game.Format));
+    }
+    Text(Game.TeamSize()==1?TEXT("10 drivers   /   Last buggy wins"):Game.TeamSize()==2?
+        TEXT("5 pairs   /   Last team wins"):TEXT("2 teams of 5   /   Last team wins"),X,Y+534,15,Muted);
+    Box(X+413,Y+470,1,70,Hairline);
+    if(Game.Format==ECircuitFormat::Solo){
+        const auto Difficulty=Game.GetSelectedBotDifficulty();
+        Text(TEXT("BOT DIFFICULTY"),SecondGroup,Y+466,14,Paper,TEXT("Bold"));
+        Keycap(Pad?TEXT("RB"):TEXT("F"),SecondGroup+Group,Y+465);
+        for(int32 I=0;I<3;++I){
+            const auto Level=ECircuitBotDifficulty(I);
+            Choice(BotDifficultyButton(I),Game.BotDifficultyName(Level),SecondGroup,I,Level==Difficulty);
+        }
+        const TCHAR* Description=Difficulty==ECircuitBotDifficulty::Easy?TEXT("Slower reactions and shorter range"):
+            Difficulty==ECircuitBotDifficulty::Hard?TEXT("Fast reactions and pursuit cutoffs"):TEXT("Balanced pursuit and reaction time");
+        Text(Description,SecondGroup,Y+534,15,Muted);
+    }else{
+        Text(TEXT("SQUAD RALLY"),SecondGroup,Y+466,14,Paper,TEXT("Bold"));
+        DrawFlag({SecondGroup+3,Y+514},S,Mint);
+        Text(Pad?TEXT("D-pad down  /  Call squad"):TEXT("G  /  Call squad"),SecondGroup+24,Y+494,21,Mint,TEXT("Bold"));
+        Box(SecondGroup,Y+525,Group,1,Hairline);
+        Text(TEXT("Mark a landmark to rally your team after deployment."),SecondGroup,Y+534,15,Muted);
+    }
+    const bool LaunchHover=Hover(TEXT("Deploy"));
+    const float LaunchY=Y+476;
+    Box(MapX,LaunchY,Side,62,LaunchHover?Paper:Amber);
+    Box(MapX,LaunchY,Side,1,Color(0xffffff,.4f));
+    Slashes(MapX+14,LaunchY+21,20,3,Stage);
+    const FString DeployCaption=FString::Printf(TEXT("Deploy %s"),Game.FormatName(Game.Format));
+    Text(DeployCaption.ToUpper(),MapX+44,LaunchY+16,25,Stage,TEXT("Bold Italic"));
+    Keycap(Pad?TEXT("A"):TEXT("ENTER"),MapX+Side-14,LaunchY+21,true);
+    Hit(TEXT("Deploy"),MapX,LaunchY,Side,62);
 
-    constexpr float CardW=142,CardH=143,Gap=8;
+    const float RailTop=Y+561;
+    Box(0,RailTop,W,1,Hairline);
+    Text(TEXT("DISTRICTS"),X,RailTop+12,15,Paper,TEXT("Bold"));
+    Text(Pad?TEXT("D-pad    Select district"):TEXT("1–8    Select district"),X+1192,RailTop+12,15,Muted,TEXT("Regular"),1);
+    if(Selected==6) Text(TEXT("Race Track by Ville Seppanen"),X+596,RailTop+12,14,Muted,TEXT("Regular"),.5f);
+    else if(Selected==7) Text(TEXT("Small Race Track by Lucian Pavel"),X+596,RailTop+12,14,Muted,TEXT("Regular"),.5f);
+    else if(Selected>=4) Text(TEXT("Terrain by ambientCG"),X+596,RailTop+12,14,Muted,TEXT("Regular"),.5f);
+    constexpr float CardW=145,CardH=94,Gap=4.5f;
     for(int I=0;I<Game.VenueCount();++I){
-        const float T=RailTop+36,L=X+I*(CardW+Gap);
+        const float T=RailTop+42,L=X+I*(CardW+Gap);
         const FName Id=DistrictButton(I);
         const bool Active=I==Selected,Focus=Hover(Id);
-        const float Border=Active?2:1;
-        Box(L,T,CardW,CardH,Active?Amber:Focus?Paper:Hairline);
-        Cover(VenueArt[I],L+Border,T+Border,CardW-2*Border,CardH-2*Border);
-        DrawScrim({L+Border,T+Border},{CardW-2*Border,CardH-2*Border},S,
-            Color(0x0a1117,Active||Focus?.0f:.09f),Color(0x0a1117,.44f));
-        DrawScrim({L+Border,T+50},{CardW-2*Border,CardH-50-Border},S,Color(0x080e12,0),Color(0x080e12,.98f));
-        Box(L+9,T+9,26,21,Active?Amber:Color(0x071118,.86f));
-        Text(FString::Printf(TEXT("%02d"),I+1),L+22,T+11,14,Active?Stage:Paper,TEXT("Bold"),.5f);
-        FString First,Second;
-        FString(Game.VenueName(I)).Split(TEXT(" "),&First,&Second);
-        Text(First,L+11,T+86,21,Paper,TEXT("Bold"));
-        Text(Second,L+11,T+108,21,Paper,TEXT("Bold"));
-        if(Active) Box(L,T+CardH-4,CardW,4,Amber);
+        Cover(VenueArt[I],L,T,CardW,CardH);
+        Box(L,T,CardW,CardH,Color(0x0b151f,Active||Focus?.03f:.42f));
+        DrawScrim({L,T},{CardW,CardH},S,Color(0x070c10,.28f),Color(0x070c10,0));
+        DrawScrim({L,T+26},{CardW,CardH-26},S,Color(0x070c10,0),Color(0x070c10,.98f));
+        DrawLabel(FString::Printf(TEXT("%02d"),I+1),{L+10,T+8},15,S,Active?Amber:Paper,TEXT("Bold"),0,true);
+        Text(Game.VenueName(I),L+10,T+64,16,Paper,TEXT("Bold"));
+        if(Active || Focus) Box(L,T+CardH-2,CardW,Active?3.f:2.f,Active?Amber:Paper);
         Hit(Id,L,T,CardW,CardH);
     }
     if (Interactive) ACircuitPractice::ObserveBriefing(*this,Game);

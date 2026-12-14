@@ -2,6 +2,14 @@
 
 Dust Circuit is a PC vehicle battle royale with offline play and direct-connect online multiplayer. The native Windows edition runs on Unreal Engine 5.5 and fields ten buggies across eight battlegrounds. Choose Solo, five Duos, or two teams of five. The WebView2 companion edition adds a garage and a four-event Circuit Tour.
 
+## Windows 0.23.0
+
+All eight districts have their own sun, sky and color grade. Clouds move over the course. The slopes show broken rock, snow pockets and eroded gullies. Tire tracks follow the rear wheels of the buggy you are watching and fade over six seconds. Slides leave darker marks.
+
+Inspect the five finishes in the live garage on every graphics preset. The wider garage places the district map beside the car and keeps all eight district cards in view. The in-car display groups speed, gear, shift lights, boost, hull and inventory together. Use the compass and storm clock at the top to plan your next turn.
+
+[Compare the two releases](output/pc-0.23/compare.html) · [Windows playtests](output/pc-0.23/PLAYTEST.md)
+
 ## Windows 0.22.0
 
 Every crate breaks on contact with a moving buggy, even if all three slots are full. A full rack keeps its existing items and selection. Breaking a fresh crate can still add up to 15 boost points. Wreck salvage breaks once, with no boost. A cleared supply site restocks after 30 seconds and waits if a buggy is parked on it.
@@ -60,13 +68,13 @@ Move the mouse up or down to tilt the chase or hood view. Looking down swings th
 
 Look for orange straps and steel corners on the supply crates. The eight districts now have individual lighting, reworked ground surfaces and more detailed service yards. Drivers route to moving destinations using the full road network. In multiplayer, guests can use Tab to switch cameras and Backspace or controller B to recover an overturned buggy.
 
-Choose a district and prepare your buggy in the garage. On High or above, drag the buggy or use the right stick to inspect the paint. Follow your heading and the next safe zone on the compass. In team matches the roster shows how far away each teammate is and how much hull they have left. After the finish, press R or controller X to play or pause the 8× map replay. Use the left and right arrows or the D-pad to step ten seconds, or click the timeline to jump to a moment. Marks on the timeline show crate pickups in mint, eliminations in white and your exit in coral.
+Choose a district and prepare your buggy in the garage. Drag the buggy or use the right stick to inspect the paint on any graphics preset. Follow your heading and the next safe zone on the compass. In team matches the roster shows how far away each teammate is and how much hull they have left. After the finish, press R or controller X to play or pause the 8× map replay. Use the left and right arrows or the D-pad to step ten seconds, or click the timeline to jump to a moment. Marks on the timeline show crate pickups in mint, eliminations in white and your exit in coral.
 
 Choose Factory, Foundry, Breakwater, Alpine or Night Signal in the district briefing. Click a paint swatch, press C or tap X on an Xbox controller to preview the finish. The game remembers your choice for races and Driving School. Other players can see your paint online.
 
 The buggy now revs under throttle and changes gear automatically at 4,300 RPM. Rolling tires and sliding tires have distinct sounds on sand, snow and pavement. Choose a district and match format in the briefing, then deploy your buggy. Driving School teaches crate pickups, inventory selection and firing a mounted weapon. During a match, the sound of a glancing hit, a heavy impact or a breaking crate helps identify what your buggy has struck. Adjust music and master volume separately in Options.
 
-[Windows player build](release/Dust-Circuit-PC-022-Windows.zip) · [Unreal project](unreal/DustCircuit/DustCircuit.uproject) · [Controls](unreal/DustCircuit/Tools/WINDOWS-QUICKSTART.txt) · [Hear sand, snow and pavement](output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg) · [Windows playtest](output/pc-0.15/PLAYTEST.md)
+[Windows player build](release/Dust-Circuit-PC-023-Windows.zip) · [Unreal project](unreal/DustCircuit/DustCircuit.uproject) · [Controls](unreal/DustCircuit/Tools/WINDOWS-QUICKSTART.txt) · [Hear sand, snow and pavement](output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg) · [Windows playtest](output/pc-0.15/PLAYTEST.md)
 
 | Arena | Driving conditions |
 | --- | --- |
@@ -89,7 +97,7 @@ The pit includes a garage, driver records, three opponent difficulties, volume c
 
 ## Play on Windows
 
-Open the [Unreal Windows game](release/Dust-Circuit-PC-022/Windows/DustCircuit.exe) on the build PC. On another Windows PC, extract the full [Windows 0.22.0 ZIP](release/Dust-Circuit-PC-022-Windows.zip) and run `DustCircuit.exe`. Choose **Deploy** for offline play, **Host** to open a grid for friends, or **Join** to enter a host address. Choose from eight districts, including the 4 km mountain maps Granite Pass and Slate Highlands. Ten buggies compete using Chaos vehicle physics. In Solo, choose Easy, Medium or Hard opponents before deploying. The briefing remembers your last selection. Ram wooden supply crates to collect a random item, select one of three slots with keys 1 through 3 and right-click to use it. The left mouse button fires the standard gun and the scroll wheel selects stocked slots. Wreck crates carry the eliminated driver's remaining packs. Press V for the terrain chart. [Unreal project and controls](unreal/DustCircuit/README.md)
+Open the [Unreal Windows game](release/Dust-Circuit-PC-023/Windows/DustCircuit.exe) on the build PC. On another Windows PC, extract the full [Windows 0.23.0 ZIP](release/Dust-Circuit-PC-023-Windows.zip) and run `DustCircuit.exe`. Choose **Deploy** for offline play, **Host** to open a grid for friends, or **Join** to enter a host address. Choose from eight districts, including the 4 km mountain maps Granite Pass and Slate Highlands. Ten buggies compete using Chaos vehicle physics. In Solo, choose Easy, Medium or Hard opponents before deploying. The briefing remembers your last selection. Ram wooden supply crates to collect a random item, select one of three slots with keys 1 through 3 and right-click to use it. The left mouse button fires the standard gun and the scroll wheel selects stocked slots. Wreck crates carry the eliminated driver's remaining packs. Press V for the terrain chart. [Unreal project and controls](unreal/DustCircuit/README.md)
 
 Extract `release/Dust-Circuit-Windows.zip` and open `Dust Circuit.exe` inside the extracted folder. The x64 Windows executable opens a dedicated WebView2 game window and keeps its profile under `%LOCALAPPDATA%\Dust Circuit\Profile`. Moving the game folder preserves that profile. If the WebView2 runtime is unavailable, the launcher tries a local browser. You can also open `index.html` directly in a desktop browser with WebGL 2. The entire game runs locally. The Field Guide and `HOW-TO-PLAY.txt` cover the controls.
 

@@ -1,9 +1,9 @@
-DUST CIRCUIT  |  WINDOWS 0.22.0
+DUST CIRCUIT  |  WINDOWS 0.23.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
 BUGGY PAINT
-Click one of the five paint swatches in the briefing. Press C or the left face button (X on Xbox) to cycle. Your paint carries into races, multiplayer and Driving School and is saved between launches.
+Drag the buggy or use the right stick to rotate the garage view. Click one of the five paint swatches in the briefing. Press C or the left face button (X on Xbox) to cycle. Your paint carries into races, multiplayer and Driving School and is saved between launches.
 
 FIRST DRIVE
 Choose Driving school in the district briefing (K on keyboard, LB on a controller). Drive down the Cinder Basin lane, break both marked boxes, fire the standard gun, select the missile pack and launch it. The dashboard shows your current slot and remaining charges. Choose Back to briefing when finished or leave early with M / controller B. Your district, format and waypoint selections carry back to the briefing.

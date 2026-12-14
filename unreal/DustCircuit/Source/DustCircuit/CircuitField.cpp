@@ -23,6 +23,13 @@ ACircuitField::ACircuitField()
     Boundary->SetCastShadow(false);
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> FieldMat(TEXT("/Game/DustCircuit/Art/M_Field"));
     Boundary->SetMaterial(0,FieldMat.Object);
+    Tread=CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("WheelPrints"));
+    Tread->SetupAttachment(RootComponent);
+    Tread->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Tread->SetGenerateOverlapEvents(false);
+    Tread->SetCanEverAffectNavigation(false);
+    Tread->SetCastShadow(false);
+    Tread->SetMaterial(0,FieldMat.Object);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube"));
     auto Batch = [&](const TCHAR* Name, UMaterialInterface* Mat)
     {
@@ -296,6 +303,7 @@ void ACircuitField::Tick(float Dt)
     TickParticles(Dt);
     TickFragments(Dt);
     if(!Wind.IsEmpty()) TickClimate();
+    TickTread();
     TickTracers(Dt);
     if(MuzzleLightLife>0) {
         MuzzleLightLife=FMath::Max(0.f,MuzzleLightLife-Dt);

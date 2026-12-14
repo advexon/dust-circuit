@@ -425,6 +425,7 @@ void ACircuitRoyale::WriteReport() const
     J->SetNumberField(TEXT("buggyImpacts"),RamHits);
     J->SetNumberField(TEXT("nearbyWreckBlasts"),Field->SeenWrecks);
     J->SetNumberField(TEXT("localTireClouds"),Field->RenderedTireClouds);
+    J->SetNumberField(TEXT("localTrailSegments"),Field->TrailSegments);
     J->SetNumberField(TEXT("localCrateEffects"),Field->RenderedCrates);
     J->SetNumberField(TEXT("keyboardTransitions"),TestInputEdges);
     J->SetNumberField(TEXT("turnCaptureKmh"),TurnCaptureSpeed);

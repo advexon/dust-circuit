@@ -1,0 +1,253 @@
+{
+  "build": "57b85f4511c214124c08f6f775ba9d4ceb2640e2933e4e0e1d9a7153e99672c8",
+  "matches": {
+    "Terrain002-duos-29201": {
+      "arena": "Terrain002",
+      "mode": "duos",
+      "seed": 29201,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          18,
+          18,
+          20
+        ],
+        "railPixelsChanged": 2298,
+        "dialPixelsChanged": 91760
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\Terrain002-29201-8c9736\\Saved\\Playtests\\Terrain002-29201-8c9736",
+      "winner": "Redline",
+      "seconds": 132.1,
+      "driverEliminations": 8,
+      "stormKnockouts": 0,
+      "rallyVisitors": 7,
+      "rallyBoxesBroken": 5,
+      "rally": "Summit Camp",
+      "contestSeconds": 81.66,
+      "finalDuelStart": 97.7,
+      "finalDuelHit": 132.1,
+      "lastHit": 132.1,
+      "gridSpan": 963.3,
+      "surgeWarning": -1,
+      "surgeStarted": -1,
+      "stormScheduleSeconds": 132.1
+    },
+    "Terrain001-duos-29101": {
+      "arena": "Terrain001",
+      "mode": "duos",
+      "seed": 29101,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          19,
+          16,
+          18
+        ],
+        "railPixelsChanged": 2292,
+        "dialPixelsChanged": 88764
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\Terrain001-29101-0e7839\\Saved\\Playtests\\Terrain001-29101-0e7839",
+      "winner": "Jackal",
+      "seconds": 253.47,
+      "driverEliminations": 9,
+      "stormKnockouts": 0,
+      "rallyVisitors": 6,
+      "rallyBoxesBroken": 17,
+      "rally": "Ridge Camp",
+      "contestSeconds": 153.5,
+      "finalDuelStart": 91.08,
+      "finalDuelHit": 253.47,
+      "lastHit": 253.47,
+      "gridSpan": 1002.8,
+      "surgeWarning": 224.05,
+      "surgeStarted": 236.05,
+      "stormScheduleSeconds": 284.32
+    },
+    "WhiteoutRelay-duos-28801": {
+      "arena": "WhiteoutRelay",
+      "mode": "duos",
+      "seed": 28801,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          17,
+          14,
+          13
+        ],
+        "railPixelsChanged": 2256,
+        "dialPixelsChanged": 75975
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\WhiteoutRelay-28801-84e820\\Saved\\Playtests\\WhiteoutRelay-28801-84e820",
+      "winner": "Sidewinder",
+      "seconds": 130.47,
+      "driverEliminations": 6,
+      "stormKnockouts": 3,
+      "rallyVisitors": 0,
+      "rallyBoxesBroken": 0,
+      "rally": "",
+      "contestSeconds": 0,
+      "finalDuelStart": 125.07,
+      "finalDuelHit": 130.47,
+      "lastHit": 130.47,
+      "gridSpan": 1469.7,
+      "surgeWarning": -1,
+      "surgeStarted": -1,
+      "stormScheduleSeconds": 130.47
+    },
+    "TidebreakPort-5v5-28902": {
+      "arena": "TidebreakPort",
+      "mode": "5v5",
+      "seed": 28902,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          20,
+          9,
+          11
+        ],
+        "railPixelsChanged": 2364,
+        "dialPixelsChanged": 65121
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\TidebreakPort-28902-b52972\\Saved\\Playtests\\TidebreakPort-28902-b52972",
+      "winner": "Redline",
+      "seconds": 88.36,
+      "driverEliminations": 7,
+      "stormKnockouts": 0,
+      "rallyVisitors": 0,
+      "rallyBoxesBroken": 0,
+      "rally": "",
+      "contestSeconds": 0,
+      "finalDuelStart": 0,
+      "finalDuelHit": 88.36,
+      "lastHit": 88.36,
+      "gridSpan": 1554.6,
+      "surgeWarning": -1,
+      "surgeStarted": -1,
+      "stormScheduleSeconds": 88.36
+    },
+    "CinderBasin-solo-28700": {
+      "arena": "CinderBasin",
+      "mode": "solo",
+      "seed": 28700,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          19,
+          12,
+          12
+        ],
+        "railPixelsChanged": 2277,
+        "dialPixelsChanged": 51097
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\CinderBasin-28700-c55859\\Saved\\Playtests\\CinderBasin-28700-c55859",
+      "winner": "Rig 07",
+      "seconds": 158.55,
+      "driverEliminations": 9,
+      "stormKnockouts": 0,
+      "rallyVisitors": 0,
+      "rallyBoxesBroken": 0,
+      "rally": "",
+      "contestSeconds": 0,
+      "finalDuelStart": 90.86,
+      "finalDuelHit": 158.55,
+      "lastHit": 158.55,
+      "gridSpan": 1546.7,
+      "surgeWarning": -1,
+      "surgeStarted": -1,
+      "stormScheduleSeconds": 158.55
+    },
+    "OsmicRally-duos-29301": {
+      "arena": "OsmicRally",
+      "mode": "duos",
+      "seed": 29301,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          17,
+          12,
+          10
+        ],
+        "railPixelsChanged": 2262,
+        "dialPixelsChanged": 48805
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\OsmicRally-29301-dc9507\\Saved\\Playtests\\OsmicRally-29301-dc9507",
+      "winner": "Dust Devil",
+      "seconds": 94.01,
+      "driverEliminations": 7,
+      "stormKnockouts": 1,
+      "rallyVisitors": 0,
+      "rallyBoxesBroken": 0,
+      "rally": "",
+      "contestSeconds": 0,
+      "finalDuelStart": 80.0,
+      "finalDuelHit": 94.01,
+      "lastHit": 94.01,
+      "gridSpan": 605.0,
+      "surgeWarning": -1,
+      "surgeStarted": -1,
+      "stormScheduleSeconds": 94.01
+    },
+    "EmberCaldera-solo-29000": {
+      "arena": "EmberCaldera",
+      "mode": "solo",
+      "seed": 29000,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          16,
+          13,
+          14
+        ],
+        "railPixelsChanged": 2316,
+        "dialPixelsChanged": 48782
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\EmberCaldera-29000-a10580\\Saved\\Playtests\\EmberCaldera-29000-a10580",
+      "winner": "Grit",
+      "seconds": 135.6,
+      "driverEliminations": 9,
+      "stormKnockouts": 0,
+      "rallyVisitors": 0,
+      "rallyBoxesBroken": 0,
+      "rally": "",
+      "contestSeconds": 0,
+      "finalDuelStart": 91.78,
+      "finalDuelHit": 135.6,
+      "lastHit": 135.6,
+      "gridSpan": 1375.8,
+      "surgeWarning": -1,
+      "surgeStarted": -1,
+      "stormScheduleSeconds": 135.6
+    },
+    "SmallCircuit-5v5-29402": {
+      "arena": "SmallCircuit",
+      "mode": "5v5",
+      "seed": 29402,
+      "passed": true,
+      "hud": {
+        "paintCounts": [
+          15,
+          10,
+          8
+        ],
+        "railPixelsChanged": 2193,
+        "dialPixelsChanged": 89753
+      },
+      "profile": "Z:\\HiggsField Calculator\\dust-circuit\\unreal\\DustCircuit\\Saved\\QAProfiles\\SmallCircuit-29402-4a4a2e\\Saved\\Playtests\\SmallCircuit-29402-4a4a2e",
+      "winner": "Sidewinder",
+      "seconds": 85.67,
+      "driverEliminations": 8,
+      "stormKnockouts": 0,
+      "rallyVisitors": 0,
+      "rallyBoxesBroken": 0,
+      "rally": "",
+      "contestSeconds": 0,
+      "finalDuelStart": 0,
+      "finalDuelHit": 85.67,
+      "lastHit": 85.67,
+      "gridSpan": 402.9,
+      "surgeWarning": -1,
+      "surgeStarted": -1,
+      "stormScheduleSeconds": 85.67
+    }
+  }
+}

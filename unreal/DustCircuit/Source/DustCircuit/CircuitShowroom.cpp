@@ -8,6 +8,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "ProceduralMeshComponent.h"
+#include "Scalability.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 #include "ImageUtils.h"
@@ -76,6 +78,17 @@ ACircuitShowroom::ACircuitShowroom()
     Floor->bForceMipStreaming=true;
     Floor->SetLightingChannels(false,true,false);
 
+    // A separate contact layer grounds the tires on the flat service apron.
+    // It is isolated to this display, never drawn under an airborne race car.
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Density(TEXT("/Game/DustCircuit/Art/M_Field"));
+    FloorContact=CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("ApronContact"));
+    FloorContact->SetupAttachment(RootComponent);
+    FloorContact->SetMaterial(0,Density.Object);
+    FloorContact->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    FloorContact->SetGenerateOverlapEvents(false);
+    FloorContact->SetCanEverAffectNavigation(false);
+    FloorContact->SetCastShadow(false);
+
     // The two workshop elevations form the rear corner of the service bay.
     // Use the district's actual brick, roller doors, conduits and weathered paint.
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Walls(TEXT("/Game/DustCircuit/Depot/SM_ServiceWorkshop"));
@@ -113,10 +126,10 @@ ACircuitShowroom::ACircuitShowroom()
     };
     // Only the key casts shadows. The narrow strip behind the car traces
     // the bodywork while the cool broad fill keeps both wheel wells readable.
-    Softbox(TEXT("WarmKey"),{215,-244,420},FLinearColor(1.f,.86f,.71f),21700,310,150);
-    Softbox(TEXT("SkylightFill"),{316,94,186},FLinearColor(.63f,.81f,1.f),8850,520,270);
-    Softbox(TEXT("RoofRim"),{-239,136,268},FLinearColor(1.f,.71f,.43f),15100,380,70);
-    Softbox(TEXT("SideStrip"),{-77,-370,149},FLinearColor(.59f,.8f,1.f),6800,465,60);
+    Softbox(TEXT("WarmKey"),{288,-132,386},FLinearColor(1.f,.904f,.81f),17250,338,96);
+    Softbox(TEXT("SkylightFill"),{298,167,205},FLinearColor(.64f,.78f,1.f),5900,510,260);
+    Softbox(TEXT("RoofRim"),{-280,158,252},FLinearColor(1.f,.683f,.384f),19200,416,45);
+    Softbox(TEXT("SideStrip"),{-50,-379,203},FLinearColor(.63f,.80f,1.f),8800,492,45);
     Capture=CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("PortraitCamera"));
     Capture->SetupAttachment(RootComponent);
     Capture->bCaptureEveryFrame=false;
@@ -133,9 +146,13 @@ ACircuitShowroom::ACircuitShowroom()
     auto& Post=Capture->PostProcessSettings;
     Post.bOverride_AutoExposureMethod=true;Post.AutoExposureMethod=AEM_Manual;
     Post.bOverride_AutoExposureApplyPhysicalCameraExposure=true;Post.AutoExposureApplyPhysicalCameraExposure=false;
-    Post.bOverride_AutoExposureBias=true;Post.AutoExposureBias=-.42f;
-    Post.bOverride_BloomIntensity=true;Post.BloomIntensity=.10f;
-    Post.bOverride_VignetteIntensity=true;Post.VignetteIntensity=.44f;
+    Post.bOverride_AutoExposureBias=true;Post.AutoExposureBias=-.49f;
+    Post.bOverride_BloomIntensity=true;Post.BloomIntensity=.065f;
+    Post.bOverride_VignetteIntensity=true;Post.VignetteIntensity=.34f;
+    Post.bOverride_ColorSaturation=true;Post.ColorSaturation=FVector4(1.,1.,1.,.90);
+    Post.bOverride_ColorContrast=true;Post.ColorContrast=FVector4(1.,1.,1.,1.035);
+    Post.bOverride_ColorGainShadows=true;Post.ColorGainShadows=FVector4(.96,1.,1.055,1.);
+    Post.bOverride_ColorGainHighlights=true;Post.ColorGainHighlights=FVector4(1.03,1.,.961,1.);
     Post.bOverride_AmbientOcclusionIntensity=true;Post.AmbientOcclusionIntensity=1.f;
     Post.bOverride_AmbientOcclusionRadius=true;Post.AmbientOcclusionRadius=68.f;
     Capture->PostProcessBlendWeight=1;
@@ -189,25 +206,50 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 
     if(!Target){
         Target=NewObject<UTextureRenderTarget2D>(this);
         Target->ClearColor=FLinearColor(.014f,.023f,.027f,1);
-        // Oversample offline plates. Live inspections keep the original render budget.
-        const int32 Scale=Baking()?2:1;
-        Target->InitCustomFormat(960*Scale,528*Scale,PF_B8G8R8A8,false);
+        // Resolve enough detail for the large hero at 1080p, then reuse the
+        // target between inputs. Preserve the 20:11 fallback plate framing.
+        const int32 Units=Baking()?96:Scalability::GetQualityLevels().EffectsQuality<2?72:96;
+        Target->InitCustomFormat(20*Units,11*Units,PF_B8G8R8A8,false);
         Target->UpdateResourceImmediate();
         Capture->TextureTarget=Target;
         Capture->ShowOnlyComponent(Rig);
         Capture->ShowOnlyComponent(Floor);
+        Capture->ShowOnlyComponent(FloorContact);
         for(UStaticMeshComponent* Part:Workshop) Capture->ShowOnlyComponent(Part);
         for(UStaticMeshComponent* Part:BodyPanels) Capture->ShowOnlyComponent(Part);
         double ContactZ=TNumericLimits<double>::Max();
+        TArray<FVector,TInlineAllocator<4>> Wheels;
         for(const UStaticMeshComponent* Part:BodyPanels){
             if(Part->GetAttachSocketName().IsNone() || !Part->GetStaticMesh()) continue;
             const FTransform WheelPose=Part->GetComponentTransform().GetRelativeTransform(GetActorTransform());
             const FBoxSphereBounds WheelBounds=Part->CalcBounds(WheelPose);
             ContactZ=FMath::Min(ContactZ,WheelBounds.Origin.Z-WheelBounds.BoxExtent.Z);
+            Wheels.Add(WheelBounds.Origin);
         }
         if(ContactZ!=TNumericLimits<double>::Max()){
             Floor->SetRelativeLocation({0,0,ContactZ+.35});
             for(UStaticMeshComponent* Part:Workshop) Part->AddRelativeLocation({0,0,ContactZ});
+            // One mesh section, no additional light, shadow map or frame work.
+            TArray<FVector> Verts;
+            TArray<int32> Faces;
+            TArray<FColor> Tint;
+            auto Contact=[&](const FVector& Spot,double XRadius,double YRadius,uint8 Alpha){
+                const int32 First=Verts.Add({Spot.X,Spot.Y,ContactZ+.85});
+                Tint.Emplace(2,3,5,Alpha);
+                constexpr int32 Steps=32;
+                for(int32 I=0;I<Steps;++I){
+                    const double Angle=I*(2.*PI/Steps);
+                    Verts.Add({Spot.X+XRadius*FMath::Cos(Angle),Spot.Y+YRadius*FMath::Sin(Angle),ContactZ+.85});
+                    Tint.Emplace(2,3,5,0);
+                    Faces.Append({First,First+1+I,First+1+(I+1)%Steps});
+                }
+            };
+            Contact(FVector::ZeroVector,247.,157.,187);
+            for(const FVector& Wheel:Wheels){
+                Contact(Wheel,64.,42.,135);
+                Contact(Wheel,29.,24.,233);
+            }
+            FloorContact->CreateMeshSection(0,Verts,Faces,{}, {},Tint,{},false);
         }
         Start=Now;
     }
@@ -275,14 +317,18 @@ UTextureRenderTarget2D* ACircuitShowroom::Portrait(double Now,bool Paused,int32 
     }
     // The turntable idles at low cost. Only a moving inspection camera needs quicker refreshes.
     const bool Moving=ManualOrbit && !FMath::IsNearlyEqual(DisplayYaw,LastCapturedYaw,.01);
-    const bool Due=Moving ? Now-LastFrame>=1./30. : (!ManualOrbit || CapturesSinceSelection<2) && Now-LastFrame>=.12;
+    const bool IdleOrbit=!ManualOrbit && (Baking() || Scalability::GetQualityLevels().EffectsQuality>=2);
+    // On Performance and Balanced only refresh the settled image after an
+    // explicit orbit or a paint change. Keep warming if streaming isn't ready.
+    const bool Due=Moving ? Now-LastFrame>=1./30. :
+        (IdleOrbit || !Lit || CapturesSinceSelection<4) && Now-LastFrame>=.12;
     if(LastFrame<0 || (!Paused && Due)){
-        if(!ManualOrbit) DisplayYaw=Baking()?-47.:-47.+6.*FMath::Sin((Now-Start)*.11);
+        if(!ManualOrbit) DisplayYaw=Baking() || !IdleOrbit ? -47.:-47.+4.*FMath::Sin((Now-Start)*.10);
         LastCapturedYaw=DisplayYaw;
         const double Angle=FMath::DegreesToRadians(DisplayYaw);
         const FVector LookAt(0,8,75);
         const double Radius=1028.+FMath::Max(0.,FMath::Abs(DisplayYaw+47.)-8.)*2.;
-        const FVector Eye=LookAt+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Radius*.207);
+        const FVector Eye=LookAt+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,Radius*.155);
         Capture->SetRelativeLocationAndRotation(Eye,(LookAt-Eye).Rotation());
         Capture->CaptureScene();
         LastFrame=Now;

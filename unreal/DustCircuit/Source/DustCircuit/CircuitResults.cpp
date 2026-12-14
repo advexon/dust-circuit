@@ -31,25 +31,33 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
     const auto Text=[&](const FString& Label,float X,float Y,float Size,FLinearColor C,FName Face=TEXT("Bold"),float Anchor=0.f){
         DrawLabel(Label,{L+X,T+Y},Size,S,C,Face,Anchor);
     };
-    DrawRect(Color(0x080f12,.91f),0,0,Canvas->SizeX,Canvas->SizeY);
-    Box(0,8,5,35,Accent);
-    Text(TEXT("RACE REPORT"),17,2,36,Paper,TEXT("Bold Italic"));
-    Text(Race.MatchTitle(),1200,13,19,Muted,TEXT("Bold"),1);
-    Box(0,60,328,523,Carbon);
+    const FLinearColor Clear=Carbon.CopyWithNewOpacity(0.f);
+    const FLinearColor Rule=Color(0x35404b);
+    // Keep the final camera view at the margins. Thin table rules and a
+    // single highlighted row make the driver's entry easy to pick out.
+    DrawRect(Color(0x080c11,.87f),0,0,Canvas->SizeX,Canvas->SizeY);
+    DrawScrim({0,T},{Canvas->SizeX/S,600},S,Color(0x0c1116,.35f),Carbon);
+    for(int32 I=0;I<3;++I)
+        DrawLine((L+3+I*9)*S,(T+35)*S,(L+12+I*9)*S,(T+10)*S,Amber,4*S);
+    Text(TEXT("RACE REPORT"),40,2,34,Paper,TEXT("Bold Italic"));
+    Text(Race.MatchTitle(),1200,13,18,Muted,TEXT("Bold"),1);
+    Box(0,60,1200,523,Carbon);
     if(VenueArt.IsValidIndex(Race.Venue) && VenueArt[Race.Venue])
-        DrawTexture(VenueArt[Race.Venue],L*S,(T+60)*S,328*S,212*S,.06,.02,.87,.96,FLinearColor::White,BLEND_Opaque);
-    DrawScrim({L,T+60},{328,212},S,Color(0x071317,.40),Color(0x071317,.95));
-    Box(0,60,328,3,Accent);
-    Text(Solo?TEXT("YOUR FINISH"):TEXT("SQUAD FINISH"),20,80,16,Paper);
-    const FString Place=FString::Printf(TEXT("#%d"),Rank);
-    Text(Place,16,91,90,Accent,TEXT("Bold Italic"));
-    Text(FString::Printf(TEXT("/ %d"),Race.TeamPlace.Num()),Rank<10?131:174,145,25,Paper);
+        DrawTexture(VenueArt[Race.Venue],L*S,(T+60)*S,342*S,222*S,.067,.0,.866,1.,FLinearColor::White,BLEND_Opaque);
+    DrawScrim({L,T+60},{342,222},S,Color(0x090d12,.46f),Carbon);
+    DrawScrim({L+262,T+60},{80,222},S,Clear,Carbon,true);
+    Box(0,60,328,2,Accent);
+    Text(Solo?TEXT("DRIVER PLACEMENT"):TEXT("SQUAD PLACEMENT"),20,80,15,Paper);
+    const FString Place=FString::Printf(TEXT("%02d"),Rank);
+    const float RankWidth=DrawLabel(Place,{L+12,T+90},95,S,Accent,TEXT("Bold Italic"));
+    Text(FString::Printf(TEXT("/ %02d"),Race.TeamPlace.Num()),25+RankWidth,148,25,Paper);
     const FString Result=Rank==1?(Solo?TEXT("Victory"):TEXT("Squad victory")):
         (Solo?Winner.Name+TEXT(" wins"):Race.TeamName(Winner.Team)+TEXT(" squad wins"));
-    Text(Result,19,198,28,Paper);
+    Text(Result,19,198,26,Paper);
     Text(TEXT("Match time   ")+DurationText(Race.Clock),20,235,17,Muted,TEXT("Regular"));
-    Text(TEXT("PERSONAL STATS"),20,287,15,Mint);
-    const TCHAR* Captions[]={TEXT("Eliminations"),TEXT("Hits / shots"),TEXT("Crates opened"),TEXT("Distance"),TEXT("Survival time")};
+    Box(20,272,288,1,Rule);
+    Text(TEXT("DRIVER STATS"),20,287,15,Paper);
+    const TCHAR* Captions[]={TEXT("Eliminations"),TEXT("Hits / shots"),TEXT("Crates broken"),TEXT("Distance"),TEXT("Survival time")};
     const float Metres=Local.DistanceDriven*.01f;
     const FString Values[]={FString::FromInt(Local.Kills),FString::Printf(TEXT("%d / %d"),Local.Hits,Local.Shots),
         FString::FromInt(Local.BoxesBroken),Metres>=1000?FString::Printf(TEXT("%.2f km"),Metres*.001f):FString::Printf(TEXT("%.0f m"),Metres),
@@ -59,7 +67,7 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
         Text(Captions[I],20,Row,18,Muted,TEXT("Regular"));
         Text(Values[I],308,Row-1,19,Paper,TEXT("Bold"),1);
     }
-    Box(20,472,288,1,Rail);
+    Box(20,472,288,1,Rule);
     Text(Local.EliminatedAt<0?TEXT("Survived to the finish"):
         FString(TEXT("Eliminated by  "))+Local.EliminatedBy,20,490,18,Local.EliminatedAt<0?Mint:Paper);
     if(const auto* Session=GetGameInstance<UCircuitSession>()){
@@ -67,7 +75,7 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
         Text(FString::Printf(TEXT("Wins  %d      Finishes  %d"),Record.Wins,Record.Finishes),20,537,16,Muted);
     }
 
-    Box(344,60,436,523,Carbon);
+    Box(342,60,1,523,Rule);
     Text(TEXT("MAP REPLAY"),360,72,17,Paper);
     Text(TEXT("YOU"),545,74,14,Amber);
     if(!Solo) Text(TEXT("SQUAD"),596,74,14,Mint);
@@ -75,13 +83,13 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
     Text(TEXT("ZONE"),764,74,14,Ice,TEXT("Bold"),1);
     DrawReplay(Race,{L+360,T+99},S);
 
-    Box(796,60,404,523,Carbon);
+    Box(781,60,1,523,Rule);
     Text(TEXT("FINAL STANDINGS"),814,73,17,Paper);
     Text(TEXT("POS"),814,110,14,Muted);
     Text(TEXT("DRIVER"),875,110,14,Muted);
     if(!Solo) Text(TEXT("SQUAD"),1040,110,14,Muted);
     Text(TEXT("ELIMS"),1180,110,14,Muted,TEXT("Bold"),1);
-    Box(812,136,372,1,Rail);
+    Box(812,136,372,1,Rule);
     int Row=0;
     for(int PlaceIndex=1;PlaceIndex<=Race.TeamPlace.Num();++PlaceIndex){
         const int Team=Race.TeamPlace.IndexOfByKey(PlaceIndex);
@@ -92,8 +100,12 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
             if(R.Team!=Team) continue;
             const bool Mine=I==Race.LocalId;
             const float Y=144+Row*42;
-            if(Mine || (PlaceIndex%2)) Box(806,Y,384,39,Mine?Color(0x243e39):Panel);
-            if(Mine) Box(806,Y,3,39,Mint);
+            if(Mine){
+                DrawScrim({L+806,T+Y},{384,39},S,Color(0x233938),Color(0x14272b),true);
+                Box(806,Y,3,39,Mint);
+            }else if(First && PlaceIndex>1){
+                Box(812,Y-2,372,1,Rule);
+            }
             if(First) Text(FString::Printf(TEXT("%02d"),PlaceIndex),815,Y+8,19,PlaceIndex==1?Amber:Muted);
             Text(R.Name,875,Y+8,18,Mine?Mint:Paper);
             if(Mine) Text(TEXT("YOU"),1021,Y+11,13,Mint,TEXT("Bold"),1);
@@ -103,7 +115,7 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
             ++Row;
         }
     }
-    Box(0,599,1200,1,Rail);
+    Box(0,599,1200,1,Rule);
     if(Host){
         PanelButton(TEXT("ResultReplay"),TEXT("Play again"),Pad?TEXT("A"):TEXT("ENTER"),{L,T+615},{246,47},S,true);
         PanelButton(TEXT("ResultDistricts"),TEXT("District selection"),Pad?TEXT("B"):TEXT("M"),{L+258,T+615},{230,47},S);

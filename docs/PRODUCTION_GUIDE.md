@@ -4,8 +4,8 @@ Open `unreal/DustCircuit/DustCircuit.uproject` with Unreal Engine 5.5.1. The edi
 
 ```powershell
 $engine = 'D:/Program Files/Epic Games/UE_5.5'
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-022 -Configuration Shipping
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-022-Development -Configuration Development
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-023 -Configuration Shipping
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-023-Development -Configuration Development
 ```
 
 Build the configurations sequentially because UAT uses the same staging directory. The script cooks the eight levels and their runtime content, stages IoStore and the UE prerequisites, includes player instructions and credits, and creates a portable ZIP. The Shipping launcher handles DX12 startup and its DX11 retry. The Development build uses Epic's bootstrap executable. Both run from the extracted Windows directory.
@@ -15,31 +15,31 @@ Build the configurations sequentially because UAT uses the same staging director
 The playtests use private user directories. The regression runner launches the actual Unreal executable, drives the simulation through real controls and validates the completed match reports. It can run multiple matches concurrently for functionality. Use an isolated real-time match for performance. The Python checks use Pillow and the resource sampler requires psutil. On NVIDIA systems the sampler also uses nvidia-smi.
 
 ```powershell
-$game = '../../release/Dust-Circuit-PC-022/Windows/DustCircuit.exe'
-$dev = '../../release/Dust-Circuit-PC-022-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
-python Tools/Production/audit_sources.py ../../output/pc-0.22/source-audit.json
+$game = '../../release/Dust-Circuit-PC-023/Windows/DustCircuit.exe'
+$dev = '../../release/Dust-Circuit-PC-023-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
+python Tools/Production/audit_sources.py ../../output/pc-0.23/source-audit.json
 python Tools/playtest-look.py --exe $game --venue 0 1 2 3 4 5 6 7
 python Tools/playtest-matrix.py --exe $game --output Saved/TestMatrix --workers 4
 python Tools/playtest-practice.py --exe $game --click-return --livery 3
 python Tools/playtest-handling.py --exe $game --fixed-hz 30
-python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.22/loot30 --fixed-hz 30
-python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.22/loot60 --fixed-hz 60
-python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.22/boost30 --fixed-hz 30
-python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.22/boost60 --fixed-hz 60
+python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.23/loot30 --fixed-hz 30
+python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.23/loot60 --fixed-hz 60
+python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.23/boost30 --fixed-hz 30
+python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.23/boost60 --fixed-hz 60
 python Tools/playtest-collisions.py --exe $game
-python Tools/playtest-scenery.py --exe $game --output ../../output/pc-0.22/impacts --fixed-hz 60 --workers 1
-python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.22/matches --representative --workers 2
-python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.22/driving-audio
+python Tools/playtest-scenery.py --exe $game --output ../../output/pc-0.23/impacts --fixed-hz 60 --workers 1
+python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.23/matches --representative --workers 2
+python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.23/driving-audio
 python Tools/playtest-armory.py --exe $game
-python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.22/quality/tiers.json
-python Tools/Production/benchmark_windows.py $game ../../output/pc-0.22/after
-python Tools/Production/profile_windows.py $dev ../../output/pc-0.22/profiling D:/DustCircuit-Production
-python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.22/media/menu
+python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.23/quality/tiers.json
+python Tools/Production/benchmark_windows.py $game ../../output/pc-0.23/after
+python Tools/Production/profile_windows.py $dev ../../output/pc-0.23/profiling D:/DustCircuit-Production
+python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.23/media/menu
 python Tools/playtest-liveries.py --exe $game
 python Tools/playtest-liveries.py --exe $game --inspect
 python Tools/playtest-player-settings.py --exe $game
 python Tools/playtest-network.py --exe $game --arena TidebreakPort --mode duos --seed 91431 --verify-squad --verify-boost --verify-liveries --width 1280 --height 720
-python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-022/Windows ../../release/Dust-Circuit-PC-022-Windows.zip ../../output/pc-0.22/package.json
+python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-023/Windows ../../release/Dust-Circuit-PC-023-Windows.zip ../../output/pc-0.23/package.json
 ```
 
 The loot test drives through fresh supplies and two eliminated vehicles on the Tidebreak freight road. It checks that a full rack stays unchanged, both boxes in a pair break, the hull stays intact and the occupied restock waits. Use the grid-loading captures and Saved/LoadingFrames.txt in each test profile to check deployment and movie player animation.
@@ -88,9 +88,15 @@ node Tools/Production/grow_meadow.mjs
 Invoke-DistrictAuthoring Tools/Production/bake_habitat.py
 Invoke-DistrictAuthoring Tools/Production/author_landscape.py
 Invoke-DistrictAuthoring Tools/Production/solid_scenery.py
+python Tools/Production/bake_weather_field.py
+if ($LASTEXITCODE) { throw "Weather texture bake failed" }
+Invoke-DistrictAuthoring Tools/Production/author_visual23.py
+Invoke-DistrictAuthoring Tools/Production/author_rally_finish.py
 Invoke-DistrictAuthoring Tools/DepotArt/inventory_depot.py
 python Tools/Production/build_asset_registry.py
 ```
+
+For the 0.23 lighting and material pass, run the weather bake with NumPy, SciPy and Pillow in the external Python environment. It writes tileable cloud and rock data to `Saved/T_WeatherField.png` and `Saved/T_Scree.png`. The visual commandlet imports both as linear masks, builds the eight sky materials and six ridge materials, layers the ground and vegetation and saves the eight district levels. Look for eight `PC023 Lit` entries and `OPTICS_COMPLETE`. The rally finish pass preserves existing livery parameters and changes four material instance parents. Check for two `RALLY_FINISH_READY` entries. Run these steps after any older authors that rebuild the base materials or lights. Existing ground and leaf layers and existing rally parents are reused to prevent stacking the effect.
 
 The lighting pass uses the generated Saved/DistrictExpansion/layouts.json from Tools/DownloadedMaps/bake_routes.py. The industrial detail pass uses the four original route graphs in Source/DustCircuit/DistrictRoads.inl. Setting DUST_TRIM_REUSE to 1 reuses baked geometry and checks its triangle counts. Inspect the commandlet logs for WORLD_SHADER_COMPLETE, LIGHTING_VERIFIED and TRIM_VERIFIED. The Windows package verifier checks the new crate shader, surfaces and all detail mesh names.
 
@@ -108,7 +114,7 @@ The packaged `-CircuitSceneryCheck` test uses real planted trees and outcrops on
 
 ## Workshop portraits
 
-Build DustCircuitEditor after changing the showroom code. Run this after finishing the buggy materials and trim. The renderer produces five 1920 × 1056 studio frames. The importer copies the frames into the vehicle art folder and updates the briefing textures for Performance and Medium. High and above use the live camera.
+Build DustCircuitEditor after changing the showroom code. Run this after finishing the buggy materials and trim. The renderer produces five 1920 × 1056 studio frames. The importer copies the frames into the vehicle art folder and updates the fallback briefing textures. All presets now use a live camera once the selected finish is ready. Low and Medium reuse the last frame while idle.
 
 ```powershell
 & $cmd $project -game -CircuitBakeLiveries -RenderOffScreen -windowed -ForceRes -ResX=1920 -ResY=1080 -NoSound -unattended -NoSplash -d3d12

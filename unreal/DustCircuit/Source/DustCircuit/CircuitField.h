@@ -56,6 +56,7 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void TireWakes(const TArray<FTireWake>& Events);
     UFUNCTION(NetMulticast,Unreliable) void CrateImpact(FVector_NetQuantize GroundPoint, FVector_NetQuantize Velocity);
     int32 RenderedTireClouds = 0, RenderedCrates = 0;
+    int32 TrailSegments = 0;
     void BoostWake(AWheeledVehiclePawn* Car,float Strength);
     int32 RenderedBoostFrames=0;
     UFUNCTION(NetMulticast,Unreliable) void RocketTrail(FVector_NetQuantize Tail,FVector_NetQuantize Nose);
@@ -65,6 +66,23 @@ public:
     virtual void Tick(float Dt) override;
 private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Boundary;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Tread;
+    struct FTrackEdge {
+        FVector Center=FVector::ZeroVector,Across=FVector::ZeroVector;
+        double Time=-10.;
+    };
+    struct FTrackStamp {
+        FTrackEdge Front,Back;
+        float Density=0;
+    };
+    FTrackEdge LastPrint[4];
+    TWeakObjectPtr<AWheeledVehiclePawn> TrailCar;
+    TArray<FTrackStamp> Tracks;
+    TArray<FVector> TrackVerts;
+    TArray<FColor> TrackColors;
+    int32 TrackCursor=0;
+    double NextStamp=0.;
+    void TickTread();
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Tracers;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Sparks;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Splinters;

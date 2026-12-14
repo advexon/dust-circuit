@@ -38,6 +38,7 @@ public:
         float Contact,float Coverage,float Slip);
     void StopDriving();
     void SetBoost(float Strength) { BoostDemand=Strength; }
+    const FCircuitDriveSoundState& Powertrain() const { return State; }
     float LooseContact() const { return (State.Contact/255.f)*(State.Snow ? 1.f : 1.f-State.HardSurface/255.f); }
     float VoiceGain(int32 Index) const;
     float VoicePitch(int32 Index) const;
