@@ -70,6 +70,12 @@ def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=Fa
     assert all(e["by"] in environmental or by_name[e["by"]]["team"]!=by_name[e["eliminated"]]["team"] for e in report["eliminations"])
     assert sum(car["kills"] for car in cars) == sum(e["by"] not in environmental for e in report["eliminations"])
     assert min(car["drivenMetres"] for car in cars) > 1
+    for car in cars:
+        earned=car["boostFromRoad"]+car["boostFromDrift"]+car["boostFromLoot"]
+        assert 0<=car["boostLeft"]<=100 and car["boostSpent"]>=0
+        assert abs(100+earned-car["boostSpent"]-car["boostLeft"])<.1, car
+        assert car["boostFromLoot"]<=15*car["boxesBroken"]+.01
+        assert abs(car["boostSeconds"]*100/2.3-car["boostSpent"])<.1
     stranded = [c["name"] for c in cars if c.get("recoveryAttempts", 0) >= 6 and c["drivenMetres"] < 30]
     assert not stranded, f"Repeated recovery without clearing the grid: {stranded}"
     assert report["map"].endswith(arena) and report["landmarks"] == 7

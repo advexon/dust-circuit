@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.20.0
+DUST CIRCUIT  |  WINDOWS 0.21.0
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
@@ -7,6 +7,9 @@ Click one of the five paint swatches in the briefing. Press C or the left face b
 
 FIRST DRIVE
 Choose Driving school in the district briefing (K on keyboard, LB on a controller). Drive down the Cinder Basin lane, break both marked boxes, fire the standard gun, select the missile pack and launch it. The dashboard shows your current slot and remaining charges. Choose Back to briefing when finished or leave early with M / controller B. Your district, format and waypoint selections carry back to the briefing.
+
+BOOST
+Hold Shift or press and hold the left stick (L3) while accelerating forward in a match. A full tank gives up to 2.3 seconds of thrust. Let go to save charge. Driving refills the gauge, controlled handbrake drifts earn charge faster and each fresh supply crate adds up to 15 points. After the tank empties, drive until it reaches the quarter mark to boost again. Braking, reversing or leaving the ground cuts thrust.
 
 TREE IMPACTS
 Hit a thin sapling squarely at about 53 km/h or faster to snap it. Skimming past the trunk or nudging it slowly leaves it standing. Rocks and mature trunks stay solid. The reinforced front takes less damage than the sides.
@@ -47,6 +50,7 @@ The buggy engine follows accelerator pressure, engine RPM and gear shifts. Wheel
 KEYBOARD AND MOUSE
 W / S              Accelerate, brake or reverse
 A / D              Steer
+Shift              Hold while accelerating to boost
 Space              Handbrake
 Mouse up / down    Tilt the chase or hood view without changing the buggy's aim
 Middle click       Recenter the vertical view
@@ -67,7 +71,7 @@ Q                  Quit from the pause, selection or results screen
 
 CONTROLLER (XBOX BUTTON NAMES)
 Briefing           D-pad changes district, Y cycles format, A deploys, LB opens driving school
-Driving            RT accelerates, LT brakes or reverses, left stick steers
+Driving            RT accelerates, LT brakes or reverses, left stick steers, hold L3 to boost
 Handling           A applies handbrake, B rights the buggy
 Combat             RB fires standard gun, LB uses selected pack
 Inventory          X selects next pack, D-pad left / right selects previous / next pack

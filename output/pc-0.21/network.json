@@ -1,0 +1,17 @@
+{
+  "arena": "TidebreakPort",
+  "format": "Duos",
+  "connection": "127.0.0.1",
+  "guestSawBoost": true,
+  "guestMinimumCharge": 21,
+  "hostMeasuredSeconds": 2.130568265914917,
+  "hostMeasuredSpent": 92.6333999633789,
+  "squadRally": true,
+  "winner": "Jackal",
+  "hostSeconds": 115.52256774902344,
+  "guestSeconds": 115.52,
+  "entrants": 10,
+  "remainingTeams": 1,
+  "guestReplayFrames": 257,
+  "guestCameraSwitches": 2
+}

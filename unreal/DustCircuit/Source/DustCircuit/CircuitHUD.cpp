@@ -271,20 +271,29 @@ void ACircuitHUD::DrawHUD()
             DrawLabel(Gamepad?TEXT("D-pad up   Next buggy"):TEXT("E   Next buggy"),{W*.5f+190,H-51},15,S,Mint,TEXT("Bold"),1);
             return;
         }
-        if(G->Stage!=ECircuitStage::Racing) return;
         // Keep transients near their instruments and away from the driving line.
+        constexpr float NoticeInset=221.f;
+        auto Tip=[&](const TCHAR* Message,FLinearColor Tint) {
+            DrawScrim({24,H-NoticeInset},{334,29},S,Color(0x091116,.92f),Color(0x091116,.78f),true);
+            DrawLabel(Message,{191,H-NoticeInset+5},15,S,Tint,TEXT("Bold"),.5f);
+        };
+        if(G->Stage!=ECircuitStage::Racing) {
+            if(G->Stage==ECircuitStage::Countdown)
+                Tip(Gamepad?TEXT("Hold L3 while accelerating to boost"):TEXT("Hold Shift while accelerating to boost"),Ice);
+            return;
+        }
         if(G->Clock<Human.LootFlashUntil) {
             const float Remaining=Human.LootFlashUntil-G->Clock;
-            const float Y=H-184+FMath::Clamp(Remaining-1.82f,0.f,.18f)*27.f;
+            const float Y=H-NoticeInset+FMath::Clamp(Remaining-1.82f,0.f,.18f)*27.f;
             const auto Surface=Color(0x091116,.85f);
             DrawScrim({165,Y},{193,29},S,Surface,Color(0x091116,.65f),true);
             Box(165,Y,2,29,Amber);
             DrawLabel(Human.LootMessage,{175,Y+5},15,S,Paper,TEXT("Bold"));
             Box(167,Y+27,191*FMath::Clamp(Remaining*.5f,0.f,1.f),2,Amber);
+        } else if(Human.BoostLocked) {
+            Tip(TEXT("Drive to recharge. Boost returns at 25%."),Amber);
         } else if(G->Clock<4.f && Human.Occupied()==0 && !G->Outside(G->Watched)) {
-            DrawScrim({24,H-184},{334,27},S,Color(0x091116,.89f),Color(0x091116,.62f),true);
-            DrawLabel(Gamepad?TEXT("RB   Fire      Ram crates for loot      View   Map"):TEXT("LMB   Fire      Ram crates for loot      V   Map"),
-                {191,H-179},14,S,Paper,TEXT("Bold"),.5f);
+            Tip(Gamepad?TEXT("RB   Fire     Ram crates for loot     View   Map"):TEXT("LMB   Fire     Ram crates for loot     V   Map"),Paper);
         }
 
         const FCircuitCache* Nearby=nullptr;
@@ -304,7 +313,8 @@ void ACircuitHUD::DrawHUD()
             const float X=Pixel.X/S,Y=Pixel.Y/S;
             const bool UnderStatus=(X<321 || X>W-336) && Y<286;
             const bool UnderMap=X>W-342 && Y>H-360;
-            if(!UnderStatus && !UnderMap && X>110 && X<W-110 && Y>116 && Y<H-208) {
+            const bool UnderDash=X<365 && Y>H-NoticeInset-5;
+            if(!UnderStatus && !UnderMap && !UnderDash && X>110 && X<W-110 && Y>116 && Y<H-208) {
                 const bool Full=View.FirstEmpty()==INDEX_NONE;
                 const auto Caption=Full ? TEXT("RACK FULL") : Nearby->IsSalvage ? TEXT("SALVAGE") : TEXT("LOOT");
                 const auto Marker=Full?Red:Amber;
@@ -329,7 +339,8 @@ void ACircuitHUD::DrawHUD()
             if(!PlayerOwner->ProjectWorldLocationToScreen(Ally.Position()+FVector(0,0,205),Point)) continue;
             const auto P=Point/S;
             if(P.X<65 || P.X>W-65 || P.Y<105 || P.Y>H-205) continue;
-            if((P.X<292 && P.Y<222) || (P.X>W-311 && (P.Y<301 || P.Y>H-339))) continue;
+            if((P.X<292 && P.Y<222) || (P.X>W-311 && (P.Y<301 || P.Y>H-339)) ||
+               (P.X<420 && P.Y>H-NoticeInset-5)) continue;
             DrawLabel(Ally.Name,P-FVector2D(0,18),14,S,Teal,TEXT("Bold"),.5,true);
             Line(P.X-4,P.Y-3,P.X,P.Y+1,Teal,2);Line(P.X,P.Y+1,P.X+4,P.Y-3,Teal,2);
         }

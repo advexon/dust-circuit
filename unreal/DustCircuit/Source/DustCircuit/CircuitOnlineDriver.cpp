@@ -161,7 +161,7 @@ void ACircuitOnlineDriver::UpdateLan()
 
 void ACircuitOnlineDriver::ServerDrive_Implementation(uint8 Flags,int8 Steering,uint8 Throttle,uint8 Brake){
     if(Seat<1)return;
-    DriveFlags=Flags&31;PadSteer=Steering;PadThrottle=Throttle;PadBrake=Brake;LastInput=FPlatformTime::Seconds();
+    DriveFlags=Flags&63;PadSteer=Steering;PadThrottle=Throttle;PadBrake=Brake;LastInput=FPlatformTime::Seconds();
 }
 void ACircuitOnlineDriver::ServerTriggers_Implementation(uint8 Buttons){
     if(Seat<1)return;
@@ -278,6 +278,7 @@ void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
     if(!Chart && ECircuitStage(Net.Stage)==ECircuitStage::Racing && Mine.Hull>0){
         const FKey Drive[]={EKeys::W,EKeys::S,EKeys::A,EKeys::D,EKeys::SpaceBar};
         for(int I=0;I<5;++I)if(IsInputKeyDown(Drive[I]))Flags|=1<<I;
+        if(BoostHeld()) Flags|=32;
         const FKey Arrows[]={EKeys::Up,EKeys::Down,EKeys::Left,EKeys::Right};
         for(int I=0;I<4;++I)if(IsInputKeyDown(Arrows[I]))Flags|=1<<I;
         const float Stick=GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
@@ -304,6 +305,8 @@ void ACircuitOnlineDriver::SaveGuestPixels(int32 Width,int32 Height,const TArray
 }
 void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Flags,uint8& Buttons){
     const auto& R=Net.Drivers[Seat];auto* Car=R.Car.Get();if(!Car || TestWrote)return;
+    SawGuestBoost|=(R.Boost&FOnlineRig::Active)!=0;
+    LeastGuestBoost=FMath::Min(LeastGuestBoost,R.Boost&255);
     if(auto* Audio=Car->FindComponentByClass<UCircuitDriveAudio>()){
         HeardLocalEngine|=Audio->IsVoicePlaying(0) || Audio->IsVoicePlaying(1);
         for(int32 Voice=2; Voice<=4; ++Voice) HeardLocalTires|=Audio->IsVoicePlaying(Voice);
@@ -337,6 +340,8 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
         }
         const FVector Dir=(Goal-Here).GetSafeNormal2D();const double Side=FVector::DotProduct(Dir,Car->GetActorRightVector());
         Flags=(Car->GetVelocity().Size2D()<2100?1:0)|(Side>.09?8:Side<-.09?4:0);
+        if(FParse::Param(FCommandLine::Get(),TEXT("CircuitBoostCheck")) && (Flags&1) &&
+           Net.Clock>1.f && Net.Clock<8.f && FMath::Abs(Side)<.65) Flags|=32;
         if(FMath::Fmod(Net.Clock,1.3f)<.8f)Buttons|=Primary|Loot;
         if(R.Boxes && TestTicks==1) {
             InputKey(FInputKeyParams(EKeys::MouseScrollDown,IE_Pressed,1.,false));
@@ -373,7 +378,8 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
         if(FApp::CanEverRender() && !GUsingNullRHI)
             Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"replayFrames\":%d,\"replayAliveMask\":%d}"),
                 RaceHUD?RaceHUD->ReplayFrameCount():0,RaceHUD?RaceHUD->FinalReplayMask():INDEX_NONE);
-        Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"guestCameraSwitches\":%d}"),CameraChanges);
+        Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"guestCameraSwitches\":%d,\"sawGuestBoost\":%s,\"leastGuestBoost\":%d}"),
+            CameraChanges,SawGuestBoost?TEXT("true"):TEXT("false"),LeastGuestBoost);
         const int32 LanPort=GetGameInstance<UCircuitSession>()->DiscoveredPort;
         if(LanPort)Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"discoveredGamePort\":%d}"),LanPort);
         FFileHelper::SaveStringToFile(Record,*FPaths::Combine(Dir,TEXT("guest.json")));TestWrote=true;

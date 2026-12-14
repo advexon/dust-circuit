@@ -292,6 +292,7 @@ void ACircuitField::Tick(float Dt)
 {
     Super::Tick(Dt);
     TickBlast(Dt);
+    if(!Jets.IsEmpty()) TickJets(Dt);
     TickParticles(Dt);
     TickFragments(Dt);
     if(!Wind.IsEmpty()) TickClimate();

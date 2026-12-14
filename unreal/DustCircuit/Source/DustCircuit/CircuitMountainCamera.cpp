@@ -1,4 +1,5 @@
 #include "CircuitMountainCamera.h"
+#include "CircuitOnline.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -44,6 +45,7 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
     }
     if(Followed.Get()!=Car) {
         Followed=Car;
+        BoostLens=0.f;
         Rear.Reset();
         BonnetLens.Reset();
         LastRise=0.;
@@ -69,6 +71,20 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
         }
     }
     ApplyMouseLook(Target.POV,Car,Chase);
+
+    // A small reversible lens change only. Preserve the player's aim and
+    // respect their camera motion setting, including on a spectated car.
+    bool Accelerating=false;
+    if(const auto* Race=GetWorld()->GetAuthGameMode<ACircuitRoyale>()){
+        if(const auto* Rig=Race->Rigs.FindByPredicate([Car](const FCircuitRig& R){return R.Car.Get()==Car;}))
+            Accelerating=Rig->BoostActive;
+    } else if(const auto* State=GetWorld()->GetGameState<ACircuitOnlineState>()){
+        if(const auto* Rig=State->Drivers.FindByPredicate([Car](const FOnlineRig& R){return R.Car.Get()==Car;}))
+            Accelerating=(Rig->Boost&FOnlineRig::Active)!=0;
+    }
+    BoostLens=FMath::FInterpTo(BoostLens,Accelerating?1.f:0.f,Dt,Accelerating?5.f:3.6f);
+    if(const auto* Driver=Cast<ACircuitDriver>(GetOwningPlayerController()))
+        Target.POV.FOV+=(Chase?4.f:2.f)*Driver->ImpactScale()*BoostLens;
 
     if(!MeasureCamera || !Mountain || !Chase) return;
     const FVector CameraPos=Target.POV.Location;

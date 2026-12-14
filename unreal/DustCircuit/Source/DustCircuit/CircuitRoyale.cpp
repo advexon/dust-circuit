@@ -231,6 +231,7 @@ void ACircuitRoyale::BeginPlay()
         CheckBriefing=FParse::Param(FCommandLine::Get(),TEXT("CircuitBriefingCheck"));
         CheckMouse=FParse::Param(FCommandLine::Get(),TEXT("CircuitMouseCheck"));
         CheckHandling=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitHandlingCheck"));
+        CheckBoost=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitBoostCheck"));
         CheckDriveAudio=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitDriveAudioCheck"));
         CheckCrashes=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitCollisionCheck"));
         CheckScenery=GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("CircuitSceneryCheck"));
@@ -597,6 +598,7 @@ void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamag
     if(R.BodyDamage.IsValid()) R.BodyDamage->SetHull(R.Hull);
     if(Cause!=ECircuitDamageCause::Storm) R.DamageCue.Set(Clock,Cause,Incoming);
     if(R.Hull>0) return;
+    R.BoostActive=R.BoostRequest=false;
     R.Place=AliveCount--;
     if(--MembersAlive[R.Team]==0) {
         TeamPlace[R.Team]=TeamsAlive--;
@@ -644,6 +646,7 @@ void ACircuitRoyale::Spectate(APlayerController* PC,bool Advance)
 void ACircuitRoyale::EndRound()
 {
     Stage=ECircuitStage::Results;
+    for(auto& Rig:Rigs) Rig.BoostActive=Rig.BoostRequest=false;
     for(auto& Rig:Rigs) if(Rig.DriveAudio.IsValid()) Rig.DriveAudio->StopDriving();
     ShowAtlas=false;
     UpdatePointerMode();
@@ -806,6 +809,7 @@ void ACircuitRoyale::Tick(float Dt)
     if(CheckCrashes){TickCrashCheck(Dt);return;}
     if(CheckScenery){TickSceneryCheck(Dt);return;}
     if(CheckHandling){TickHandlingCheck(Dt);return;}
+    if(CheckBoost){TickBoostCheck(Dt);return;}
     if(CheckDriveAudio){TickDriveAudioCheck(Dt);return;}
     if(IsPlaytest())
     {
@@ -910,6 +914,14 @@ void ACircuitRoyale::Tick(float Dt)
         auto* Remote=RemoteSeats.Find(I);
         if(Remote && Remote->IsValid()) ApplyRemoteInput(I,*Remote->Get());
         else if(I || IsPlaytest()) Drive(I,Dt);
+        if(!I) R.BoostRequest=!ShowAtlas && CastChecked<ACircuitDriver>(PC)->BoostHeld();
+        UpdateBoost(R,Dt);
+        if(!I && IsPlaytest() && !TookBoostShot && R.BoostActive && R.BoostRamp>.6f &&
+            PendingCaptures.IsEmpty() && !ShowAtlas)
+        {
+            TestCapture(TEXT("boost"));
+            TookBoostShot=true;
+        }
         if(I==0)
         {
             Lock=AimTarget(0,20,6900);

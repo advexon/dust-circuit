@@ -28,12 +28,14 @@ UCircuitDriveAudio::UCircuitDriveAudio()
     PrimaryComponentTick.TickInterval=1.f/30.f;
     const TCHAR* Names[]={TEXT("S_EngineIdle"),TEXT("S_EngineLoad"),TEXT("S_TireSandRoll"),TEXT("S_TireSnowRoll"),
         TEXT("S_TirePavementRoll"),TEXT("S_TireSandSlide"),TEXT("S_TireSnowSlide"),TEXT("S_TirePavementSlide")};
-    static_assert(UE_ARRAY_COUNT(Names)==VoiceCount);
+    static_assert(UE_ARRAY_COUNT(Names)==Intake);
     for(const auto* Name:Names){
         const FString Path=FString(TEXT("/Game/DustCircuit/DrivingAudio/"))+Name;
         ConstructorHelpers::FObjectFinder<USoundWave> Clip(*Path);
         Clips.Add(Clip.Object);
     }
+    // Reuse this seamless broadband noise bed through a separate bandpass.
+    Clips.Add(Clips[SandSlide].Get());
     static ConstructorHelpers::FObjectFinder<USoundWave> Shift(TEXT("/Game/DustCircuit/DrivingAudio/S_EngineShift"));
     ShiftClip=Shift.Object;
     Attenuation=CreateDefaultSubobject<USoundAttenuation>(TEXT("BuggyAttenuation"));
@@ -86,6 +88,8 @@ void UCircuitDriveAudio::StopVoices()
     InRange=false;
     LastForwardGear=0;
     ShiftDip=0.f;
+    Pressure=0.f;
+    BoostDemand=0.f;
 }
 
 void UCircuitDriveAudio::StopDriving()
@@ -119,10 +123,16 @@ void UCircuitDriveAudio::MixVoice(EVoice Slot,float Volume,float Pitch,float Ble
         Voice->bAutoDestroy=false;
         Voice->bStopWhenOwnerDestroyed=true;
         Voice->SetupAttachment(GetOwner()->GetRootComponent());
-        Voice->SetRelativeLocation(Slot<=Load ? FVector(-70,0,68) : FVector(0,0,25));
+        Voice->SetRelativeLocation(Slot<=Load || Slot==Intake ? FVector(-70,0,68) : FVector(0,0,25));
         Voice->AttenuationSettings=Attenuation;
         Voice->SetSound(Clips[Slot]);
         Voice->RegisterComponent();
+        if(Slot==Intake){
+            Voice->SetHighPassFilterEnabled(true);
+            Voice->SetHighPassFilterFrequency(720.f);
+            Voice->SetLowPassFilterEnabled(true);
+            Voice->SetLowPassFilterFrequency(4850.f);
+        }
     }
     Voice->SetVolumeMultiplier(Gain);
     Voice->SetPitchMultiplier(Pitch);
@@ -164,10 +174,17 @@ void UCircuitDriveAudio::TickComponent(float Dt,ELevelTick Type,FActorComponentT
     LoadAmount=FMath::Lerp(LoadAmount,State.Throttle/255.f,Blend);
     const float LoadBand=FMath::SmoothStep(1250.f,2550.f,Rpm);
     const float Torque=1.f-.43f*ShiftDip;
+    // Build pressure with the engine. When the driver lifts, let the intake
+    // vent briefly while the engine note drops back towards its measured RPM.
+    Pressure=FMath::Lerp(Pressure,BoostDemand,1.f-FMath::Exp(-Dt*(BoostDemand>Pressure?7.f:10.f)));
+    const float Vent=FMath::Max(0.f,Pressure-BoostDemand);
+    const float Flow=FMath::Clamp(State.SpeedCm/3200.f,0.f,1.f);
+    MixVoice(Intake,Perspective*(.28f*Pressure+.34f*Vent),
+        .65f+.45f*Pressure+.26f*Flow+.22f*Vent,Blend);
     MixVoice(Idle,Perspective*(.43f+.13f*LoadAmount)*FMath::Sqrt(1.f-LoadBand)*Torque,
         FMath::Clamp(Rpm/1200.f,.60f,2.25f),Blend);
-    MixVoice(Load,Perspective*(.32f+.45f*LoadAmount)*FMath::Sqrt(LoadBand)*Torque,
-        FMath::Clamp(Rpm/3600.f,.35f,1.85f),Blend);
+    MixVoice(Load,Perspective*(.32f+.45f*LoadAmount+.12f*Pressure)*FMath::Sqrt(LoadBand)*Torque,
+        FMath::Clamp(Rpm/3600.f,.35f,1.85f)*(1.f+.085f*Pressure),Blend);
     const float Speed=State.SpeedCm*.036f;
     const float Rolling=FMath::Sqrt(FMath::Clamp((Speed-1.f)/53.f,0.f,1.f))*(State.Contact/255.f);
     const float Slip=State.Slip/255.f;

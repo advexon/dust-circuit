@@ -37,6 +37,8 @@ public:
     void Sample(UChaosWheeledVehicleMovementComponent& Wheels,int32 Venue,float Speed,
         float Contact,float Coverage,float Slip);
     void StopDriving();
+    void SetBoost(float Strength) { BoostDemand=Strength; }
+    float LooseContact() const { return (State.Contact/255.f)*(State.Snow ? 1.f : 1.f-State.HardSurface/255.f); }
     float VoiceGain(int32 Index) const;
     float VoicePitch(int32 Index) const;
     bool IsVoicePlaying(int32 Index) const;
@@ -45,7 +47,7 @@ public:
     virtual void TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction* Tick) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 private:
-    enum EVoice { Idle, Load, SandRoll, SnowRoll, PavementRoll, SandSlide, SnowSlide, PavementSlide, VoiceCount };
+    enum EVoice { Idle, Load, SandRoll, SnowRoll, PavementRoll, SandSlide, SnowSlide, PavementSlide, Intake, VoiceCount };
     UPROPERTY(Replicated) FCircuitDriveSoundState State;
     UPROPERTY() TArray<TObjectPtr<USoundWave>> Clips;
     UPROPERTY() TObjectPtr<USoundWave> ShiftClip;
@@ -54,6 +56,7 @@ private:
     float Gains[VoiceCount]{};
     float Pitches[VoiceCount]{};
     float Rpm=1200.f, LoadAmount=0.f, ShiftDip=0.f;
+    float BoostDemand=0.f, Pressure=0.f;
     int32 LastForwardGear=0, Shifts=0;
     bool InRange=false;
     void MixVoice(EVoice Slot,float Volume,float Pitch,float Blend);

@@ -24,6 +24,7 @@ private:
     bool MountainLevel=false, CheckedLevel=false, MeasureCamera=false;
     TWeakObjectPtr<UStaticMeshComponent> Terrain;
     TWeakObjectPtr<AActor> Followed;
+    float BoostLens=0.f;
     TWeakObjectPtr<UCameraComponent> Rear;
     TWeakObjectPtr<UCameraComponent> BonnetLens;
     double LastRise=0, MinClearance=DBL_MAX, MinBodyRange=DBL_MAX;

@@ -74,7 +74,7 @@ def archive(report_dir, destination, result):
                   lastHit=round(report["lastCombatAt"], 2), gridSpan=round(report["spawnSpanM"], 1),
                   surgeWarning=round(report["duelWarningAt"], 2), surgeStarted=round(report["duelSurgeAt"], 2),
                   stormScheduleSeconds=round(report["stormScheduleSeconds"], 2))
-    for scene in ("menu", "grid-reveal", "drive", "rally", "surge", "atlas", "result", "replay"):
+    for scene in ("menu", "grid-reveal", "drive", "boost", "rally", "surge", "atlas", "result", "replay"):
         source = report_dir / (scene + ".png")
         if source.is_file():
             with Image.open(source) as image:

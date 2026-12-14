@@ -185,6 +185,7 @@ void ACircuitRoyale::CheckPickups(int32 Id)
         if(C.AtDepot) ++R.DepotBoxes;
         if(C.AtRally) ++R.RallyBoxesBroken;
         ++R.BoxesBroken; R.PeakSlots=FMath::Max(R.PeakSlots,R.Occupied());R.Granted[int(Kind)]+=Amount;
+        if(!C.IsSalvage) R.BoostFromLoot+=R.AddBoost(15.f);
         if(Kind==ECacheGear::Repeater){++R.GunPickups;R.GunReceived+=Amount;}
         if(Kind==ECacheGear::MissilePod){++R.PodPickups;R.MissilesReceived+=Amount;}
         if(Kind!=ECacheGear::Repair) SyncLootMounts(R);

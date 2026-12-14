@@ -6,6 +6,9 @@
 
 class UProceduralMeshComponent;
 class UInstancedStaticMeshComponent;
+class AWheeledVehiclePawn;
+class UCircuitDriveAudio;
+class UCircuitBodyDamage;
 struct FCircuitZone;
 
 UENUM()
@@ -53,6 +56,8 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void TireWakes(const TArray<FTireWake>& Events);
     UFUNCTION(NetMulticast,Unreliable) void CrateImpact(FVector_NetQuantize GroundPoint, FVector_NetQuantize Velocity);
     int32 RenderedTireClouds = 0, RenderedCrates = 0;
+    void BoostWake(AWheeledVehiclePawn* Car,float Strength);
+    int32 RenderedBoostFrames=0;
     UFUNCTION(NetMulticast,Unreliable) void RocketTrail(FVector_NetQuantize Tail,FVector_NetQuantize Nose);
     int32 VisibleWeaponKicks=0, RestoredWeaponKicks=0, UnresolvedWeaponKicks=0;
     uint8 VisibleWeaponKinds=0;
@@ -112,6 +117,21 @@ private:
     TArray<FTornWheel> TornWheels;
     void ThrowEmbers(FVector P,FVector N,int32 Count,float Speed);
     void TickBlast(float Dt);
+    struct FBoostJet
+    {
+        TWeakObjectPtr<AWheeledVehiclePawn> Car;
+        TWeakObjectPtr<UProceduralMeshComponent> Mesh;
+        TWeakObjectPtr<UCircuitDriveAudio> Audio;
+        TWeakObjectPtr<UCircuitBodyDamage> Body;
+        float Power=0, Target=0, NextWake=0;
+        uint64 LastDriven=0;
+    };
+    TArray<FBoostJet> Jets;
+    TArray<FVector> JetVertices;
+    TArray<FColor> JetColors;
+    TArray<int32> JetTriangles;
+    void TickJets(float Dt);
+    void DrawJets(FBoostJet& Jet,float Time);
     void PlayImpactSound(USoundBase* Cue,FVector P,float Gain,float Pitch);
     struct FCloud { FVector Origin, Drift; FColor Tint; float Age, Life, Radius, Opacity, Angle; bool Fire=false; };
     struct FChip { FVector Start, Velocity; FRotator Spin; float Age; };

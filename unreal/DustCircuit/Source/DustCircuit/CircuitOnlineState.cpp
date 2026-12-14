@@ -25,6 +25,10 @@ void ACircuitOnlineState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 void ACircuitOnlineState::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if(GetNetMode()==NM_Client && Field.IsValid() && Stage==uint8(ECircuitStage::Racing))
+        for(const auto& D:Drivers)
+            if((D.Boost&FOnlineRig::Active) && D.Hull>0 && IsValid(D.Car.Get()))
+                Field->BoostWake(D.Car.Get(),1.f);
     if(GetNetMode()==NM_Standalone || GetWorld()->GetTimeSeconds()<PublishAt) return;
     PublishAt=GetWorld()->GetTimeSeconds()+.1f;
     if(auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>()){
@@ -39,6 +43,9 @@ void ACircuitOnlineState::Tick(float Dt)
         for(int I=0;I<Drivers.Num();++I){
             auto& D=Drivers[I];const auto& R=G->Rigs[I];
             D.Car=R.Car.Get();D.Name=R.Name;D.Team=R.Team;D.Hull=R.Hull;D.Kills=R.Kills;D.Place=R.Place;
+            D.Boost=FMath::RoundToInt(R.BoostCharge) |
+                (R.BoostActive && R.Alive() && G->Stage==ECircuitStage::Racing?FOnlineRig::Active:0) |
+                (R.BoostLocked?FOnlineRig::LockedOut:0);
             D.EliminatedAt=R.EliminatedAt;
             D.EliminatedBy=R.EliminatedBy;
             if(G->Stage==ECircuitStage::Results) D.FinalMetres=FMath::RoundToInt(R.DistanceDriven*.01f);
@@ -64,6 +71,9 @@ void ACircuitOnlineState::RefreshDisplay()
         const auto& D=Drivers[I];auto& R=DisplayRigs[I];R.Car=D.Car;R.Name=D.Name;R.Team=D.Team;
         R.EliminatedAt=D.EliminatedAt;
         R.EliminatedBy=D.EliminatedBy;
+        R.BoostCharge=D.Boost&255;
+        R.BoostActive=(D.Boost&FOnlineRig::Active)!=0;
+        R.BoostLocked=(D.Boost&FOnlineRig::LockedOut)!=0;
         R.DistanceDriven=D.FinalMetres*100.f;
         R.Hull=D.Hull;R.Kills=D.Kills;R.Place=D.Place;R.Shots=D.Shots;R.Hits=D.Hits;R.BoxesBroken=D.Boxes;R.Selected=D.Selected;
         const uint16 Slots[]={D.Slot0,D.Slot1,D.Slot2};

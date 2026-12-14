@@ -2,6 +2,7 @@
 #include "CircuitInterface.h"
 #include "CircuitRaceView.h"
 #include "CircuitOnline.h"
+#include "CircuitPractice.h"
 #include "CanvasItem.h"
 #include "GlobalRenderResources.h"
 #include "Engine/Canvas.h"
@@ -71,16 +72,57 @@ void ACircuitHUD::DrawInstruments(const FCircuitRaceView& Race,float S)
         const float Limit=Wheels->GetEngineMaxRotationSpeed();
         if(Limit>0) Rpm=FMath::Clamp(Wheels->GetEngineRotationSpeed()/Limit,0.f,1.f);
     }
-    // A single canvas batch draws the smoked dial, graduated rev band and shift mark.
+    const bool ShowBoost=!IsA<ACircuitPracticeHUD>();
+    const bool Boosting=ShowBoost && Rig.BoostActive;
+    // Draw the charge cells, dial and shift mark in the same canvas batch.
     const FVector2D Center(L+Hub,T+Hub);
     TArray<FCanvasUVTri> Mesh;
-    Mesh.Reserve(280);
+    Mesh.Reserve(336);
     auto Triangle=[&](FVector2D A,FVector2D B,FVector2D C,FLinearColor Ink) {
         auto& Tri=Mesh.AddDefaulted_GetRef();
         Tri.V0_Pos=A*S; Tri.V1_Pos=B*S; Tri.V2_Pos=C*S;
         Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
         Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Ink;
     };
+    if(ShowBoost) {
+        // Spectators see the watched car's energy, without an input prompt.
+        const bool OwnCar=Live && Race.Watched==Race.LocalId;
+        const bool Locked=Rig.BoostLocked;
+        const float Charge=FMath::Clamp(Rig.BoostCharge,0.f,100.f);
+        const auto Accent=Locked?Amber:Ice;
+        constexpr float Row=-33.f;
+        DrawScrim({L,T+Row},{Fascia+Span,28},S,Boosting?Color(0x123b50,.97f):Glass,Glass,true);
+        Box(0,Row,3,28,Accent);
+        if(OwnCar) {
+            Box(8,Row+4,44,20,Boosting?Ice:Rail);
+            Label(Pad?TEXT("L3"):TEXT("SHIFT"),30,Row+6,13,Boosting?Carbon:Paper,TEXT("Bold"),.5f);
+        }
+        const auto Caption=Locked?TEXT("CHARGING"):Boosting?TEXT("BOOSTING"):TEXT("BOOST");
+        Label(Caption,OwnCar?59:10,Row+5,14,Boosting?Paper:Accent,TEXT("Bold Italic"));
+        Label(FString::Printf(TEXT("%d%%"),FMath::FloorToInt(Charge)),Fascia+Span-8,Row+3,18,
+            Locked?Amber:Paper,TEXT("Bold Italic"),1);
+
+        // Four groups of four. The first gap marks the restart threshold.
+        const float Start=OwnCar?135.f:89.f;
+        const float Pitch=(274.f-Start)/16.f;
+        const auto Empty=Color(Contrast?0x40525b:0x33454e);
+        const auto Cell=[&](float X,float Width,FLinearColor Tint) {
+            const FVector2D A(L+X,T+Row+20),B=A+FVector2D(4,-12),Edge(Width,0);
+            Triangle(A,B,B+Edge,Tint);
+            Triangle(A,B+Edge,A+Edge,Tint);
+        };
+        for(int I=0;I<16;++I) {
+            const float X=Start+Pitch*I;
+            const float Width=Pitch-(I%4==3?3.5f:1.6f);
+            const float Fill=FMath::Clamp(Charge*.16f-I,0.f,1.f);
+            if(Fill<1) Cell(X,Width,Empty);
+            if(Fill>0) Cell(X,Width*Fill,Boosting && Fill<1?Paper:Accent);
+        }
+        if(Locked) {
+            const FVector2D Tip(L+Start+Pitch*4+2,T+Row+8);
+            Triangle(Tip+FVector2D(-4,-5),Tip+FVector2D(4,-5),Tip,Amber);
+        }
+    }
     auto Unit=[](double Degrees) {
         double Sin,Cos;
         FMath::SinCos(&Sin,&Cos,FMath::DegreesToRadians(Degrees));
@@ -100,7 +142,8 @@ void ACircuitHUD::DrawInstruments(const FCircuitRaceView& Race,float S)
         const auto& A=RimTable[I];
         const auto& B=RimTable[I+1];
         Triangle(Center,Center+A*63.,Center+B*63.,Glass);
-        Band(A,B,63.,64.,Rim);
+        if(Boosting) Band(A,B,62.,65.,Ice);
+        else Band(A,B,63.,64.,Rim);
     }
     for(int I=0;I<32;++I){
         const auto A=Unit(-136.+8.5*I),B=Unit(-129.2+8.5*I);
@@ -114,7 +157,7 @@ void ACircuitHUD::DrawInstruments(const FCircuitRaceView& Race,float S)
     FCanvasTriangleItem Gauge(Mesh,GWhiteTexture);
     Gauge.BlendMode=SE_BLEND_Translucent;
     Canvas->DrawItem(Gauge);
-    Label(FString::FromInt(Speed),Hub-1,31,48,Paper,TEXT("Bold Italic"),.5f);
+    Label(FString::FromInt(Speed),Hub-1,31,48,Boosting?Ice:Paper,TEXT("Bold Italic"),.5f);
     Label(TEXT("KM/H"),Hub,80,12,Muted,TEXT("Bold"),.5f);
     const FString GearText=Gear<0?FString(TEXT("R")):Gear>0?FString::FromInt(Gear):FString(TEXT("N"));
     Box(Hub-13,99,26,22,Rpm>.87f?Danger:Amber);
@@ -224,7 +267,12 @@ void ACircuitHUD::DrawPausePanel(ACircuitDriver& Driver,bool InMenu,float S)
         PanelButton(TEXT("ApplyDisplay"),TEXT("Apply display"),Pad?TEXT("A"):TEXT("ENTER"),{L+26,T+499},{243,39},S);
         if(Driver.FocusedOption()==TEXT("ApplyDisplay")) Box(26,540,243,2,Amber);
     }
-    Label(Pad?TEXT("D-pad  Move / adjust     A  Select"):TEXT("↑ ↓  Select     ← →  Adjust     Enter  Select"),567,424,15,Muted);
+    if(!IsA<ACircuitPracticeHUD>()) {
+        Label(Pad?TEXT("L3 (left stick)"):TEXT("Shift"),567,411,16,Paper,TEXT("Bold"));
+        Label(TEXT("Hold to boost"),694,411,16,Ice);
+        Label(TEXT("Drifts and loot recharge boost faster."),567,440,15,Muted);
+    }
+    Label(Pad?TEXT("D-pad  Move / adjust     A  Select"):TEXT("↑ ↓  Select     ← →  Adjust     Enter  Select"),567,478,15,Muted);
     Box(26,548,848,1,Rail);
     auto Action=[&](FName Id,const FString& Title,const FString& Key,float X,float Width,bool Primary=false){
         PanelButton(Id,Title,Key,{L+X,T+568},{Width,43},S,Primary);

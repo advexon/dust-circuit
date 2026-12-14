@@ -95,6 +95,11 @@ struct FCircuitRig
     TArray<float> AppliedGrip;
     float LastContactTime = -1, AirDescent = 0, ContactGrip = 1;
     float RearSlide = 0, LooseDrag = 0;
+    bool BoostRequest=false, BoostActive=false, BoostLocked=false;
+    float BoostCharge=100.f, BoostRamp=0.f, BoostReadyAt=0.f;
+    int32 BoostStarts=0;
+    float BoostSeconds=0.f, BoostSpent=0.f, BoostFromRoad=0.f, BoostFromDrift=0.f, BoostFromLoot=0.f;
+    float AddBoost(float Points);
     FString LootMessage;
     bool Alive() const { return Hull > 0 && Car.IsValid(); }
     FVector Position() const;
@@ -239,6 +244,9 @@ private:
     UPROPERTY() TObjectPtr<UStaticMesh> RocketModel;
     UPROPERTY() TObjectPtr<UStaticMesh> CrateModel;
     void SampleTires();
+    void UpdateBoost(FCircuitRig& Rig,float Dt);
+    void TickBoostCheck(float Dt);
+    bool CheckBoost=false, TookBoostShot=false;
     float LastTireSample = -1, NextWakeAt = 0;
     int32 TireSamples = 0, RoadContacts = 0, LooseContacts = 0, HardLandings = 0;
     float LowestGrip = 1.f, HighestGrip = 0;

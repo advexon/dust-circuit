@@ -118,6 +118,7 @@ void ACircuitRoyale::ApplyRemoteInput(int32 Id,ACircuitOnlineDriver& Guest)
     if(!Move) return;
     const bool Fresh=FPlatformTime::Seconds()-Guest.LastInput<.45;
     const uint8 Flags=Fresh?Guest.DriveFlags:0;
+    R.BoostRequest=(Flags&32)!=0;
     Move->SetThrottleInput((Flags&1)?1.f:(Fresh?Guest.PadThrottle/255.f:0.f));
     Move->SetBrakeInput((Flags&2)?1.f:(Fresh?Guest.PadBrake/255.f:0.f));
     const float KeyboardSteer=((Flags&8)?1.f:0.f)-((Flags&4)?1.f:0.f);

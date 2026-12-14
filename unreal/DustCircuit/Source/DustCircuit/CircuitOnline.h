@@ -14,6 +14,9 @@ struct FOnlineRig
     UPROPERTY() FString Name;
     UPROPERTY() int32 Team=0;
     UPROPERTY() float Hull=100;
+    // Whole percentage in the low byte. Two flag bits share the same update.
+    UPROPERTY() uint16 Boost=100;
+    static constexpr uint16 Active=0x100, LockedOut=0x200;
     UPROPERTY() float EliminatedAt=-1.f;
     UPROPERTY() FString EliminatedBy;
     UPROPERTY() int32 FinalMetres=0;
@@ -168,6 +171,8 @@ private:
     double TestResultsSince=0;
     int32 TestTicks=0, PeakHumans=0;
     float TestDistance=0;
+    bool SawGuestBoost=false;
+    int32 LeastGuestBoost=100;
     FVector TestStart=FVector::ZeroVector;
     bool TestSquadPressed=false, TestSquadReleased=false, SawSquadOrder=false;
     bool TestWrote=false, CapturedGuest=false;

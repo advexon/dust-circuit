@@ -12,7 +12,7 @@ DISTRICTS = ("CinderBasin", "WhiteoutRelay", "TidebreakPort", "EmberCaldera", "T
 FORMATS = ("solo", "duos", "5v5")
 
 
-def run(executable, editor, arena, mode, seed, visible, guests, width, height, port=0, verify_combat=False, discover=False, verify_damage=False, verify_squad=False, verify_weapons=False, bot_difficulty=None, verify_liveries=False):
+def run(executable, editor, arena, mode, seed, visible, guests, width, height, port=0, verify_combat=False, discover=False, verify_damage=False, verify_squad=False, verify_weapons=False, bot_difficulty=None, verify_liveries=False, verify_boost=False):
     run_id = "Online-" + uuid4().hex[:8]
     root = PROJECT / "Saved/QAProfiles" / run_id
     root.mkdir(parents=True)
@@ -66,6 +66,8 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
             role = "guest" if index == 0 else f"guest-{index+1}"
             address = "-CircuitFindLan" if discover else f"-CircuitJoin=127.0.0.1:{port}"
             options = [address, "-CircuitGuestCheck"]
+            if verify_boost and index==0:
+                options.append("-CircuitBoostCheck")
             if verify_liveries:
                 options.append("-CircuitNetworkLiveries")
             if verify_squad and index == 0:
@@ -94,6 +96,9 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
                 assert guest["sawSquadRally"] == same_team, (guest["seat"], same_team, guest["sawSquadRally"])
         seat = client["seat"]
         standings = server["standings"]
+        if verify_boost:
+            assert standings[seat]["boostSeconds"]>0 and standings[seat]["boostSpent"]>0, standings[seat]
+            assert client["sawGuestBoost"] and client["leastGuestBoost"]<100, client
         if verify_liveries:
             assert standings[0]["livery"] == 1 and all(r["liveryVisible"] for r in standings), standings
             for guest in clients:
@@ -179,8 +184,9 @@ if __name__ == "__main__":
     cli.add_argument("--verify-squad",action="store_true",help="Send a team rally from the guest and verify authoritative replication")
     cli.add_argument("--verify-weapons",action="store_true",help="Require standard and looted weapon events on resolved local and guest render components")
     cli.add_argument("--verify-liveries", action="store_true", help="Check two independent paint preferences on the actual host and guest chassis")
+    cli.add_argument("--verify-boost", action="store_true", help="Request boost from the guest and check host spending and replicated charge")
     opts = cli.parse_args()
     if not 0 <= opts.port <= 65535:
         cli.error("--port must be between 0 and 65535")
-    run(opts.exe.resolve(), opts.editor, opts.arena, opts.mode, opts.seed, opts.visible, opts.guests, opts.width, opts.height, opts.port, opts.verify_combat, opts.discover, opts.verify_damage, opts.verify_squad, opts.verify_weapons, opts.bot_difficulty, opts.verify_liveries)
+    run(opts.exe.resolve(), opts.editor, opts.arena, opts.mode, opts.seed, opts.visible, opts.guests, opts.width, opts.height, opts.port, opts.verify_combat, opts.discover, opts.verify_damage, opts.verify_squad, opts.verify_weapons, opts.bot_difficulty, opts.verify_liveries, opts.verify_boost)
 

@@ -28,6 +28,7 @@ public:
     bool HighContrast() const { return Contrast; }
     float ImpactScale() const { return ShakeLevel*.5f; }
     bool UsingGamepad() const { return LastDeviceWasPad; }
+    bool BoostHeld() const;
     void MarkInputDevice(const FInputKeyParams& Params);
     void RunMenuCheck();
     FString QualityLabel() const;

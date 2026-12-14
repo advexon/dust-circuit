@@ -493,6 +493,13 @@ void ACircuitRoyale::WriteReport() const
         C->SetNumberField(TEXT("treeContacts"),R.TreeContacts);
         C->SetNumberField(TEXT("treeBreaks"),R.TreeBreaks);
         C->SetNumberField(TEXT("rockContacts"),R.RockContacts);
+        C->SetNumberField(TEXT("boostStarts"),R.BoostStarts);
+        C->SetNumberField(TEXT("boostSeconds"),R.BoostSeconds);
+        C->SetNumberField(TEXT("boostLeft"),R.BoostCharge);
+        C->SetNumberField(TEXT("boostSpent"),R.BoostSpent);
+        C->SetNumberField(TEXT("boostFromRoad"),R.BoostFromRoad);
+        C->SetNumberField(TEXT("boostFromDrift"),R.BoostFromDrift);
+        C->SetNumberField(TEXT("boostFromLoot"),R.BoostFromLoot);
         C->SetNumberField(TEXT("botDecisions"),R.BotDecisions);
         C->SetNumberField(TEXT("botDecisionSeconds"),R.BotDecisionSeconds);
         C->SetNumberField(TEXT("botFirstShots"),R.BotFirstShots);
