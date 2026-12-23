@@ -2,6 +2,52 @@
 
 Dust Circuit is a PC vehicle battle royale with offline play and direct-connect online multiplayer. The native Windows edition runs on Unreal Engine 5.5 and fields ten buggies across eight battlegrounds. Choose Solo, five Duos, or two teams of five. The WebView2 companion edition adds a garage and a four-event Circuit Tour.
 
+## Windows 0.26.2
+
+The match replay in the race report has a new map. It frames the roads instead of the empty land around them, names every landmark and shades the storm red. Drivers are arrows that face the way they are driving, your route brightens towards the end, and separate markers show your start, your eliminations, your crash and where other drivers went out. The replay, full map and menu map now use simplified charts with layered terrain colours, without the specks of single trees and rocks.
+
+[Windows playtests](output/pc-0.26.2/PLAYTEST.md)
+
+## Windows 0.26.1
+
+The minimap has been redesigned. Every district has a new chart drawn from the actual map: roads, yards, buildings, woods, rocks and contours, with Whiteout Relay's frozen lakes and Ember Caldera's lava. The dial has smooth edges at every resolution, a slimmer frame with a north marker, clearer icons for crates, allies and rivals, a map pin for your destination and a red wash over the storm. Zooming now glides between the 250 m and 600 m views. The full map, menu map and match replay use the same charts.
+
+[Windows playtests](output/pc-0.26.1/PLAYTEST.md)
+
+## Windows 0.26.0
+
+Four districts have been rebuilt around a landmark. Ember Caldera sits below an erupting volcano, with lava running through cracks in the ground. Tidebreak Port has a working quay with ship cranes, moored container ships, open sea and rain. Cinder Basin is ringed by sandstone mesas and arches at sunset. Whiteout Relay has frozen lakes under a low winter sun. The new scenery is outside the arena, so routes and cover are unchanged.
+
+Matches are now framed like a broadcast. A short flyover introduces the district and your buggy before the lights, your own wreck burns on screen when you are eliminated, and a slow-motion shot shows the winner before the race report. Press Space or Enter to skip the introduction in an offline match, or E to leave the wreck. Turning off camera shake goes straight to the start lights and shows the elimination and winner titles without the camera moves.
+
+[Windows playtests](output/pc-0.26/PLAYTEST.md)
+
+## Windows 0.25.1
+
+Choosing a district or pinning a landmark while **Surprise me** is spinning now keeps your choice. Deploying, hosting or opening Driving School mid-spin uses the district the draw lands on. Turning off camera shake now also calms the opening title and the starting-point search. Moved crates no longer land on steep banks.
+
+[Windows playtests](output/pc-0.25.1/PLAYTEST.md)
+
+## Windows 0.25.0
+
+Every race now starts somewhere new. Your starting point, the direction you face, the rivals and where they begin, the final circle and about a third of the roadside crates change from match to match. The game also remembers your last three starts in each district and avoids them. Teams stay spread out, so a random start is never on top of a rival.
+
+Loading screens now run as one animation. The district photograph wipes in, the road network draws itself and a marker searches the map before settling on your starting point. The card then wipes away to the race.
+
+The garage menu moves with your choices. District photographs crossfade, the map redraws its roads and the format highlight slides. **Surprise me** (R, or View on a controller) picks a random district. Turning off camera shake replaces the wipes with plain fades and cuts.
+
+[Windows playtests](output/pc-0.25/PLAYTEST.md)
+
+## Windows 0.24.0
+
+Finished races now earn XP toward 50 driver levels. Three contracts on the briefing give each race a side goal and pay a bonus. The race report itemises what you earned. Results saved by earlier versions count toward your starting level.
+
+Combat is easier to read. Hits play a sound and show their damage, eliminations bring up a banner, and the screen edge warns of a critical hull. Shaded buildings and bodywork are brighter without changing the sky or sun.
+
+Options are split into Video, Audio, Driving and Controls, with new settings for brightness, field of view, look sensitivity, inverted look, mph and damage numbers. Leaving a race or quitting asks first. In an online race, Escape opens the options while the race continues.
+
+[Windows playtests](output/pc-0.24/PLAYTEST.md)
+
 ## Windows 0.23.0
 
 All eight districts have their own sun, sky and color grade. Clouds move over the course. The slopes show broken rock, snow pockets and eroded gullies. Tire tracks follow the rear wheels of the buggy you are watching and fade over six seconds. Slides leave darker marks.
@@ -74,7 +120,7 @@ Choose Factory, Foundry, Breakwater, Alpine or Night Signal in the district brie
 
 The buggy now revs under throttle and changes gear automatically at 4,300 RPM. Rolling tires and sliding tires have distinct sounds on sand, snow and pavement. Choose a district and match format in the briefing, then deploy your buggy. Driving School teaches crate pickups, inventory selection and firing a mounted weapon. During a match, the sound of a glancing hit, a heavy impact or a breaking crate helps identify what your buggy has struck. Adjust music and master volume separately in Options.
 
-[Windows player build](release/Dust-Circuit-PC-023-Windows.zip) · [Unreal project](unreal/DustCircuit/DustCircuit.uproject) · [Controls](unreal/DustCircuit/Tools/WINDOWS-QUICKSTART.txt) · [Hear sand, snow and pavement](output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg) · [Windows playtest](output/pc-0.15/PLAYTEST.md)
+[Windows player build](release/Dust-Circuit-PC-0262-Windows.zip) · [Unreal project](unreal/DustCircuit/DustCircuit.uproject) · [Controls](unreal/DustCircuit/Tools/WINDOWS-QUICKSTART.txt) · [Hear sand, snow and pavement](output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg) · [Windows playtest](output/pc-0.15/PLAYTEST.md)
 
 | Arena | Driving conditions |
 | --- | --- |
@@ -97,7 +143,7 @@ The pit includes a garage, driver records, three opponent difficulties, volume c
 
 ## Play on Windows
 
-Open the [Unreal Windows game](release/Dust-Circuit-PC-023/Windows/DustCircuit.exe) on the build PC. On another Windows PC, extract the full [Windows 0.23.0 ZIP](release/Dust-Circuit-PC-023-Windows.zip) and run `DustCircuit.exe`. Choose **Deploy** for offline play, **Host** to open a grid for friends, or **Join** to enter a host address. Choose from eight districts, including the 4 km mountain maps Granite Pass and Slate Highlands. Ten buggies compete using Chaos vehicle physics. In Solo, choose Easy, Medium or Hard opponents before deploying. The briefing remembers your last selection. Ram wooden supply crates to collect a random item, select one of three slots with keys 1 through 3 and right-click to use it. The left mouse button fires the standard gun and the scroll wheel selects stocked slots. Wreck crates carry the eliminated driver's remaining packs. Press V for the terrain chart. [Unreal project and controls](unreal/DustCircuit/README.md)
+Open the [Unreal Windows game](release/Dust-Circuit-PC-0262/Windows/DustCircuit.exe) on the build PC. On another Windows PC, extract the full [Windows 0.26.2 ZIP](release/Dust-Circuit-PC-0262-Windows.zip) and run `DustCircuit.exe`. Choose **Deploy** for offline play, **Host** to open a grid for friends, or **Join** to enter a host address. Choose from eight districts, including the 4 km mountain maps Granite Pass and Slate Highlands. Ten buggies compete using Chaos vehicle physics. In Solo, choose Easy, Medium or Hard opponents before deploying. The briefing remembers your last selection. Ram wooden supply crates to collect a random item, select one of three slots with keys 1 through 3 and right-click to use it. The left mouse button fires the standard gun and the scroll wheel selects stocked slots. Wreck crates carry the eliminated driver's remaining packs. Press V for the terrain chart. [Unreal project and controls](unreal/DustCircuit/README.md)
 
 Extract `release/Dust-Circuit-Windows.zip` and open `Dust Circuit.exe` inside the extracted folder. The x64 Windows executable opens a dedicated WebView2 game window and keeps its profile under `%LOCALAPPDATA%\Dust Circuit\Profile`. Moving the game folder preserves that profile. If the WebView2 runtime is unavailable, the launcher tries a local browser. You can also open `index.html` directly in a desktop browser with WebGL 2. The entire game runs locally. The Field Guide and `HOW-TO-PLAY.txt` cover the controls.
 

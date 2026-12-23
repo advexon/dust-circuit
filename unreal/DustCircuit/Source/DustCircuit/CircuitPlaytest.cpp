@@ -213,6 +213,8 @@ void ACircuitRoyale::TestBriefingInput()
 {
     static const bool CheckBotMenu=FParse::Param(FCommandLine::Get(),TEXT("CircuitBotMenuCheck"));
     if(CheckBotMenu) { TestBotMenuInput(); return; }
+    // Give a random district draw the time it needs to settle.
+    if(Rolling()) {MenuAge=.25f*BriefingTestStep;return;}
     if(MenuAge<.25f*(BriefingTestStep+1)) return;
     const int Index=BriefingTestStep++;
     if(Index<VenueCount()){
@@ -227,9 +229,21 @@ void ACircuitRoyale::TestBriefingInput()
     }
     switch(Step){
     case 7: TestClicksOK=TestClick(TEXT("Landmark_0")) && Waypoint==0 && TestClicksOK; break;
-    case 8: TestClicksOK=TestClick(TEXT("ClearPin")) && Waypoint==INDEX_NONE && TestClicksOK; break;
-    case 9: TestClicksOK=TestClick(*FString::Printf(TEXT("District_%d"),TestVenue)) && SelectedVenue==TestVenue && TestClicksOK; break;
-    case 10: TestClicksOK=TestClick(TEXT("Landmark_1")) && Waypoint==1 && TestClicksOK; break;
+    case 8: TestClicksOK=TestClick(TEXT("ClearPin")) && Waypoint==INDEX_NONE && TestClicksOK;
+        RolledFrom=SelectedVenue; TestClicksOK=TestClick(TEXT("RollDistrict")) && Rolling() && TestClicksOK; break;
+    case 9: {
+        TestClicksOK=SelectedVenue!=RolledFrom && TestClicksOK;
+        // Deploying mid-draw takes the drawn district, not whichever card is passing.
+        RolledFrom=SelectedVenue; RollVenue();
+        const int32 Drawn=(SelectedVenue+RollSteps)%VenueCount();
+        RollStarted-=.3; TickRoll(); FinishRoll();
+        TestClicksOK=SelectedVenue==Drawn && Drawn!=RolledFrom && !Rolling() && TestClicksOK;
+        // Clicking a card mid-draw keeps that card.
+        RollVenue();
+        TestClicksOK=TestClick(*FString::Printf(TEXT("District_%d"),TestVenue)) && SelectedVenue==TestVenue && !Rolling() && TestClicksOK;
+        break;
+    }
+    case 10: TestClicksOK=SelectedVenue==TestVenue && TestClick(TEXT("Landmark_1")) && Waypoint==1 && TestClicksOK; break;
     case 11: TestClicksOK=TestClick(*FString::Printf(TEXT("Format_%d"),TestFormat)) && int(Format)==TestFormat && TestClicksOK; break;
     case 12: TestCapture(TEXT("menu")); break;
     case 13: {
@@ -364,6 +378,9 @@ void ACircuitRoyale::WriteReport() const
         J->SetNumberField(TEXT("rallyXM"),Destination.X*.01);
         J->SetNumberField(TEXT("rallyYM"),Destination.Y*.01);
     }
+    J->SetNumberField(TEXT("movedStops"),MovedDepots);
+    J->SetNumberField(TEXT("finalXM"),Destination.X*.01);
+    J->SetNumberField(TEXT("finalYM"),Destination.Y*.01);
     J->SetNumberField(TEXT("rallyCrates"),RallyCrates);
     J->SetNumberField(TEXT("squadCalls"),SquadOrderCalls);
     J->SetNumberField(TEXT("squadCancels"),SquadOrderCancels);
@@ -521,6 +538,8 @@ void ACircuitRoyale::WriteReport() const
         C->SetNumberField(TEXT("occludedTargetsRejected"),R.CoverRejections);
         C->SetNumberField(TEXT("lastKnownPositionDecisions"),R.MemoryDecisions);
         C->SetNumberField(TEXT("heardShotDecisions"),R.HeardDecisions);
+        C->SetNumberField(TEXT("damageDealt"),R.DamageDealt);
+        C->SetNumberField(TEXT("survivedSeconds"),R.EliminatedAt>=0.f?R.EliminatedAt:Clock);
         C->SetNumberField(TEXT("kills"),R.Kills); C->SetNumberField(TEXT("shots"),R.Shots); C->SetNumberField(TEXT("hits"),R.Hits);
         C->SetNumberField(TEXT("gunPickups"),R.GunPickups); C->SetNumberField(TEXT("podPickups"),R.PodPickups);
         C->SetNumberField(TEXT("wreckPickups"),R.Salvaged); C->SetNumberField(TEXT("gunRoundsFired"),R.GunShots);
@@ -535,6 +554,21 @@ void ACircuitRoyale::WriteReport() const
     {
         auto C=MakeShared<FJsonObject>(); C->SetStringField(TEXT("eliminated"),E.Victim); C->SetStringField(TEXT("by"),E.Source);
         C->SetNumberField(TEXT("second"),E.Time); C->SetNumberField(TEXT("place"),E.Place); Events.Add(MakeShared<FJsonValueObject>(C));
+    }
+    if(const auto* Driver=GetWorld()->GetFirstPlayerController())
+        if(const auto* HUD=Cast<ACircuitHUD>(Driver->GetHUD())) {
+            J->SetNumberField(TEXT("strikesShown"),HUD->StrikesShown);
+            J->SetNumberField(TEXT("bannersShown"),HUD->BannersShown);
+        }
+    if(const auto* Session=GetGameInstance<UCircuitSession>()) {
+        const auto& Award=Session->LastAward;
+        auto Xp=MakeShared<FJsonObject>();
+        for(const auto& Line:Award.Lines) Xp->SetNumberField(Line.Label,Line.Xp);
+        J->SetObjectField(TEXT("award"),Xp);
+        J->SetNumberField(TEXT("awardTotal"),Award.Total);
+        J->SetNumberField(TEXT("xpBefore"),Award.Before);
+        J->SetNumberField(TEXT("xpAfter"),Award.After);
+        J->SetNumberField(TEXT("contractsCompleted"),Award.Completed.Num());
     }
     J->SetArrayField(TEXT("standings"),Cars); J->SetArrayField(TEXT("eliminations"),Events);
     FString S; TSharedRef<TJsonWriter<>> Writer=TJsonWriterFactory<>::Create(&S); FJsonSerializer::Serialize(J,Writer);
@@ -598,7 +632,13 @@ void ACircuitDriver::RunMenuCheck()
             if(auto* C=IConsoleManager::Get().FindConsoleVariable(TEXT("r.TranslucentLightingVolume"))) Data->SetNumberField(TEXT("translucentLightingVolume"),C->GetInt());
             FString S;auto W=TJsonWriterFactory<>::Create(&S);FJsonSerializer::Serialize(Data,W);
             FFileHelper::SaveStringToFile(S,*FPaths::Combine(ReportFolder(TEXT("MenuCheck")),TEXT("controls.json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-            Key(EKeys::Q,true);return false;
+            Key(EKeys::Q,true);
+            // Closing the game asks first. Accept with the key the prompt shows.
+            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,[this](float){
+                if(PendingPrompt()==ECircuitPrompt::Quit) InputKey(FInputKeyParams(EKeys::Enter,IE_Pressed,1.,false));
+                return false;
+            }),.5f);
+            return false;
         }}
         return true;
     }),.35f);

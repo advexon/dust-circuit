@@ -73,6 +73,8 @@ void ACircuitDriver::BeginPlay()
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitMenuCheck"))) RunMenuCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitDisplayCheck"))) RunDisplayCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitPreferencesCheck"))) RunPreferencesCheck();
+    if(FParse::Param(FCommandLine::Get(),TEXT("CircuitLeaveCheck"))) RunLeaveCheck();
+    if(GetNetMode()==NM_Client && FParse::Param(FCommandLine::Get(),TEXT("CircuitLiveMenuCheck"))) RunLiveMenuCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitControllerDriveCheck"))) RunControllerDriveCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitLookCheck"))) RunLookCheck();
     if(FParse::Param(FCommandLine::Get(),TEXT("CircuitLiveryCheck"))) RunLiveryCheck();
@@ -88,37 +90,91 @@ void ACircuitDriver::SetupInputComponent()
 }
 uint8 ACircuitDriver::WeaponButtons() const
 {
+    if(MenuOpen()) return 0;
     auto Pressed=[this](FKey Key){return IsInputKeyDown(Key) || WasInputKeyJustPressed(Key);};
     return (Pressed(EKeys::LeftMouseButton) ? Primary : 0)
         | (Pressed(EKeys::RightMouseButton) ? Loot : 0)
         | (Pressed(EKeys::F) ? Keyboard : 0);
 }
 
+void ACircuitDriver::RefreshPointer()
+{
+    // A guest's pointer follows MenuOpen() on its next tick.
+    if(auto* Game=GetWorld()->GetAuthGameMode<ACircuitRoyale>()) Game->UpdatePointerMode();
+}
 void ACircuitDriver::TogglePauseMenu()
 {
-    if(GetNetMode()!=NM_Standalone)return;
+    if(Prompt!=ECircuitPrompt::None){ResolvePrompt(false);return;}
     if(DisplayPreviewing()){FinishDisplay(false);return;}
-    const bool Opening=!IsPaused();
-    if(!SetPause(Opening))return;
-    if(Opening) {OptionCursor=0;ReadDisplay();}
-    if(auto* Game=GetWorld()->GetAuthGameMode<ACircuitRoyale>()) Game->UpdatePointerMode();
-    else {
-        bShowMouseCursor=Opening;bEnableClickEvents=Opening;bEnableMouseOverEvents=Opening;
-        if(Opening){FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false);SetInputMode(Mode);}
-        else SetInputMode(FInputModeGameOnly());
-    }
+    const bool Opening=!MenuOpen();
+    if(GetNetMode()==NM_Standalone) {
+        if(!SetPause(Opening))return;
+    } else LiveMenu=Opening; // Other drivers are racing. Never hold their match.
+    if(Opening) {Page=0;Focus=TEXT("Resume");ReadDisplay();}
+    RefreshPointer();
+}
+void ACircuitDriver::OpenPrompt(ECircuitPrompt Kind)
+{
+    if(Prompt!=ECircuitPrompt::None || DisplayPreviewing())return;
+    if(GetNetMode()==NM_Standalone && !IsPaused()) PromptPaused=SetPause(true);
+    Prompt=Kind;
+    RefreshPointer();
+}
+void ACircuitDriver::ClosePrompt()
+{
+    Prompt=ECircuitPrompt::None;
+    if(PromptPaused) SetPause(false);
+    PromptPaused=false;
+    RefreshPointer();
+}
+void ACircuitDriver::ResolvePrompt(bool Accept)
+{
+    const auto Kind=Prompt;
+    if(Kind==ECircuitPrompt::None)return;
+    ClosePrompt();
+    if(!Accept)return;
+    if(Kind==ECircuitPrompt::Leave) {LeaveNow();return;}
+    if(auto* Game=GetWorld()->GetAuthGameMode<ACircuitRoyale>()) Game->BankResult();
+    else if(auto* Guest=Cast<ACircuitOnlineDriver>(this))
+        if(const auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>()) Guest->BankGuestResult(*Net);
+    UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
+}
+void ACircuitDriver::LeaveNow()
+{
+    LiveMenu=false;
+    if(IsPaused()) SetPause(false);
+    if(auto* Course=GetWorld()->GetAuthGameMode<ACircuitPractice>()) Course->ReturnToBriefing();
+    else if(auto* Game=GetWorld()->GetAuthGameMode<ACircuitRoyale>()) Game->LeaveMatch();
+    else if(auto* Guest=Cast<ACircuitOnlineDriver>(this)) Guest->Leave();
+}
+bool ACircuitDriver::LeavingForfeits() const
+{
+    if(const auto* Game=GetWorld()->GetAuthGameMode<ACircuitRoyale>())
+        return !Game->IsA<ACircuitPractice>() && Game->LeavingCostsResult();
+    const auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>();
+    const auto* Guest=Cast<ACircuitOnlineDriver>(this);
+    if(!Net || !Guest || Net->Lobby || !Net->Drivers.IsValidIndex(Guest->Seat)) return false;
+    const auto Stage=ECircuitStage(Net->Stage);
+    const int32 Team=Net->Drivers[Guest->Seat].Team;
+    return (Stage==ECircuitStage::Racing || Stage==ECircuitStage::Countdown) &&
+        (!Net->Places.IsValidIndex(Team) || Net->Places[Team]==0);
+}
+void ACircuitDriver::AskLeave()
+{
+    if(Prompt!=ECircuitPrompt::None)return;
+    if(LeavingForfeits()) OpenPrompt(ECircuitPrompt::Leave);
+    else LeaveNow();
 }
 void ACircuitDriver::PauseDistricts()
 {
-    if(!IsPaused() || DisplayPreviewing())return;
-    if(auto* Course=GetWorld()->GetAuthGameMode<ACircuitPractice>()){SetPause(false);Course->ReturnToBriefing();return;}
-    if(auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>()){SetPause(false);G->OpenDistrict(G->Venue,false);}
+    if(!MenuOpen() || DisplayPreviewing())return;
+    AskLeave();
 }
 void ACircuitDriver::ExitToDesktop()
 {
     if(DisplayPreviewing())return;
     auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
-    if(IsPaused() || (G && (G->Stage==ECircuitStage::Selection || G->Stage==ECircuitStage::Results)))UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
+    if(MenuOpen() || (G && (G->Stage==ECircuitStage::Selection || G->Stage==ECircuitStage::Results))) OpenPrompt(ECircuitPrompt::Quit);
 }
 FString ACircuitDriver::QualityLabel() const
 {
@@ -128,7 +184,7 @@ FString ACircuitDriver::QualityLabel() const
 }
 void ACircuitDriver::CycleQuality()
 {
-    if(!IsPaused() || DisplayPreviewing())return;
+    if(!MenuOpen() || Prompt!=ECircuitPrompt::None || DisplayPreviewing())return;
     AdjustOption(TEXT("Quality"),1);
 }
 
@@ -148,6 +204,9 @@ ACircuitHUD::ACircuitHUD()
         const FString Path=FString(TEXT("/Game/DustCircuit/Navigation/Atlas_"))+Key;
         ConstructorHelpers::FObjectFinder<UTexture2D> Chart(*Path);
         Atlases.Add(Chart.Object);
+        const FString Whole=FString(TEXT("/Game/DustCircuit/Navigation/Overview_"))+Key;
+        ConstructorHelpers::FObjectFinder<UTexture2D> Overview(*Whole);
+        Overviews.Add(Overview.Object);
         const FString Photo=FString(TEXT("/Game/DustCircuit/Navigation/Briefing_"))+Key;
         ConstructorHelpers::FObjectFinder<UTexture2D> Art(*Photo);
         VenueArt.Add(Art.Object);
@@ -157,13 +216,24 @@ ACircuitHUD::ACircuitHUD()
 void ACircuitHUD::DrawHUD()
 {
     Super::DrawHUD();
-    auto* Server=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
     if(!Canvas || Canvas->SizeX<=0 || Canvas->SizeY<=0) return;
+    CoverDrawnNow=false;
+    DrawRace();
+    if(!CoverDrawnNow) DrawCoverExit(FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f));
+    auto* Driver=Cast<ACircuitDriver>(GetOwningPlayerController());
+    if(!Driver || !Driver->MenuOpen()) return;
+    const auto* Game=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
+    DrawPausePanel(*Driver,Game && Game->Stage==ECircuitStage::Selection,FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f));
+}
+
+void ACircuitHUD::DrawRace()
+{
+    auto* Server=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
     auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>();
     const auto Stage=Server ? Server->Stage : Net ? ECircuitStage(Net->Stage) : ECircuitStage::Assembly;
     if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()){
         const auto Music=Stage==ECircuitStage::Selection ? ECircuitMusic::Briefing :
-            Stage==ECircuitStage::Racing ? ECircuitMusic::Race : ECircuitMusic::Silent;
+            Stage==ECircuitStage::Racing || Stage==ECircuitStage::Countdown ? ECircuitMusic::Race : ECircuitMusic::Silent;
         Audio->SetMusic(Music);
     }
     const float S=FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f);
@@ -189,14 +259,13 @@ void ACircuitHUD::DrawHUD()
         // A paused options panel must not fast-forward the map replay on resume.
         Replay.LastUpdate=0.;
         if(Server->Stage==ECircuitStage::Selection) DrawBriefing(*Server,S);
-        DrawPausePanel(*Driver,Server->Stage==ECircuitStage::Selection,S);
-        return;
+        if(Server->Stage!=ECircuitStage::Results) return;
     }
     if(Server && Server->Stage==ECircuitStage::Selection) { DrawBriefing(*Server,S); return; }
     auto* Guest=Cast<ACircuitOnlineDriver>(Driver);
     if(!Server && (!Guest || !Net))return;
     const bool Waiting=Server ? Server->WaitingForGrid : Net->Lobby;
-    bool Cover=Stage==ECircuitStage::PreparingGrid || Stage==ECircuitStage::Assembly;
+    bool Covered=Stage==ECircuitStage::PreparingGrid || Stage==ECircuitStage::Assembly;
     if(!Server){
         const bool Seated=Net->Drivers.IsValidIndex(Guest->Seat);
         // A late guest may be eliminated before the first frame. Check the
@@ -211,49 +280,9 @@ void ACircuitHUD::DrawHUD()
             GuestGridReadiness.UsedFallback=true;
             GuestGridReadiness.Ready=LocalReady=true;
         }
-        Cover|=Waiting || !Seated || (!LocalReady && Stage!=ECircuitStage::Results);
+        Covered|=Waiting || !Seated || (!LocalReady && Stage!=ECircuitStage::Results);
     }
-    if(Cover){
-        const int32 Venue=FMath::Clamp(Server ? Server->Venue : Net->Venue,0,ACircuitRoyale::VenueCount()-1);
-        const double Now=FPlatformTime::Seconds();
-        if(GridArtStarted<0) GridArtStarted=Now;
-        const float Age=float(Now-GridArtStarted);
-        const float Motion=Driver ? Driver->ImpactScale() : 1.f;
-        const float Zoom=1.f+.046f*Motion*(1.f-FMath::Exp(-Age*.60f));
-        // Crop uniformly to cover any viewport, including ultrawide. Keep the
-        // text and controls inside a centred 16:9 safe area.
-        const float PhotoW=FMath::Max(W,H*(16.f/9.f))*Zoom;
-        const float U=W/PhotoW,V=H/(PhotoW*.5625f);
-        Box(0,0,W,H,FLinearColor(.012,.017,.02,1));
-        DrawTexture(VenueArt[Venue],0,0,W*S,H*S,(1.f-U)*.5f,(1.f-V)*.5f,U,V,FLinearColor::White,BLEND_Opaque);
-        const auto Clear=CircuitInterface::Color(0x0a1111,0);
-        DrawScrim({0,0},{W,151},S,CircuitInterface::Color(0x0a1111,.77f),Clear);
-        DrawScrim({0,H-315},{W,256},S,Clear,CircuitInterface::Carbon);
-        Box(0,H-59,W,59,CircuitInterface::Carbon);
-        const float Left=(W-1280.f)*.5f+52, Right=W-Left;
-        for(int32 I=0;I<3;++I) Line(Left+I*10,54,Left+I*10+7,36,CircuitInterface::Amber,6);
-        DrawLabel(TEXT("DUST CIRCUIT"),{Left+41,31},22,S,White,TEXT("Bold Italic"));
-        DrawLabel(FString::Printf(TEXT("DISTRICT   %02d"),Venue+1),{Right,35},16,S,White,TEXT("Bold"),1);
-        DrawLabel(Waiting?TEXT("MULTIPLAYER GRID"):TEXT("DISTRICT DEPLOYMENT"),{Left,H-180},15,S,CircuitInterface::Mint,TEXT("Bold"));
-        DrawLabel(FString(ACircuitRoyale::VenueName(Venue)).ToUpper(),{Left-2,H-160},52,S,White,TEXT("Bold Italic"));
-        const FString Format=ACircuitRoyale::FormatName(Server?Server->Format:ECircuitFormat(Net->Format));
-        DrawLabel(Format+TEXT("   /   10 drivers"),{Left,H-96},18,S,White);
-        DrawLabel(ACircuitRoyale::VenueDescription(Venue),{Right,H-96},17,S,Faint,TEXT("Regular"),1);
-        FCircuitLoading::Trail(Left,H-59,Right-Left,Now,Box);
-        FString Status=TEXT("Preparing the starting grid");
-        const bool Pad=Driver && Driver->UsingGamepad();
-        if(Waiting && Server)Status=FString::Printf(TEXT("HOST LOBBY    %s    /    %d of 10 human drivers    /    %s  Start"),
-            *Server->LobbyEndpoint,GetWorld()->GetNumPlayerControllers(),Pad?TEXT("A"):TEXT("ENTER"));
-        else if(Waiting)Status=FString::Printf(TEXT("ONLINE GRID    %d of 10 human drivers    /    Waiting for host"),Net->Humans);
-        if(Waiting || Stage==ECircuitStage::PreparingGrid) Status+=Pad?TEXT("    /    B  Leave"):TEXT("    /    M  Leave");
-        else if(!Server && GuestGridReadiness.WaitSeconds>=10.) Status=TEXT("Waiting for the host to assign a vehicle    /    M  Leave");
-        DrawLabel(Status,{Left,H-40},17,S,Faint);
-        if(Server && Server->IsPlaytest() && !Waiting && Stage==ECircuitStage::PreparingGrid){
-            if(GridArtShot==0){ Server->TestCapture(TEXT("grid-loading")); ++GridArtShot; }
-            else if(GridArtShot==1 && Age>.18f){ Server->TestCapture(TEXT("grid-loading-late")); ++GridArtShot; }
-        }
-        return;
-    }
+    if(Covered){DrawCover(S);return;}
     const FCircuitRaceView Race=Server ? FCircuitRaceView{Server->Rigs,Server->Caches,Server->Sites,Server->Feed,Server->TeamPlace,
         Server->Zone,Server->Stage,Server->Format,Server->Venue,0,Server->Watched,Server->Waypoint,Server->AliveCount,
         Server->TeamsAlive,Server->Winner,Server->Lock,Server->Clock,Server->Countdown,Server->ShowAtlas,Server->WideMinimap,Server->SupplySite,Server->SquadOrderFor(0),Server->GetActiveBotDifficulty()}
@@ -268,6 +297,10 @@ void ACircuitHUD::DrawHUD()
         Audio->MatchCues(Race);
     }
     Replay.Record(Race);
+    if(const auto* Camera=Cast<ACircuitMountainCamera>(PlayerOwner->PlayerCameraManager);Camera && Camera->ShotPlaying() && !G->ShowAtlas) {
+        DrawCinematic(Race,*Camera,S);
+        return;
+    }
     if(!End)
     {
         RefreshEnemyContacts(Race);
@@ -282,13 +315,18 @@ void ACircuitHUD::DrawHUD()
 
         DrawDrivingDial(*G,S);
         DrawStartLights(Race,S);
+        DrawCombatFeedback(Race,S);
         const bool Gamepad=Driver && Driver->UsingGamepad();
         if(!Human.Alive()) {
             const FString Place=G->TeamSize()==1 ? FString::Printf(TEXT("PLACED #%d"),Human.Place) : FString(TEXT("BUGGY OUT"));
             const FString Source=Human.EliminatedBy.IsEmpty() ? FString() : TEXT("    /    ")+Human.EliminatedBy;
-            Box(W*.5f-204,H-62,408,40,Panel);
-            DrawLabel(Place+Source,{W*.5f-190,H-53},17,S,Paper,TEXT("Bold"));
-            DrawLabel(Gamepad?TEXT("D-pad up   Next buggy"):TEXT("E   Next buggy"),{W*.5f+190,H-51},15,S,Mint,TEXT("Bold"),1);
+            const bool Final=G->TeamPlace.IsValidIndex(Human.Team) && G->TeamPlace[Human.Team]>0;
+            const float Half=Final?272.f:204.f;
+            Box(W*.5f-Half,H-62,Half*2,40,Panel);
+            DrawLabel(Place+Source,{W*.5f-Half+14,H-53},17,S,Paper,TEXT("Bold"));
+            const FString Keys=FString(Gamepad?TEXT("D-pad up   Next buggy"):TEXT("E   Next buggy"))+
+                (Final?(Gamepad?TEXT("      Menu   Leave"):TEXT("      M   Leave")):TEXT(""));
+            DrawLabel(Keys,{W*.5f+Half-14,H-51},15,S,Mint,TEXT("Bold"),1);
             return;
         }
         // Keep transients near their instruments and away from the driving line.

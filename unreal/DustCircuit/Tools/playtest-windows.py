@@ -41,6 +41,7 @@ def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=Fa
     if verify_squad:
         assert mode != "solo" and report["squadCalls"] >= 2 and report["squadCancels"] >= 1 and report["wingmanRouteDecisions"] > 0, {k: report[k] for k in ("squadCalls","squadCancels","wingmanRouteDecisions")}
     cars = report["standings"]
+    assert report["introShots"] == report["finaleShots"] == 1 and report["wreckShots"] <= 1, "Match shots did not play once each"
     settings=profile/"Saved/Config/Windows/GameUserSettings.ini"
     career=configparser.ConfigParser(interpolation=None,strict=False)
     career.read(settings,encoding="utf-8-sig")
@@ -53,6 +54,30 @@ def verify_report(output, profile, arena, mode, graphics=None, verify_minimap=Fa
         name="DustCircuit.Driver."+alternate
         if alternate!=suffix and career.has_section(name):
             assert career.getint(name,"Finishes",fallback=0)==0, "Wrong mode's career record was incremented"
+    if "award" in report:
+        # Recompute the whole award from the match facts instead of trusting the game's sum.
+        me, teams = cars[0], len({c["teamPlace"] for c in cars})
+        award = report["award"]
+        base = {"Finish": 100, "Placement": round(180*(teams-me["teamPlace"])/(teams-1)),
+                "Victory": 200*(me["teamPlace"] == 1), "Eliminations": 50*me["kills"],
+                "Damage": min(250, int(me["damageDealt"]*.25)), "Crates": 5*min(20, me["boxesBroken"])}
+        for label, xp in base.items():
+            assert abs(award.get(label, 0)-xp) <= (label in ("Placement", "Damage")), (label, xp, award)
+        rate = {"Easy bots": -.25, "Hard bots": .25}
+        earned = sum(award.get(k, 0) for k in base)
+        for label, share in rate.items():
+            assert label not in award or abs(award[label]-share*earned) <= 1, award
+        assert report["awardTotal"] == sum(award.values()) == report["xpAfter"]-report["xpBefore"], award
+        assert (report["contractsCompleted"] > 0) == ("Contracts" in award)
+        ladder = career["DustCircuit.Career"]
+        assert ladder.getint("Xp") == report["xpAfter"]
+        assert len({ladder.getint(f"Contract{i}") for i in range(3)}) == 3
+        # The winner shot replaces the HUD on the very frame a match ends, so a lone hit on that frame has no marker.
+        ended_on_it = me["hits"] == 1 and report["lastCombatAt"] == report["matchSeconds"]
+        assert (report["strikesShown"] > 0) == (me["damageDealt"] > 0) or ended_on_it, (report["strikesShown"], me["damageDealt"])
+        # One buggy can lose at most a full hull plus whatever its repairs put back.
+        assert 0 <= me["damageDealt"] <= sum(100+100*sum(i["used"] for i in c["inventory"][3:]) for c in cars[1:])
+        assert me["damageDealt"] >= me["kills"]*.1
     (output/"career.json").write_text(json.dumps({"section":section.name,**actual},indent=2),encoding="utf-8")
     size={"solo":1,"duos":2,"5v5":5}[mode]
     assert report["format"]==FORMATS[mode] and report["teamSize"]==size

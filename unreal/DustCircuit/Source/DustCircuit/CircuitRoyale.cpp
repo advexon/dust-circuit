@@ -6,7 +6,9 @@
 #include "CircuitLivery.h"
 #include "CircuitDriveAudio.h"
 #include "CircuitHUD.h"
+#include "CircuitDeployment.h"
 #include "CircuitOnline.h"
+#include "CircuitMountainCamera.h"
 #include "Engine/Engine.h"
 #include "DynamicRHI.h"
 #include "RenderTimer.h"
@@ -54,7 +56,7 @@ void SignalReady()
 const TCHAR* Names[] = {TEXT("Rig 07"),TEXT("Sidewinder"),TEXT("Dust Devil"),TEXT("Copperhead"),TEXT("Switchback"),TEXT("Grit"),TEXT("Redline"),TEXT("Drifter"),TEXT("Scorch"),TEXT("Jackal"),TEXT("Vandal"),TEXT("Outrider")};
 const TCHAR* Levels[]={TEXT("CinderBasin"),TEXT("WhiteoutRelay"),TEXT("TidebreakPort"),TEXT("EmberCaldera"),TEXT("Terrain001"),TEXT("Terrain002"),TEXT("OsmicRally"),TEXT("SmallCircuit")};
 const TCHAR* Venues[]={TEXT("Cinder Basin"),TEXT("Whiteout Relay"),TEXT("Tidebreak Port"),TEXT("Ember Caldera"),TEXT("Granite Pass"),TEXT("Slate Highlands"),TEXT("Osmic Rally"),TEXT("Pavel Circuit")};
-const TCHAR* Briefs[]={TEXT("Desert quarry roads and mine headframes"),TEXT("Snow roads, spruce groves and relay dishes"),TEXT("Freight lanes, container yards and gantry cranes"),TEXT("Basalt fields, cooling stacks and ash works"),TEXT("Open mountain trails and high quarry passes"),TEXT("Slate ridges and linked valley roads"),TEXT("A rolling gravel circuit with wooded bends"),TEXT("Walled asphalt, hairpins and a pit straight")};
+const TCHAR* Briefs[]={TEXT("Sunset mesas, quarry roads and mine headframes"),TEXT("Frozen lakes, spruce groves and relay dishes"),TEXT("Rainswept quays, container yards and ship cranes"),TEXT("Lava fields below an erupting volcano"),TEXT("Open mountain trails and high quarry passes"),TEXT("Slate ridges and linked valley roads"),TEXT("A rolling gravel circuit with wooded bends"),TEXT("Walled asphalt, hairpins and a pit straight")};
 constexpr float ChartWidths[]={200000,200000,200000,200000,400000,400000,80000,60000};
 constexpr float OpeningRadii[]={90000,90000,90000,90000,165000,165000,39000,28500};
 static_assert(UE_ARRAY_COUNT(Levels)==UE_ARRAY_COUNT(OpeningRadii) && UE_ARRAY_COUNT(Levels)==UE_ARRAY_COUNT(ChartSites) && UE_ARRAY_COUNT(Levels)==UE_ARRAY_COUNT(ChartWidths));
@@ -133,6 +135,33 @@ void ACircuitRoyale::SetBotDifficulty(ECircuitBotDifficulty Difficulty)
     GConfig->Flush(false,GGameUserSettingsIni);
 }
 
+void ACircuitRoyale::RollVenue()
+{
+    if(Stage!=ECircuitStage::Selection || Rolling()) return;
+    RollStarted=FPlatformTime::Seconds();
+    RollDone=0;
+    // Land on any of the other districts, always after at least one full lap.
+    FRandomStream Dice{int32(GetTypeHash(FGuid::NewGuid()))};
+    RollSteps=VenueCount()+Dice.RandRange(1,VenueCount()-1);
+}
+
+void ACircuitRoyale::TickRoll()
+{
+    if(!Rolling()) return;
+    const double T=FMath::Clamp((FPlatformTime::Seconds()-RollStarted)/1.15,0.,1.);
+    // Quick at first, then slow into the final card.
+    const int32 Step=FMath::Min(RollSteps,FMath::FloorToInt(RollSteps*(1.-FMath::Pow(1.-T,2.4))+.02));
+    while(RollDone<Step) {SelectVenue((SelectedVenue+1)%VenueCount());++RollDone;}
+    if(T>=1.) RollStarted=-1.;
+}
+
+void ACircuitRoyale::FinishRoll()
+{
+    if(!Rolling()) return;
+    SelectVenue((SelectedVenue+RollSteps-RollDone)%VenueCount());
+    RollStarted=-1.;
+}
+
 void ACircuitRoyale::CycleWaypoint()
 {
     const auto& Landmarks=Stage==ECircuitStage::Selection ? PreviewSites(SelectedVenue) : Sites;
@@ -142,7 +171,9 @@ void ACircuitRoyale::UpdatePointerMode()
 {
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC) return;
-    const bool Pointer=Stage==ECircuitStage::Selection || Stage==ECircuitStage::Results || ShowAtlas || PC->IsPaused();
+    const auto* Shots=Cast<ACircuitMountainCamera>(PC->PlayerCameraManager);
+    const bool Report=Stage==ECircuitStage::Results && (!Shots || Shots->FinaleFinished());
+    const bool Pointer=Stage==ECircuitStage::Selection || Report || ShowAtlas || CastChecked<ACircuitDriver>(PC)->MenuOpen();
     PC->bShowMouseCursor=Pointer;
     PC->bEnableClickEvents=Pointer;
     PC->bEnableMouseOverEvents=Pointer;
@@ -166,6 +197,7 @@ void ACircuitRoyale::EndPlay(const EEndPlayReason::Type Reason)
 }
 void ACircuitRoyale::OpenDistrict(int32 Index,bool Race,bool Host)
 {
+    FCircuitDeployment::Begin(Race || Host ? FCircuitDeployment::EKind::Race : FCircuitDeployment::EKind::Menu,Index,int32(Format));
     FString Options=FString::Printf(TEXT("Format=%d"),int(Format));
     if(Race) Options+=FString::Printf(TEXT("?Race=1?BotDifficulty=%s"),BotDifficultyName(SelectedBotDifficulty));
     if (Race && Index==SelectedVenue && PreviewSites(Index).IsValidIndex(Waypoint))
@@ -220,7 +252,8 @@ void ACircuitRoyale::BeginPlay()
     else if(IsPlaytest() && !UGameplayStatics::HasOption(OptionsString,TEXT("Race")))
         FParse::Value(FCommandLine::Get(),TEXT("CircuitBotDifficulty="),Difficulty);
     SelectedBotDifficulty=ReadBotDifficulty(Difficulty);
-    Seed=FMath::Rand();
+    // Rand() only offers 32,768 matches on Windows. Draw a full seed for every grid.
+    Seed=int32(GetTypeHash(FGuid::NewGuid()));
     if(IsPlaytest())
     {
         FParse::Value(FCommandLine::Get(),TEXT("CircuitSeed="),Seed);
@@ -295,16 +328,10 @@ void ACircuitRoyale::BeginPlay()
     LastActiveRadius=OpeningRadius();
     if(Sites.IsEmpty()){OpenDistrict(Venue,false);return;}
     if(Mountain()) {
-        // The interior named junctions connect multiple incoming roads on both mountains.
-        TArray<int32> Junctions;
-        for(int I=0;I<Sites.Num();++I)
-            if(FVector2D(Sites[I].Position).Size()<75000.) Junctions.Add(I);
-        if(!Junctions.IsEmpty()) SupplySite=Junctions[Rand.RandRange(0,Junctions.Num()-1)];
         UGameplayStatics::GetAllActorsWithTag(this,TEXT("PrimaryRoad"),Markers);
         if(!Markers.IsEmpty()) MountainSurface=Markers[0]->FindComponentByClass<UStaticMeshComponent>();
     }
-    Destination=SupplySite!=INDEX_NONE ? FVector2D(Sites[SupplySite].Position) :
-        FVector2D(Sites[Rand.RandRange(0,Sites.Num()-1)].Position)*(Venue>=6?1.:.44);
+    ChooseDestination();
     if(IsPlaytest()){
         UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictProp"),Markers);PropCount=Markers.Num();
     }
@@ -334,13 +361,18 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
 {
     auto* Player=Cast<AWheeledVehiclePawn>(PC->GetPawn());
     if(!Player) return false;
+    if(IsPlaytest() && FCString::Strifind(FCommandLine::Get(),TEXT("CircuitStartCheck="))) {WriteStartCheck();return false;}
     TArray<FVector> Slots{Player->GetActorLocation()};
     TArray<float> Heading;
-    if(SupplySite!=INDEX_NONE && BuildMountainGrid(Slots,Heading)) {
+    const bool Authored=AuthoredStart();
+    const bool Dealt=SupplySite!=INDEX_NONE ? BuildMountainGrid(Slots,Heading) : !Authored && BuildOpenGrid(Slots,Heading);
+    if(Dealt) {
         const FRotator StartYaw(0,Heading[0],0);
         Player->SetActorLocationAndRotation(Slots[0],StartYaw,false,nullptr,ETeleportType::TeleportPhysics);
         PC->SetControlRotation(StartYaw);
+        if(!Authored) if(auto* Session=GetGameInstance<UCircuitSession>()) Session->RememberStart(Venue,FVector2D(Slots[0]));
     } else if(Venue>=4) {
+        // Fall back to the surveyed grid if no random layout is clear.
         TArray<AActor*> Grid;
         UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictGrid"),Grid);
         if(Grid.Num()!=Entrants || Grid.ContainsByPredicate([](const AActor* A){return !A || A->Tags.Num()<2;}))
@@ -386,6 +418,10 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
         }
         if(!Found) return false;
     }
+    // The local driver keeps their call sign. Shuffle who else turns up.
+    TArray<int32> CallSigns;
+    for(int32 I=0;I<UE_ARRAY_COUNT(Names);++I) CallSigns.Add(I);
+    for(int32 I=1;I<CallSigns.Num()-1;++I) CallSigns.Swap(I,Rand.RandRange(I,CallSigns.Num()-1));
     FActorSpawnParameters Spawn;
     Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     for(int32 I=0;I<Entrants;++I)
@@ -395,7 +431,7 @@ bool ACircuitRoyale::Assemble(APlayerController* PC)
         if(GetNetMode()==NM_ListenServer){Car->SetReplicates(true);Car->SetReplicateMovement(true);Car->bAlwaysRelevant=true;Car->SetNetUpdateFrequency(30);}
         if(I && !Car->GetController()) Car->SpawnDefaultController();
         auto& R=Rigs.AddDefaulted_GetRef();
-        R.Name=Names[I]; R.Team=I/TeamSize(); R.Car=Car; R.StartingSpot=R.LastCheck=R.LastPosition=Car->GetActorLocation();
+        R.Name=Names[CallSigns[I]]; R.Team=I/TeamSize(); R.Car=Car; R.StartingSpot=R.LastCheck=R.LastPosition=Car->GetActorLocation();
         R.BodyDamage=UCircuitBodyDamage::Install(Car,GridLivery(I));
         R.DriveAudio=UCircuitDriveAudio::Install(Car);
         Car->GetMesh()->SetNotifyRigidBodyCollision(true);
@@ -595,7 +631,12 @@ void ACircuitRoyale::Hurt(int32 Victim,float Damage,int32 Attacker,ECircuitDamag
         LastCombatAt=Clock;
         if(TeamsAlive==2) FinalPairCombatAt=Clock;
     }
+    const float Before=R.Hull;
     R.Hull=FMath::Max(0.f,R.Hull-Damage);
+    if(Rigs.IsValidIndex(Attacker) && Attacker!=Victim) {
+        Rigs[Attacker].DamageDealt+=Before-R.Hull;
+        Rigs[Attacker].Strike.Add(Clock,Victim,Before-R.Hull,R.Hull<=0.f);
+    }
     if(R.BodyDamage.IsValid()) R.BodyDamage->SetHull(R.Hull);
     if(Cause!=ECircuitDamageCause::Storm) R.DamageCue.Set(Clock,Cause,Incoming);
     if(R.Hull>0) return;
@@ -649,6 +690,11 @@ void FCircuitRig::RetireChassis()
 
 void ACircuitRoyale::Spectate(APlayerController* PC,bool Advance)
 {
+    if(auto* Camera=Cast<ACircuitMountainCamera>(PC->PlayerCameraManager);Camera && Camera->CurrentShot()==ACircuitMountainCamera::EShot::Wreck) {
+        if(IsPlaytest() && Camera->ShotTime()>1.2f && !TookWreckShot) {TestCapture(TEXT("wreck"));TookWreckShot=true;}
+        // The first press returns from the wreck to the buggy already being watched.
+        if(Advance) {Camera->SkipShot();Advance=false;}
+    }
     if(Rigs[0].Alive() || (!Advance && Rigs[Watched].Alive())) return;
     const bool WatchTeam=MembersAlive[Rigs[0].Team]>0;
     for(int32 I=1; I<=Rigs.Num();++I)
@@ -677,9 +723,50 @@ void ACircuitRoyale::EndRound()
         if(Winner!=0) PC->SetViewTargetWithBlend(Rigs[Winner].Car.Get(),Mountain()?0.f:.4f);
         if(Rigs[0].Car.IsValid()) Rigs[0].Car->DisableInput(PC);
         Watched=Winner;
-        if(auto* Session=GetGameInstance<UCircuitSession>(); Session && PC->IsLocalController())
-            Session->RecordFinish(int32(Format),TeamPlace[Rigs[0].Team],Rigs[0].Kills);
+        BankResult();
     }
+}
+
+int32 ACircuitRoyale::Guests() const
+{
+    int32 Count=0;
+    for(const auto& Pair:RemoteSeats) if(Pair.Value.IsValid()) ++Count;
+    return Count;
+}
+
+bool ACircuitRoyale::LeavingCostsResult() const
+{
+    if((Stage!=ECircuitStage::Racing && Stage!=ECircuitStage::Countdown) || Rigs.IsEmpty()) return false;
+    return Guests()>0 || !TeamPlace.IsValidIndex(Rigs[0].Team) || TeamPlace[Rigs[0].Team]==0;
+}
+
+void ACircuitRoyale::BankResult()
+{
+    if(ResultBanked || Rigs.IsEmpty() || !TeamPlace.IsValidIndex(Rigs[0].Team)) return;
+    const auto& R=Rigs[0];
+    const auto* PC=GetWorld()->GetFirstPlayerController();
+    auto* Session=GetGameInstance<UCircuitSession>();
+    if(!Session || !PC || !PC->IsLocalController() || TeamPlace[R.Team]<=0) return;
+    ResultBanked=true;
+    FCircuitMatchResult Match;
+    Match.Format=int32(Format);
+    Match.Place=TeamPlace[R.Team];
+    Match.Teams=TeamPlace.Num();
+    Match.Kills=R.Kills;
+    Match.Hits=R.Hits;
+    Match.Crates=R.BoxesBroken;
+    Match.Difficulty=int32(GetActiveBotDifficulty());
+    Match.Damage=R.DamageDealt;
+    Match.Metres=R.DistanceDriven*.01f;
+    Match.Seconds=R.EliminatedAt>=0.f?R.EliminatedAt:Clock;
+    Session->RecordFinish(Match);
+}
+
+void ACircuitRoyale::LeaveMatch()
+{
+    // An eliminated driver has a final place even while the others race on.
+    BankResult();
+    OpenDistrict(Venue,false);
 }
 
 void ACircuitRoyale::Tick(float Dt)
@@ -728,10 +815,12 @@ void ACircuitRoyale::Tick(float Dt)
         if(Driver && PC->WasInputKeyJustPressed(EKeys::H)){Driver->Host();return;}
         if(Driver && PC->WasInputKeyJustPressed(EKeys::J)){Driver->AskAddress();return;}
         MenuAge+=Dt;
+        TickRoll();
+        if(PC->WasInputKeyJustPressed(EKeys::R)) RollVenue();
         const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
-        for(int32 I=0;I<UE_ARRAY_COUNT(Keys);++I) if(PC->WasInputKeyJustPressed(Keys[I])) SelectVenue(I);
-        if(PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Left)) SelectVenue((SelectedVenue+VenueCount()-1)%VenueCount());
-        if(PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::Right)) SelectVenue((SelectedVenue+1)%VenueCount());
+        for(int32 I=0;I<UE_ARRAY_COUNT(Keys);++I) if(PC->WasInputKeyJustPressed(Keys[I])) PickVenue(I);
+        if(PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Left)) PickVenue((SelectedVenue+VenueCount()-1)%VenueCount());
+        if(PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::Right)) PickVenue((SelectedVenue+1)%VenueCount());
         if(PC->WasInputKeyJustPressed(EKeys::K) || PC->WasInputKeyJustPressed(EKeys::Enter))
             if(auto* Soundscape=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Soundscape->Panel(true);
         if(PC->WasInputKeyJustPressed(EKeys::K)){ ACircuitPractice::Open(*this); return; }
@@ -739,11 +828,11 @@ void ACircuitRoyale::Tick(float Dt)
         if(PC->WasInputKeyJustPressed(EKeys::T)) Format=ECircuitFormat((int(Format)+1)%3);
         if(Format==ECircuitFormat::Solo && PC->WasInputKeyJustPressed(EKeys::F))
             SetBotDifficulty(ECircuitBotDifficulty((int(GetSelectedBotDifficulty())+1)%3));
-        if(PC->WasInputKeyJustPressed(EKeys::P)) CycleWaypoint();
+        if(PC->WasInputKeyJustPressed(EKeys::P)) {FinishRoll();CycleWaypoint();}
         if(PC->WasInputKeyJustPressed(EKeys::X)) Waypoint=INDEX_NONE;
         if(CheckBriefing) { TestBriefingInput(); return; }
         if(IsPlaytest() && MenuAge>.65f && !TookDriveShot){TestCapture(TEXT("menu"));TookDriveShot=true;}
-        if(PC->WasInputKeyJustPressed(EKeys::Enter) || (IsPlaytest() && MenuAge>1.5f)) OpenDistrict(SelectedVenue,true);
+        if(PC->WasInputKeyJustPressed(EKeys::Enter) || (IsPlaytest() && MenuAge>1.5f)) {FinishRoll();OpenDistrict(SelectedVenue,true);}
         return;
     }
     if(Stage!=ECircuitStage::Results) {
@@ -765,15 +854,30 @@ void ACircuitRoyale::Tick(float Dt)
             else return;
         }
         if(PC->WasInputKeyJustPressed(EKeys::M)){OpenDistrict(Venue,false);return;}
-        if(GridReadiness.Update(Rigs[0].Car.Get(),Field.Get())){
+        // Leave the deployment card up long enough to read the starting point.
+        const double Now=FPlatformTime::Seconds();
+        if(GridShownAt<0.) GridShownAt=Now;
+        const bool Drawn=GridReadiness.Update(Rigs[0].Car.Get(),Field.Get());
+        if(Drawn && Now-GridShownAt>=FCircuitDeployment::LockSeconds+1.15){
             Stage=ECircuitStage::Countdown;
-            if(IsPlaytest())TestCapture(TEXT("grid-reveal"));
+            // The grid opens on a short look at the district. Reduced motion goes straight to the lights.
+            if(CastChecked<ACircuitDriver>(PC)->ImpactScale()>0.f) Countdown+=ACircuitMountainCamera::IntroSeconds;
         } else if(GridReadiness.WaitSeconds>60.) CancelGrid();
         return;
     }
-    if(PC->WasInputKeyJustPressed(EKeys::M)){OpenDistrict(Venue,false);return;}
-    if(PC->WasInputKeyJustPressed(EKeys::G) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))
+    if(PC->WasInputKeyJustPressed(EKeys::M)){CastChecked<ACircuitDriver>(PC)->AskLeave();return;}
+    if(!CastChecked<ACircuitDriver>(PC)->MenuOpen() &&
+       (PC->WasInputKeyJustPressed(EKeys::G) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down)))
         CallSquadRally(0,Waypoint);
+    static const bool CheckSkip=FParse::Param(FCommandLine::Get(),TEXT("CircuitSkipCheck"));
+    if(CheckSkip && IsPlaytest()) if(const auto* Camera=Cast<ACircuitMountainCamera>(PC->PlayerCameraManager)) {
+        // Press the real skip key a second into each shot. The input is read on the next frame.
+        using EShot=ACircuitMountainCamera::EShot;
+        const FKey Key=Camera->CurrentShot()==EShot::Wreck?EKeys::E:EKeys::Enter;
+        const bool Press=Camera->CurrentShot()!=EShot::None && Camera->ShotTime()>1.f;
+        if(Press || TestKeys.Contains(Key)) SetTestKey(Key,Press);
+        if(!Press && TestKeys.Contains(EKeys::E)) SetTestKey(EKeys::E,false);
+    }
     if(Stage!=ECircuitStage::Results && PC->WasInputKeyJustPressed(EKeys::V)) ToggleChart();
     if(ShowAtlas && PC->WasInputKeyJustPressed(EKeys::P)) CycleWaypoint();
     if(ShowAtlas && PC->WasInputKeyJustPressed(EKeys::X)) Waypoint=INDEX_NONE;
@@ -781,6 +885,20 @@ void ACircuitRoyale::Tick(float Dt)
     if(Stage==ECircuitStage::Countdown)
     {
         Countdown-=Dt;
+        auto* Camera=Cast<ACircuitMountainCamera>(PC->PlayerCameraManager);
+        if(Camera && Camera->CurrentShot()==ACircuitMountainCamera::EShot::Intro) {
+            if(GetNetMode()==NM_Standalone && Countdown>4.f && !CastChecked<ACircuitDriver>(PC)->MenuOpen() &&
+               (PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Enter))) {
+                Camera->SkipShot();
+                Countdown=4.f;
+            }
+            if(IsPlaytest()) {
+                if(IntroShots==0 && Camera->ShotTime()>1.6f) {TestCapture(TEXT("intro-district"));++IntroShots;}
+                if(IntroShots==1 && Camera->ShotTime()>3.7f) {TestCapture(TEXT("intro-grid"));++IntroShots;}
+            }
+        }
+        // The first clear view of the grid, once the deployment card has wiped away.
+        if(IsPlaytest() && Countdown<3.2f && Countdown+Dt>=3.2f) TestCapture(TEXT("grid-reveal"));
         if(IsPlaytest() && Countdown<2 && !TookHorizonShot){TestCapture(TEXT("horizon")); TookHorizonShot=true;}
         for(auto& R:Rigs){ auto* M=R.Car->GetVehicleMovementComponent(); M->SetBrakeInput(1); M->SetHandbrakeInput(true); }
         if(Countdown<=0)
@@ -798,9 +916,16 @@ void ACircuitRoyale::Tick(float Dt)
     }
     if(Stage==ECircuitStage::Results)
     {
+        // The winner's shot plays before the report and its controls.
+        if(auto* Camera=Cast<ACircuitMountainCamera>(PC->PlayerCameraManager);Camera && !Camera->FinaleFinished()) {
+            if(IsPlaytest() && Camera->ShotTime()>1.7f && !TookFinaleShot && Camera->ShotPlaying()) {TestCapture(TEXT("finale"));TookFinaleShot=true;}
+            if(Camera->ShotTime()>.6f && (PC->WasInputKeyJustPressed(EKeys::Enter) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) ||
+               PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))) Camera->SkipShot();
+            return;
+        }
+        if(ResultAge==0.f) UpdatePointerMode();
         ResultAge+=Dt;
         if(PC->WasInputKeyJustPressed(EKeys::Enter)) {OpenDistrict(Venue,true); return;}
-        if(PC->WasInputKeyJustPressed(EKeys::Q)) {UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);return;}
         if(IsPlaytest() && ResultAge>.8f && !TookResultShot){TestCapture(TEXT("result")); TookResultShot=true;}
         if(IsPlaytest() && ResultAge>1.35f && !CheckedReplay && PendingCaptures.IsEmpty()){
             if(auto* HUD=Cast<ACircuitHUD>(PC->GetHUD())) HUD->CheckReplay(*this);
@@ -873,9 +998,13 @@ void ACircuitRoyale::Tick(float Dt)
         const bool NeedWide=!TookWideMapShot && !WideMinimap;
         const bool NeedLocal=TookWideMapShot && !TookLocalMapShot && WideMinimap;
         SetTestKey(EKeys::Z,CanCheckZoom && (NeedWide || NeedLocal));
-        if(CanCheckZoom && !TookWideMapShot && WideMinimap){
+        // The dial eases between scales. Photograph it only once it has arrived.
+        const auto* DialHUD=Cast<ACircuitHUD>(PC->GetHUD());
+        MapZoomRest=DialHUD && DialHUD->MinimapZoomSettled() && !NeedWide && !NeedLocal ? MapZoomRest+1 : 0;
+        const bool ZoomRested=MapZoomRest>3;
+        if(CanCheckZoom && ZoomRested && !TookWideMapShot && WideMinimap){
             TestCapture(TEXT("minimap-wide")); TookWideMapShot=true;
-        }else if(CanCheckZoom && TookWideMapShot && !TookLocalMapShot && !WideMinimap){
+        }else if(CanCheckZoom && ZoomRested && TookWideMapShot && !TookLocalMapShot && !WideMinimap){
             TestCapture(TEXT("minimap-local")); TookLocalMapShot=true;
         }
         if(!TookDriveShot && Clock>2){ TestCapture(TEXT("drive")); TookDriveShot=true; }

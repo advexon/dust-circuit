@@ -21,7 +21,9 @@ for file,extra in [("apply",[]),("reload",["-CircuitPreferencesReload"])]:
     assert all(result[k] for k in ("menuControls","openedWithController","resumed","contrast")),result
     assert result["music"]=="60%" and result["volume"]=="90%" and result["shake"]=="Reduced" and result["impactScale"]==.5,result
     assert result["frameLimit"]=="30 FPS",result
-    print(file,result,flush=True)
+    assert result["fieldOfView"]=="+5°" and result["lookSensitivity"]=="1.2×" and result["speedometer"]=="mph",result
+    assert result["invertLook"] and result["damageNumbers"]=="On",result
+    print(file,ascii(result),flush=True)
 
 
 subprocess.run([str(exe),*flags,"-CircuitControllerDriveCheck"],cwd=exe.parent,check=True,timeout=90)
@@ -29,3 +31,10 @@ drive=json.loads((out/"drive.json").read_text(encoding="utf8"))
 assert drive["metres"]>10 and drive["turned"] and drive["standardShots"]>0,drive
 assert drive["boxes"]>0 and drive["mapOpened"] and drive["mapClosed"],drive
 print("drive",drive,flush=True)
+
+# M and Q ask before ending a race. Accepting the prompt returns to a fresh garage.
+subprocess.run([str(exe),*flags,"-CircuitLeaveCheck"],cwd=exe.parent,check=True,timeout=90)
+leave=json.loads((out/"leave.json").read_text(encoding="utf8"))
+assert len(leave)==7 and all(leave.values()),leave
+assert (out/"returned.txt").read_text(encoding="utf-8-sig")=="garage"
+print("leave",leave,flush=True)

@@ -142,7 +142,7 @@ void ACircuitDriver::FinishDisplay(bool Keep)
         GConfig->SetInt(DisplaySection,TEXT("WindowHeight"),SavedWindow.Y,GGameUserSettingsIni);
     }
     EndJournal();
-    OptionCursor=0;
+    Focus=TEXT("Resume");
     OriginalMode=DisplayMode=Mode;
     OriginalSize=Size;
     if(Mode==EWindowMode::Windowed){DisplaySize=Size;WindowSizes.AddUnique(Size);}

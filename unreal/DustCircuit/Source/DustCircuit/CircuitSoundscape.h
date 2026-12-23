@@ -6,6 +6,7 @@
 class UAudioComponent;
 class USoundWave;
 
+enum class ECircuitCue { Hit, Elimination, HullLow, LevelUp };
 enum class ECircuitMusic { Silent, Briefing, Race };
 
 UCLASS()
@@ -16,6 +17,7 @@ public:
     UCircuitSoundscape();
     void SetDistrict(int32 Venue);
     void Panel(bool Confirm);
+    void Combat(ECircuitCue Cue,float Pitch=1.f);
     void SetMusic(ECircuitMusic State);
     void SetMusicVolume(float Volume);
     void MatchCues(const struct FCircuitRaceView& Race);
@@ -34,6 +36,7 @@ private:
     UPROPERTY() TObjectPtr<USoundWave> StormWarning;
     UPROPERTY() TObjectPtr<USoundWave> Victory;
     UPROPERTY() TObjectPtr<USoundWave> Finish;
+    UPROPERTY() TArray<TObjectPtr<USoundWave>> CombatCues;
     int32 LastGridCount=4;
     int32 WarnedPhase=0;
     bool RaceStarted=false;

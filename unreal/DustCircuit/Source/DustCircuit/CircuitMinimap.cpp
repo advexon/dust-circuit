@@ -1,6 +1,7 @@
 #include "CircuitHUD.h"
 #include "CircuitRaceView.h"
 #include "CircuitMapGlyph.h"
+#include "CircuitMapInk.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
 #include "GlobalRenderResources.h"
@@ -128,8 +129,15 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
     Rect(Panel,{PanelSize.X,2},Edge);
     Rect(Panel,{58,2},Amber);
     Rect(Min, Body, FLinearColor(.052,.082,.086,1));
-    if(Atlases.IsValidIndex(Game.Venue) && Atlases[Game.Venue])
-        DrawTexture(Atlases[Game.Venue],Min.X*HudScale,Min.Y*HudScale,Body.X*HudScale,Body.Y*HudScale,0,0,1,1);
+    if(Overviews.IsValidIndex(Game.Venue) && Overviews[Game.Venue])
+        DrawTexture(Overviews[Game.Venue],Min.X*HudScale,Min.Y*HudScale,Body.X*HudScale,Body.Y*HudScale,0,0,1,1);
+    {
+        CircuitMapInk::FDialInk Roads(Canvas,HudScale,Center,Body.X);
+        Roads.Window=FBox2D(Min,Max);
+        Roads.Masked=true;
+        Roads.Roads(Game.Venue,FMath::Max(3.,2*FCircuitRoadPlanner::LaneHalfWidth(Game.Venue)*PixelsPerCm),2.4,Project);
+        Roads.Flush();
+    }
     // Shade the part of the chart that is outside the current safe circle.
     // Clip each vertical span at both map edges, then submit the strips together.
     const FVector2D Safe=Project(Game.Zone.Center);
@@ -138,7 +146,7 @@ void ACircuitHUD::DrawDistrictChart(const FCircuitRaceView& Game, float HudScale
         constexpr int Spans=96;
         TArray<FCanvasUVTri> Mesh;
         Mesh.Reserve(4*Spans);
-        const FLinearColor Wash(.33,.051,.04,.28);
+        const FLinearColor Wash=FLinearColor::FromSRGBColor(FColor(168,20,48)).CopyWithNewOpacity(.38f);
         auto Add=[&](FVector2D A,FVector2D B,FVector2D C) {
             auto& Tri=Mesh.AddDefaulted_GetRef();
             Tri.V0_Pos=A*HudScale; Tri.V1_Pos=B*HudScale; Tri.V2_Pos=C*HudScale;

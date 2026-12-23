@@ -12,7 +12,7 @@ DISTRICTS = ("CinderBasin", "WhiteoutRelay", "TidebreakPort", "EmberCaldera", "T
 FORMATS = ("solo", "duos", "5v5")
 
 
-def run(executable, editor, arena, mode, seed, visible, guests, width, height, port=0, verify_combat=False, discover=False, verify_damage=False, verify_squad=False, verify_weapons=False, bot_difficulty=None, verify_liveries=False, verify_boost=False):
+def run(executable, editor, arena, mode, seed, visible, guests, width, height, port=0, verify_combat=False, discover=False, verify_damage=False, verify_squad=False, verify_weapons=False, bot_difficulty=None, verify_liveries=False, verify_boost=False, verify_menu=False):
     run_id = "Online-" + uuid4().hex[:8]
     root = PROJECT / "Saved/QAProfiles" / run_id
     root.mkdir(parents=True)
@@ -68,6 +68,8 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
             options = [address, "-CircuitGuestCheck"]
             if verify_boost and index==0:
                 options.append("-CircuitBoostCheck")
+            if verify_menu and index==0:
+                options.append("-CircuitLiveMenuCheck")
             if verify_liveries:
                 options.append("-CircuitNetworkLiveries")
             if verify_squad and index == 0:
@@ -94,6 +96,10 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
             for guest in clients:
                 same_team = server["standings"][guest["seat"]]["team"] == caller_team
                 assert guest["sawSquadRally"] == same_team, (guest["seat"], same_team, guest["sawSquadRally"])
+        if verify_menu:
+            menu = json.loads((root / "guest/Saved/Playtests/Network/live-menu.json").read_text(encoding="utf-8-sig"))
+            assert len(menu) == 6 and all(menu.values()), menu
+            print("live menu", menu)
         seat = client["seat"]
         standings = server["standings"]
         if verify_boost:
@@ -112,6 +118,7 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
         assert client["viewResolved"] and client["distanceM"] > 10
         alive_mask = sum(1 << index for index, driver in enumerate(standings) if driver["alive"])
         assert client.get("replayFrames", 0) > 2, "Guest did not record a map replay"
+        assert client["introShots"] == client["finaleShots"] == 1, "Guest did not see the opening and winner shots once"
         assert client["guestCameraSwitches"] == 2, "Guest camera did not switch to hood and back"
         for guest in clients:
             if "replayAliveMask" in guest:  # Extra clients can run without a renderer.
@@ -156,6 +163,14 @@ def run(executable, editor, arena, mode, seed, visible, guests, width, height, p
             assert settings.getint(section, "Finishes") == 1
             assert settings.getint(section, "Wins") == int(driver["team"] == server["winningTeam"])
             assert settings.getint(section, "BestEliminations") == driver["kills"]
+            # Guests settle their own XP from replicated results. Contracts can only add to it.
+            teams = len({car["teamPlace"] for car in standings})
+            base = (100 + round(180*(teams-driver["teamPlace"])/(teams-1)) + 200*(driver["teamPlace"] == 1)
+                    + 50*driver["kills"] + min(250, int(driver["damageDealt"]*.25)) + 5*min(20, driver["boxesBroken"]))
+            xp = settings.getint("DustCircuit.Career", "Xp")
+            assert base-3 <= xp <= base+700, (role, xp, base)
+            assert settings.getint("DustCircuit.Career", "NextContract") >= 3
+            print(role, "XP", xp, "expected at least", base)
             assert settings.get("DustCircuit.Multiplayer", "RecentHost").endswith(f":{port}")
         print(json.dumps(clients, indent=2))
     finally:
@@ -186,9 +201,10 @@ if __name__ == "__main__":
     cli.add_argument("--verify-squad",action="store_true",help="Send a team rally from the guest and verify authoritative replication")
     cli.add_argument("--verify-weapons",action="store_true",help="Require standard and looted weapon events on resolved local and guest render components")
     cli.add_argument("--verify-liveries", action="store_true", help="Check two independent paint preferences on the actual host and guest chassis")
+    cli.add_argument("--verify-menu", action="store_true", help="Open options and the leave prompt on the guest while the race runs")
     cli.add_argument("--verify-boost", action="store_true", help="Request boost from the guest and check host spending and replicated charge")
     opts = cli.parse_args()
     if not 0 <= opts.port <= 65535:
         cli.error("--port must be between 0 and 65535")
-    run(opts.exe.resolve(), opts.editor, opts.arena, opts.mode, opts.seed, opts.visible, opts.guests, opts.width, opts.height, opts.port, opts.verify_combat, opts.discover, opts.verify_damage, opts.verify_squad, opts.verify_weapons, opts.bot_difficulty, opts.verify_liveries, opts.verify_boost)
+    run(opts.exe.resolve(), opts.editor, opts.arena, opts.mode, opts.seed, opts.visible, opts.guests, opts.width, opts.height, opts.port, opts.verify_combat, opts.discover, opts.verify_damage, opts.verify_squad, opts.verify_weapons, opts.bot_difficulty, opts.verify_liveries, opts.verify_boost, opts.verify_menu)
 

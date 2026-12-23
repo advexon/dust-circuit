@@ -2,6 +2,52 @@
 
 An online and offline vehicle battle royale for Unreal Engine 5.5.1 on Windows. Choose from eight districts. The four original districts span 2 km per side, Granite Pass and Slate Highlands span 4 km per side, Osmic Rally spans 800 m, and Pavel Circuit spans 600 m. Each has seven named landmarks. Ten buggies enter each match. Select Solo for free-for-all, Duos for five pairs or 5 vs 5 for two squads. The host and guests can occupy all ten seats. AI drives available buggies. A team wins when every opposing team has been eliminated. Teammates can finish the match after your buggy is wrecked.
 
+## Windows 0.26.2
+
+The match replay in the race report has a new map. It frames the roads instead of the empty land around them, names every landmark and shades the storm red. Drivers are arrows that face the way they are driving, your route brightens towards the end, and separate markers show your start, your eliminations, your crash and where other drivers went out. The replay, full map and menu map now use simplified charts with layered terrain colours, without the specks of single trees and rocks.
+
+[Windows playtests](../../output/pc-0.26.2/PLAYTEST.md)
+
+## Windows 0.26.1
+
+The minimap has been redesigned. Every district has a new chart drawn from the actual map: roads, yards, buildings, woods, rocks and contours, with Whiteout Relay's frozen lakes and Ember Caldera's lava. The dial has smooth edges at every resolution, a slimmer frame with a north marker, clearer icons for crates, allies and rivals, a map pin for your destination and a red wash over the storm. Zooming now glides between the 250 m and 600 m views. The full map, menu map and match replay use the same charts.
+
+[Windows playtests](../../output/pc-0.26.1/PLAYTEST.md)
+
+## Windows 0.26.0
+
+Four districts have been rebuilt around a landmark. Ember Caldera sits below an erupting volcano, with lava running through cracks in the ground. Tidebreak Port has a working quay with ship cranes, moored container ships, open sea and rain. Cinder Basin is ringed by sandstone mesas and arches at sunset. Whiteout Relay has frozen lakes under a low winter sun. The new scenery is outside the arena, so routes and cover are unchanged.
+
+Matches are now framed like a broadcast. A short flyover introduces the district and your buggy before the lights, your own wreck burns on screen when you are eliminated, and a slow-motion shot shows the winner before the race report. Press Space or Enter to skip the introduction in an offline match, or E to leave the wreck. Turning off camera shake goes straight to the start lights and shows the elimination and winner titles without the camera moves.
+
+[Windows playtests](../../output/pc-0.26/PLAYTEST.md)
+
+## Windows 0.25.1
+
+Choosing a district or pinning a landmark while **Surprise me** is spinning now keeps your choice. Deploying, hosting or opening Driving School mid-spin uses the district the draw lands on. Turning off camera shake now also calms the opening title and the starting-point search. Moved crates no longer land on steep banks.
+
+[Windows playtests](../../output/pc-0.25.1/PLAYTEST.md)
+
+## Windows 0.25.0
+
+Every race now starts somewhere new. Your starting point, the direction you face, the rivals and where they begin, the final circle and about a third of the roadside crates change from match to match. The game also remembers your last three starts in each district and avoids them. Teams stay spread out, so a random start is never on top of a rival.
+
+Loading screens now run as one animation. The district photograph wipes in, the road network draws itself and a marker searches the map before settling on your starting point. The card then wipes away to the race.
+
+The garage menu moves with your choices. District photographs crossfade, the map redraws its roads and the format highlight slides. **Surprise me** (R, or View on a controller) picks a random district. Turning off camera shake replaces the wipes with plain fades and cuts.
+
+[Windows playtests](../../output/pc-0.25/PLAYTEST.md)
+
+## Windows 0.24.0
+
+Finished races now earn XP toward 50 driver levels. Three contracts on the briefing give each race a side goal and pay a bonus. The race report itemises what you earned. Results saved by earlier versions count toward your starting level.
+
+Combat is easier to read. Hits play a sound and show their damage, eliminations bring up a banner, and the screen edge warns of a critical hull. Shaded buildings and bodywork are brighter without changing the sky or sun.
+
+Options are split into Video, Audio, Driving and Controls, with new settings for brightness, field of view, look sensitivity, inverted look, mph and damage numbers. Leaving a race or quitting asks first. In an online race, Escape opens the options while the race continues.
+
+[Windows playtests](../../output/pc-0.24/PLAYTEST.md)
+
 ## Windows 0.23.0
 
 All eight districts have their own sun, sky and color grade. Clouds move over the course. The slopes show broken rock, snow pockets and eroded gullies. Tire tracks follow the rear wheels of the buggy you are watching and fade over six seconds. Slides leave darker marks.
@@ -74,7 +120,7 @@ Choose Factory, Foundry, Breakwater, Alpine or Night Signal in the district brie
 
 The buggy now revs under throttle and changes gear automatically at 4,300 RPM. Rolling tires and sliding tires have distinct sounds on sand, snow and pavement. Choose a district and match format in the briefing, then deploy your buggy. Driving School teaches crate pickups, inventory selection and firing a mounted weapon. During a match, the sound of a glancing hit, a heavy impact or a breaking crate helps identify what your buggy has struck. Adjust music and master volume separately in Options.
 
-[Windows player build](../../release/Dust-Circuit-PC-023-Windows.zip) · [Windows Development build](../../release/Dust-Circuit-PC-023-Development-Windows.zip) · [Driving audio comparison](../../output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg)
+[Windows player build](../../release/Dust-Circuit-PC-0262-Windows.zip) · [Driving audio comparison](../../output/pc-0.12/driving-audio/Sand-Snow-Pavement.ogg)
 
 ## Windows 0.9.0
 
@@ -94,7 +140,7 @@ Use G or D-pad down in Duos and 5 vs 5 to rally your team. Mark a landmark first
 
 ## Play with friends
 
-Give each player the same [Windows ZIP](../../release/Dust-Circuit-PC-023-Windows.zip). Extract it and run `DustCircuit.exe`. The host selects a district and format, clicks **Host** (H) and waits in the grid. Guests click **Join** (J), select a nearby lobby or enter a host address. The host presses **Enter** when everyone has joined. Empty seats fill with bots. The first guest joins the host in Duos and the opposing squad in 5 vs 5.
+Give each player the same [Windows ZIP](../../release/Dust-Circuit-PC-0262-Windows.zip). Extract it and run `DustCircuit.exe`. The host selects a district and format, clicks **Host** (H) and waits in the grid. Guests click **Join** (J), select a nearby lobby or enter a host address. The host presses **Enter** when everyone has joined. Empty seats fill with bots. The first guest joins the host in Duos and the opposing squad in 5 vs 5.
 
 On the same network, guests can enter the LAN address displayed in the host lobby. Across the internet use a reachable host name or IPv4 address. If the host is behind a router, the path to the host PC must allow inbound UDP on the game port, normally 7777. A routed private network is another option. A host launched with `-port=7900` can share `hostname:7900`. Hosting lasts while the host's game is open. M leaves a match, and Enter on the host's results screen opens the rematch lobby.
 
@@ -154,7 +200,7 @@ Ram a wooden box to claim one random pack. Each buggy has three numbered slots, 
 | Scatter | Five short-range blasts |
 | Repair | Restores up to 38 hull on activation |
 
-The minimap marks a crate with a gold diamond, a teammate with a mint arrow and a visible rival with a coral dot. Both maps check the current camera view and line of sight. A coral arrow gives the bearing of a visible rival beyond the edge of the driving minimap. Cover and turning away hide enemy contacts. Teammates block shots and take no friendly damage. Bots choose weapons by range, use repair kits when damaged and regroup with teammates. The free crate model, adapted from Scary Monkey Incorporated, is credited in the Windows package. [Equipment credits](Tools/LootArt/CREDITS.txt)
+The minimap marks a crate with a gold box, a landmark with an ivory diamond, a teammate with a mint arrow and a visible rival with a coral dot. Both maps check the current camera view and line of sight. A coral arrow gives the bearing of a visible rival beyond the edge of the driving minimap. Cover and turning away hide enemy contacts. Teammates block shots and take no friendly damage. Bots choose weapons by range, use repair kits when damaged and regroup with teammates. The free crate model, adapted from Scary Monkey Incorporated, is credited in the Windows package. [Equipment credits](Tools/LootArt/CREDITS.txt)
 
 The PlayStation car-combat reference is Vigilante 8, whose school bus, surprise crates, and three carried weapons appear in the original manual. Dust Circuit keeps the three-slot choice and makes discarding explicit. The drive-through pickup and the choice to save an item also draw on Mario Kart 8 Deluxe. Selecting one of several held options for the situation draws on Rocket League's Tactical Rumble. Dust Circuit keeps unused packs when another is activated and lets every driver collect from the same physical supply boxes. [ActivisionвЂ™s Vigilante 8 manual](https://www.videogamemanual.com/ps1/Vigilante%208%20%28USA%29.pdf) В· [Nintendo's item guide](https://www.nintendo.com/jp/ichikara/aabpa/index_en.html) В· [Tactical Rumble](https://www.rocketleague.com/news/new-ltm-tactical-rumble-starts-june-3?lang=en)
 
@@ -170,7 +216,7 @@ The radar shows the current and next circles, your heading and nearby rivals. Ro
 
 ## Packaging and authoring
 
-Run `Tools/package-windows.ps1 -EngineRoot 'D:\Program Files\Epic Games\UE_5.5'` on a PC with UE 5.5, the Windows SDK and the Visual Studio C++ build tools. It writes the standalone build to `release/Dust-Circuit-PC-023/Windows` and the portable archive to `release/Dust-Circuit-PC-023-Windows.zip`. Keep the executable beside its `DustCircuit` and `Engine` directories.
+Run `Tools/package-windows.ps1 -EngineRoot 'D:\Program Files\Epic Games\UE_5.5'` on a PC with UE 5.5, the Windows SDK and the Visual Studio C++ build tools. It writes the standalone build to `release/Dust-Circuit-PC-0262/Windows` and the portable archive to `release/Dust-Circuit-PC-0262-Windows.zip`. Keep the executable beside its `DustCircuit` and `Engine` directories.
 
 The C++ match, vehicle AI, combat, field, HUD and frame sampler live in `Source/DustCircuit`. All required art and audio are in `Content`. The shared layout and prop sources are `src/districts.js` and `src/district-art.js` under the game root. The playable maps are in the Royale subfolder. The source compositions for the Fab layer are in Tools/FabArt. To rebuild the field scans from their sources, install gltfpack 1.3.0 in Saved/Authoring/model-tools and run Tools/prepare_field_scans.py with Pillow, NumPy, SciPy and requests. To rebuild terrain from a fresh export, run `node Tools/export-districts.mjs`, `python Tools/bake_district_atlases.py --terrain-only` and `python Tools/bake_field_tracks.py`, then run `Tools/author_districts.py` in the Unreal Python commandlet. After reimporting scenery meshes, run `Tools/prepare_scenery_lods.py` in the same commandlet to rebuild their distance models.
 
@@ -186,7 +232,7 @@ Add `--verify-surface` to a Windows playtest to check both loose and packed whee
 
 [Four-district Windows playtest](../../output/districts/PLAYTEST.md) В· [Earlier equipment playtest and screenshots](../../output/unreal-royale/loot/PLAYTEST.md) В· [Previous release playtest](../../output/unreal-royale/PLAYTEST.md)
 
-Run `python Tools/playtest-network.py --exe "<path to DustCircuit.exe>" --arena CinderBasin --mode duos` for a host-and-guest match. Use `--guests 9` for a ten-driver grid. Each independent guest records its controlled seat, distance, inventory pickups and authoritative outcome. To package this edition run `.\Tools\package-windows.ps1 -EngineRoot "<Unreal 5.5 folder>" -ReleaseName Dust-Circuit-PC-023`.
+Run `python Tools/playtest-network.py --exe "<path to DustCircuit.exe>" --arena CinderBasin --mode duos` for a host-and-guest match. Use `--guests 9` for a ten-driver grid. Each independent guest records its controlled seat, distance, inventory pickups and authoritative outcome. To package this edition run `.\Tools\package-windows.ps1 -EngineRoot "<Unreal 5.5 folder>" -ReleaseName Dust-Circuit-PC-026`.
 
 ## Steam Windows depot
 

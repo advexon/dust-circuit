@@ -48,10 +48,11 @@ void ACircuitOnlineState::Tick(float Dt)
                 (R.BoostLocked?FOnlineRig::LockedOut:0);
             D.EliminatedAt=R.EliminatedAt;
             D.EliminatedBy=R.EliminatedBy;
-            if(G->Stage==ECircuitStage::Results) D.FinalMetres=FMath::RoundToInt(R.DistanceDriven*.01f);
+            if(G->Stage==ECircuitStage::Results || !R.Alive()) D.FinalMetres=FMath::RoundToInt(R.DistanceDriven*.01f);
             D.Shots=R.Shots;D.Hits=R.Hits;D.Selected=R.Selected;D.Locked=R.Target;D.Boxes=R.BoxesBroken;
             auto Pack=[](const FCircuitItem& S){return uint16((int(S.Gear)<<8)|FMath::Clamp(S.Charges,0,255));};
             D.Slot0=Pack(R.Slots[0]);D.Slot1=Pack(R.Slots[1]);D.Slot2=Pack(R.Slots[2]);
+            D.Damage=FMath::RoundToInt(R.DamageDealt);D.Strike=R.Strike;
             D.DamageCue=R.DamageCue;D.LastConfirm=R.LastConfirm;D.LootUntil=R.LootFlashUntil;D.LootMessage=R.LootMessage;
         }
         Boxes.SetNum(G->Caches.Num());
@@ -84,6 +85,7 @@ void ACircuitOnlineState::RefreshDisplay()
         R.Hull=D.Hull;R.Kills=D.Kills;R.Place=D.Place;R.Shots=D.Shots;R.Hits=D.Hits;R.BoxesBroken=D.Boxes;R.Selected=D.Selected;
         const uint16 Slots[]={D.Slot0,D.Slot1,D.Slot2};
         for(int K=0;K<3;++K) R.Slots[K]={ECacheGear(Slots[K]>>8),Slots[K]&255};
+        R.DamageDealt=D.Damage;R.Strike=D.Strike;
         R.DamageCue=D.DamageCue;R.LastConfirm=D.LastConfirm;R.LootFlashUntil=D.LootUntil;R.LootMessage=D.LootMessage;
     }
     DisplayBoxes.SetNum(Boxes.Num());

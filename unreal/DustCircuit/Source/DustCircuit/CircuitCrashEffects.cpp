@@ -1,4 +1,5 @@
 #include "CircuitField.h"
+#include "ProceduralMeshComponent.h"
 #include "CircuitImpactCamera.h"
 #include "CircuitHUD.h"
 #include "Camera/PlayerCameraManager.h"
@@ -42,6 +43,78 @@ void ACircuitField::EngineSmoke(FVector Source,FVector Velocity,bool Critical)
     const FVector Drift=Velocity*.22+FVector(18,8,Critical?155:102);
     AddCloud(Source,Drift,Critical?FColor(37,35,35):FColor(110,109,106),
         Critical?68:48,Critical?.84f:.52f,Critical?1.15f:.82f);
+}
+void ACircuitField::Smoulder(FVector Point,float Strength)
+{
+    // Cosmetic and local. Keeps a wreck burning for as long as its shot is on screen.
+    const FVector Base=Point+FVector(FMath::FRandRange(-62.,62.),FMath::FRandRange(-46.,46.),96.);
+    AddCloud(Base+FMath::VRand()*34.,FVector(16,9,265),FColor(255,84,10),FMath::FRandRange(66.f,104.f)*Strength,1.f,FMath::FRandRange(.55f,.85f),true);
+    // Firelight on the ground and the frame, flickering with the flames.
+    if(BlastLights.Num() && LightLife[0]<=.12f) {
+        LightLife[0]=.12f;
+        BlastLights[0]->SetWorldLocation(Base+FVector(0,0,70));
+        BlastLights[0]->SetVisibility(true);
+        BlastLights[0]->SetIntensity(FMath::FRandRange(15000.f,24000.f)*Strength);
+    }
+    if(FMath::RandBool())
+        AddCloud(Base+FVector(0,0,150),FVector(46,22,265),FColor(38,34,33),FMath::FRandRange(96.f,142.f)*Strength,.72f,1.5f);
+    if(FMath::RandRange(0,5)==0) ThrowEmbers(Base,FVector::UpVector,2,390);
+}
+void ACircuitField::BurnWreck(const FTransform& Chassis,float Age)
+{
+    constexpr int32 Tongues=17,Rings=7,Sides=7;
+    // Height profile and colour of one tongue, from a pale root to a dark red tip.
+    static constexpr float Profile[Rings]={.62f,1.f,.93f,.72f,.46f,.22f,0.f};
+    static const FColor Band[Rings]={{255,206,104,120},{255,182,66,185},{255,140,34,170},{255,98,18,132},{246,62,10,88},{205,38,6,40},{120,20,4,0}};
+    const bool Create=WreckFire==nullptr;
+    if(Create) {
+        WreckFire=NewObject<UProceduralMeshComponent>(this);
+        WreckFire->SetupAttachment(GetRootComponent());
+        WreckFire->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        WreckFire->SetGenerateOverlapEvents(false);
+        WreckFire->SetCastShadow(false);
+        WreckFire->SetCanEverAffectNavigation(false);
+        WreckFire->SetUsingAbsoluteLocation(true);
+        WreckFire->SetUsingAbsoluteRotation(true);
+        WreckFire->SetMaterial(0,Boundary->GetMaterial(0));
+        WreckFire->RegisterComponent();
+    }
+    TArray<FVector> Points;
+    TArray<FColor> Colors;
+    Points.Reserve(Tongues*Rings*Sides);
+    Colors.Reserve(Tongues*Rings*Sides);
+    const float Growth=FMath::SmoothStep(0.f,.45f,Age);
+    for(int32 I=0;I<Tongues;++I) {
+        // A fixed scatter, densest over the engine bay behind the seats.
+        const float A=FMath::Frac(I*.6180f+.13f),B=FMath::Frac(I*.7549f+.37f),C=FMath::Frac(I*.5698f+.71f);
+        const FVector Root=Chassis.TransformPositionNoScale(FVector(FMath::Lerp(-150.f,45.f,A*A*.55f+A*.45f),FMath::Lerp(-46.f,46.f,B),FMath::Lerp(38.f,92.f,C)));
+        const float Beat=Age*(5.4f+3.1f*C)+I*2.39f;
+        const float Height=Growth*FMath::Lerp(74.f,168.f,B)*(.72f+.28f*FMath::Sin(Beat)+.12f*FMath::Sin(Beat*2.7f));
+        const float Width=Growth*FMath::Lerp(13.f,25.f,A);
+        for(int32 Row=0;Row<Rings;++Row) {
+            const float T=float(Row)/(Rings-1);
+            const FVector Center=Root+FVector(T*T*(22.f+15.f*FMath::Sin(Beat*1.3f-T*4.f)),T*T*(9.f+17.f*FMath::Sin(Beat*.9f-T*3.6f)),T*Height);
+            for(int32 S=0;S<Sides;++S) {
+                const float Angle=(2.f*PI/Sides)*S;
+                const float R=Width*Profile[Row]*(1.f+.24f*FMath::Sin(Beat*1.7f+Angle*2.f-T*5.f));
+                Points.Add(Center+FVector(R*FMath::Cos(Angle),R*FMath::Sin(Angle),0));
+                Colors.Add(Band[Row]);
+            }
+        }
+    }
+    if(Create) {
+        TArray<int32> Triangles;
+        for(int32 I=0;I<Tongues;++I) for(int32 Row=0;Row<Rings-1;++Row) for(int32 S=0;S<Sides;++S) {
+            const int32 Base=(I*Rings+Row)*Sides,P=Base+S,Q=Base+(S+1)%Sides;
+            Triangles.Append({P,Q,P+Sides,Q,Q+Sides,P+Sides});
+        }
+        WreckFire->CreateMeshSection(0,Points,Triangles,{},{},Colors,{},false);
+    } else WreckFire->UpdateMeshSection(0,Points,{},{},Colors,{});
+    WreckFire->SetVisibility(true);
+}
+void ACircuitField::QuenchWreck()
+{
+    if(WreckFire) WreckFire->SetVisibility(false);
 }
 void ACircuitField::ThrowEmbers(FVector P,FVector N,int32 Count,float Speed)
 {

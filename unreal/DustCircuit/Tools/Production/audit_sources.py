@@ -51,7 +51,7 @@ def native_assets(sources):
     expected = {f"/Game/DustCircuit/Districts/Royale/{d}" for d in DISTRICTS}
     cfg = sources[PROJECT/"Config/DefaultGame.ini"]
     assert set(re.findall(r'MapsToCook=\(FilePath="([^"]+)"', cfg)) == expected, "Check district cook list"
-    dynamic = {f"/Game/DustCircuit/Navigation/{kind}_{key}" for key in CHARTS for kind in ("Briefing","Atlas")}
+    dynamic = {f"/Game/DustCircuit/Navigation/{kind}_{key}" for key in CHARTS for kind in ("Briefing","Atlas","Overview")}
     dynamic.update(f"/Game/DustCircuit/Art/T_GaragePortrait_{i}" for i in range(1,5))
     dynamic.update(f"/Game/DustCircuit/Grid/SM_Plate{i:02d}" for i in (7,12,19,24,31,38,46,53,64,72))
     dynamic.update(f"/Game/DustCircuit/Liveries/MI_Livery_{paint}{panel}"

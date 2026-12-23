@@ -4,45 +4,56 @@ Open `unreal/DustCircuit/DustCircuit.uproject` with Unreal Engine 5.5.1. The edi
 
 ```powershell
 $engine = 'D:/Program Files/Epic Games/UE_5.5'
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-023 -Configuration Shipping
-./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-023-Development -Configuration Development
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-0262 -Configuration Shipping
+./Tools/package-windows.ps1 -EngineRoot $engine -ReleaseName Dust-Circuit-PC-0262-Development -Configuration Development
 ```
 
 Build the configurations sequentially because UAT uses the same staging directory. The script cooks the eight levels and their runtime content, stages IoStore and the UE prerequisites, includes player instructions and credits, and creates a portable ZIP. The Shipping launcher handles DX12 startup and its DX11 retry. The Development build uses Epic's bootstrap executable. Both run from the extracted Windows directory.
+
+## Rebuild the four open districts
+
+`Tools/Production/author_spectacle26.py` adds the landmarks, ground layers, skies and lighting to Cinder Basin, Whiteout Relay, Tidebreak Port and Ember Caldera. It can be run again on its own output. Build the editor target first, because the shoreline material is finished by the `Circuit.BindShoreline` console command in the game module. Run `bake_fissures.py` and `bake_skylights.py` with the system Python, then run the authoring script in the Unreal Python commandlet. The palettes live in `LOOK` in the authoring script. Bake the skylights again after changing them. Set `DUST_SPECTACLE` to a level name to limit the pass to one district. The log ends with `SPECTACLE26_COMPLETE`.
+
+## Redraw the navigation charts
+
+Each district has a detailed `Atlas` chart for the minimap and a simplified `Overview` for the full map, menu map and replay. Run `Tools/Production/survey_districts.py` in the Unreal Python commandlet to record the scenery in the shipping maps (add `-OnlyCinderBasin` to limit it to one). Run `bake_minimap_charts.py` with the system Python, which needs `Saved/T_Fissures.png` from `bake_fissures.py`. Then run `import_minimap_charts.py` in the commandlet. Add `--overview-only` to skip the detailed charts. Colours live in `STYLE` in the bake script. The game redraws roads as shapes, so keep `RoadInk` in `CircuitMapInk.h` in step with them. `bake_district_atlases.py` still writes the road and landmark tables, and its older photographic charts are no longer used.
 
 ## Reproduce gameplay and profiling evidence
 
 The playtests use private user directories. The regression runner launches the actual Unreal executable, drives the simulation through real controls and validates the completed match reports. It can run multiple matches concurrently for functionality. Use an isolated real-time match for performance. The Python checks use Pillow and the resource sampler requires psutil. On NVIDIA systems the sampler also uses nvidia-smi.
 
 ```powershell
-$game = '../../release/Dust-Circuit-PC-023/Windows/DustCircuit.exe'
-$dev = '../../release/Dust-Circuit-PC-023-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
-python Tools/Production/audit_sources.py ../../output/pc-0.23/source-audit.json
+$game = '../../release/Dust-Circuit-PC-0262/Windows/DustCircuit.exe'
+$dev = '../../release/Dust-Circuit-PC-0262-Development/Windows/DustCircuit/Binaries/Win64/DustCircuit.exe'
+python Tools/Production/audit_sources.py ../../output/pc-0.26.2/source-audit.json
 python Tools/playtest-look.py --exe $game --venue 0 1 2 3 4 5 6 7
 python Tools/playtest-matrix.py --exe $game --output Saved/TestMatrix --workers 4
 python Tools/playtest-practice.py --exe $game --click-return --livery 3
 python Tools/playtest-handling.py --exe $game --fixed-hz 30
-python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.23/loot30 --fixed-hz 30
-python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.23/loot60 --fixed-hz 60
-python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.23/boost30 --fixed-hz 30
-python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.23/boost60 --fixed-hz 60
+python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.26.2/loot30 --fixed-hz 30
+python Tools/playtest-loot.py --exe $game --output ../../output/pc-0.26.2/loot60 --fixed-hz 60
+python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.26.2/boost30 --fixed-hz 30
+python Tools/playtest-boost.py --exe $game --output ../../output/pc-0.26.2/boost60 --fixed-hz 60
 python Tools/playtest-collisions.py --exe $game
-python Tools/playtest-scenery.py --exe $game --output ../../output/pc-0.23/impacts --fixed-hz 60 --workers 1
-python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.23/matches --representative --workers 2
-python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.23/driving-audio
+python Tools/playtest-scenery.py --exe $game --output ../../output/pc-0.26.2/impacts --fixed-hz 60 --workers 1
+python Tools/playtest-starts.py --exe $game --output ../../output/pc-0.26.2/starts
+python Tools/playtest-matrix.py --exe $game --output ../../output/pc-0.26.2/matches --representative --workers 2
+python Tools/playtest-driving-audio.py --exe $game --output ../../output/pc-0.26.2/driving-audio
 python Tools/playtest-armory.py --exe $game
-python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.23/quality/tiers.json
-python Tools/Production/benchmark_windows.py $game ../../output/pc-0.23/after
-python Tools/Production/profile_windows.py $dev ../../output/pc-0.23/profiling D:/DustCircuit-Production
-python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.23/media/menu
+python Tools/Production/check_graphics_menu.py $game ../../output/pc-0.26.2/quality/tiers.json
+python Tools/Production/benchmark_windows.py $game ../../output/pc-0.26.2/after
+python Tools/Production/profile_windows.py $dev ../../output/pc-0.26.2/profiling D:/DustCircuit-Production
+python Tools/record-windows-take.py --exe $game --take menu --output ../../output/pc-0.26.2/media/menu
 python Tools/playtest-liveries.py --exe $game
 python Tools/playtest-liveries.py --exe $game --inspect
 python Tools/playtest-player-settings.py --exe $game
-python Tools/playtest-network.py --exe $game --arena TidebreakPort --mode duos --seed 91431 --verify-squad --verify-boost --verify-liveries --width 1280 --height 720
-python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-023/Windows ../../release/Dust-Circuit-PC-023-Windows.zip ../../output/pc-0.23/package.json
+python Tools/playtest-network.py --exe $game --arena TidebreakPort --mode duos --seed 91431 --verify-squad --verify-boost --verify-liveries --verify-menu --width 1280 --height 720
+python Tools/Production/verify_distribution.py ../../release/Dust-Circuit-PC-0262/Windows ../../release/Dust-Circuit-PC-0262-Windows.zip ../../output/pc-0.26.2/package.json
 ```
 
 The loot test drives through fresh supplies and two eliminated vehicles on the Tidebreak freight road. It checks that a full rack stays unchanged, both boxes in a pair break, the hull stays intact and the occupied restock waits. Use the grid-loading captures and Saved/LoadingFrames.txt in each test profile to check deployment and movie player animation.
+
+Each match report includes the XP award. The regression runner recomputes it from the placement, eliminations, damage and crates in the report and compares the saved career file. The player settings test also drives the leave and quit prompts with keyboard and controller input. Set `dust.ShadowContrast` to 1 in a Development build to compare the shade lift with the authored lighting.
 
 Use a fresh matrix output directory after recompilation. The resume index compares the build signature before accepting stored results.
 

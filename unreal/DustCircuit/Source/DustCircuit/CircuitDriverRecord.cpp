@@ -18,19 +18,24 @@ void UCircuitSession::LoadDriverRecords()
         GConfig->GetInt(RecordSection(I),TEXT("Wins"),R.Wins,GGameUserSettingsIni);
         GConfig->GetInt(RecordSection(I),TEXT("BestEliminations"),R.BestEliminations,GGameUserSettingsIni);
     }
+    int32 Finishes=0,Wins=0;
+    for(const auto& R:DriverRecords) {Finishes+=R.Finishes;Wins+=R.Wins;}
+    Career.Load(Finishes,Wins);
 }
 
-void UCircuitSession::RecordFinish(int32 Format,int32 Place,int32 Kills)
+void UCircuitSession::RecordFinish(const FCircuitMatchResult& Match)
 {
-    if(Format<0 || Format>=3 || Place<1 || Place>10 || Kills<0) return;
-    auto& R=DriverRecords[Format];
+    if(!Match.Valid()) return;
+    auto& R=DriverRecords[Match.Format];
     ++R.Finishes;
-    if(Place==1) ++R.Wins;
-    R.BestEliminations=FMath::Max(R.BestEliminations,Kills);
-    const auto* Section=RecordSection(Format);
+    if(Match.Place==1) ++R.Wins;
+    R.BestEliminations=FMath::Max(R.BestEliminations,Match.Kills);
+    const auto* Section=RecordSection(Match.Format);
     GConfig->SetInt(Section,TEXT("Finishes"),R.Finishes,GGameUserSettingsIni);
     GConfig->SetInt(Section,TEXT("Wins"),R.Wins,GGameUserSettingsIni);
     GConfig->SetInt(Section,TEXT("BestEliminations"),R.BestEliminations,GGameUserSettingsIni);
+    LastAward=Career.Settle(Match);
+    Career.Save();
     GConfig->Flush(false,GGameUserSettingsIni);
 }
 

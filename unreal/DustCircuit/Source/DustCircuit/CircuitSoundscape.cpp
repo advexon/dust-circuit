@@ -17,6 +17,11 @@ UCircuitSoundscape::UCircuitSoundscape()
     static ConstructorHelpers::FObjectFinder<USoundWave> WarningSound(TEXT("/Game/DustCircuit/Soundscape/S_StormWarning"));
     static ConstructorHelpers::FObjectFinder<USoundWave> WinSound(TEXT("/Game/DustCircuit/Soundscape/S_Victory"));
     static ConstructorHelpers::FObjectFinder<USoundWave> FinishSound(TEXT("/Game/DustCircuit/Soundscape/S_Finish"));
+    // Ordered as ECircuitCue.
+    for(const TCHAR* Name : {TEXT("S_HitConfirm"),TEXT("S_Elimination"),TEXT("S_HullLow"),TEXT("S_LevelUp")}){
+        ConstructorHelpers::FObjectFinder<USoundWave> Cue(*(FString(TEXT("/Game/DustCircuit/Soundscape/"))+Name));
+        CombatCues.Add(Cue.Object);
+    }
     GridTick=TickSound.Object;
     GridGo=GoSound.Object;
     StormWarning=WarningSound.Object;
@@ -77,6 +82,14 @@ void UCircuitSoundscape::Panel(bool Confirm)
     if(!Cue) return;
     if(Confirm) UGameplayStatics::SpawnSound2D(GetWorld(),Cue,.33f,1.f,0.f,nullptr,true,true);
     else UGameplayStatics::PlaySound2D(GetWorld(),Cue,.33f);
+}
+
+void UCircuitSoundscape::Combat(ECircuitCue Cue,float Pitch)
+{
+    const int32 Index=int32(Cue);
+    if(!CombatCues.IsValidIndex(Index) || !CombatCues[Index]) return;
+    constexpr float Gains[]={.20f,.40f,.34f,.42f};
+    UGameplayStatics::PlaySound2D(GetWorld(),CombatCues[Index],Gains[Index],Pitch);
 }
 
 void UCircuitSoundscape::MatchCues(const FCircuitRaceView& Race)

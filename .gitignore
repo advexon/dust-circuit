@@ -1,2 +1,31 @@
+# Installed packages
 node_modules/
-output/playwright/
+
+# Packaged builds and test output. Reports up to 0.23 were committed before this rule and stay tracked.
+release/
+output/
+
+# Caches and local tools
+__pycache__/
+*.pyc
+.playwright-cli/
+.vs/
+.idea/
+.claude/settings.local.json
+
+# Unreal build output (also covered by unreal/DustCircuit/.gitignore)
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+*.keystore

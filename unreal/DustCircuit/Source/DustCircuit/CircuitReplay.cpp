@@ -1,6 +1,7 @@
 #include "CircuitReplay.h"
 #include "CircuitHUD.h"
 #include "CircuitInterface.h"
+#include "CircuitMapInk.h"
 #include "CircuitRaceView.h"
 #include "CircuitSoundscape.h"
 #include "Engine/Canvas.h"
@@ -109,18 +110,23 @@ void ACircuitHUD::DrawReplay(const FCircuitRaceView& Race,FVector2D P,float S)
     const auto Rect=[&](float X,float Y,float W,float H,FLinearColor C){
         DrawRect(C,(P.X+X)*S,(P.Y+Y)*S,W*S,H*S);
     };
-    const auto Stroke=[&](FVector2D A,FVector2D B,float Width,FLinearColor C){
-        DrawLine((P.X+A.X)*S,(P.Y+A.Y)*S,(P.X+B.X)*S,(P.Y+B.Y)*S,C,S*Width);
-    };
     constexpr float Side=404.f;
-    const double Factor=Side/ACircuitRoyale::ChartWidth(Race.Venue);
-    const auto Map=[&](FVector2f Pos){
-        return FVector2D(FMath::Clamp(202.+Pos.Y*Factor,5.,399.),FMath::Clamp(202.-Pos.X*Factor,5.,399.));
-    };
     const auto Known=[](FVector2f Pos){return Pos.X!=MAX_flt;};
-    const auto Marker=[&](FVector2D At,float R,FLinearColor C){
-        Rect(At.X-R-1,At.Y-R-1,R*2+2,R*2+2,Carbon);
-        Rect(At.X-R,At.Y-R,R*2,R*2,C);
+    const int32 Me=Race.LocalId;
+    // Frame the roads and this driver's run instead of the empty land around them.
+    const double Chart=ACircuitRoyale::ChartWidth(Race.Venue);
+    double Reach=0;
+    for(const auto& Node:FCircuitRoadPlanner::Nodes(Race.Venue)) Reach=FMath::Max(Reach,Node.GetAbsMax());
+    Reach*=1.17;
+    for(const auto& Frame:Frames) if(Known(Frame.Positions[Me]) && (Frame.Alive & (1u<<Me)))
+        Reach=FMath::Max(Reach,double(Frame.Positions[Me].GetAbsMax())*1.05);
+    Reach=FMath::Min(Reach,Chart*.5);
+    const double Factor=Side*.5/Reach;
+    const FBox2D Window(P,P+FVector2D(Side,Side));
+    const auto Spot=[&](FVector2D World){ return P+FVector2D(Side*.5+World.Y*Factor,Side*.5-World.X*Factor); };
+    const auto Map=[&](FVector2f World){
+        const auto At=Spot(FVector2D(World));
+        return FVector2D(FMath::Clamp(At.X,P.X+8.,P.X+Side-8.),FMath::Clamp(At.Y,P.Y+8.,P.Y+Side-8.));
     };
 
     int32 Index=0;
@@ -128,65 +134,132 @@ void ACircuitHUD::DrawReplay(const FCircuitRaceView& Race,FVector2D P,float S)
     const auto& Here=Frames[Index];
     const auto& Next=Frames[FMath::Min(Index+1,Frames.Num()-1)];
     const float Blend=Next.Time>Here.Time?(Replay.Cursor-Here.Time)/(Next.Time-Here.Time):0.f;
-    if(Atlases.IsValidIndex(Race.Venue) && Atlases[Race.Venue])
-        DrawTexture(Atlases[Race.Venue],P.X*S,P.Y*S,Side*S,Side*S,0,0,1,1,FLinearColor::White,BLEND_Opaque);
-    Rect(0,0,Side,Side,Color(0x04161e,.20f));
-    const auto Center=Map(FMath::Lerp(Here.Center,Next.Center,Blend));
-    const float Radius=FMath::Lerp(Here.Radius,Next.Radius,Blend)*Factor;
-    for(int Segment=0;Segment<96 && Radius>1;++Segment){
-        const float A=Segment*2*PI/96, B=(Segment+1)*2*PI/96;
-        const auto From=Center+FVector2D(FMath::Cos(A),FMath::Sin(A))*Radius;
-        const auto To=Center+FVector2D(FMath::Cos(B),FMath::Sin(B))*Radius;
-        if(From.X>=0 && From.Y>=0 && From.X<Side && From.Y<Side && To.X>=0 && To.Y>=0 && To.X<Side && To.Y<Side)
-            Stroke(From,To,1.4,Ice);
+    const double Shown=2*Reach/Chart;
+    if(Overviews.IsValidIndex(Race.Venue) && Overviews[Race.Venue])
+        DrawTexture(Overviews[Race.Venue],P.X*S,P.Y*S,Side*S,Side*S,(1-Shown)*.5,(1-Shown)*.5,Shown,Shown,FLinearColor::White,BLEND_Opaque);
+
+    CircuitMapInk::FDialInk Paint(Canvas,S,Window.GetCenter(),Side);
+    Paint.Window=Window;
+    Paint.Masked=true;
+    Paint.Roads(Race.Venue,FMath::Max(3.4,2*FCircuitRoadPlanner::LaneHalfWidth(Race.Venue)*Factor),2.6,Spot);
+    const auto Center=Spot(FVector2D(FMath::Lerp(Here.Center,Next.Center,Blend)));
+    const double Radius=FMath::Lerp(Here.Radius,Next.Radius,Blend)*Factor;
+    Paint.Storm(Center,FMath::Max(0.,Radius),Color(0x86183a,.33f),Color(0xff4a50,.42f));
+    if(Radius>1) {
+        Paint.Ring(Center,Radius,4.2,Carbon.CopyWithNewOpacity(.6f));
+        Paint.Ring(Center,Radius,2.,Ice);
+    }
+    // Landmarks sit under the action, with their names on the side away from the middle.
+    for(const auto& Site:Race.Sites) {
+        const auto At=Spot(FVector2D(Site.Position));
+        Paint.Disk(At,4.6,Carbon);
+        Paint.Disk(At,3.1,Paper);
+    }
+    Paint.Flush();
+    for(const auto& Site:Race.Sites) {
+        const auto At=Spot(FVector2D(Site.Position));
+        const double Half=Site.Name.Len()*3.4+6;
+        const bool Above=At.Y<P.Y+Side*.5 && At.Y>P.Y+46;
+        DrawLabel(Site.Name,{FMath::Clamp(At.X,P.X+Half,P.X+Side-Half),At.Y+(Above?-22:6)},12.5,S,Paper,TEXT("Bold"),.5,true);
     }
 
-    // Keep the player's route visible after elimination. Other drivers leave short trails.
-    const int32 Me=Race.LocalId;
-    for(int Id=0;Id<Race.Rigs.Num();++Id){
-        const auto ColorId=Id==Me?Amber:Race.Allied(Me,Id)?Mint:Danger;
-        const int First=Id==Me?0:FMath::Max(0,Index-9);
-        const bool Alive=(Here.Alive & (1u<<Id))!=0;
-        if(!Alive && Id!=Me) continue;
-        for(int Pass=Id==Me?0:1;Pass<2;++Pass) for(int N=First;N<Index;++N){
-            const auto& A=Frames[N];
-            const auto& B=Frames[N+1];
-            if(!(A.Alive & (1u<<Id)) || !Known(A.Positions[Id]) || !Known(B.Positions[Id])) continue;
-            const auto Start=Map(A.Positions[Id]),End=Map(B.Positions[Id]);
-            if(Pass==0) Stroke(Start,End,4.3f,Carbon);
-            else Stroke(Start,End,Id==Me?2.5f:1.3f,ColorId);
+    // Trails brighten towards the present, which shows the direction of travel. The local
+    // route stays after elimination; other drivers leave short tails.
+    for(int Turn=0;Turn<2;++Turn) for(int32 Id=0;Id<Race.Rigs.Num();++Id){
+        if((Id==Me)!=(Turn==1)) continue;
+        const bool Mine=Id==Me,Alive=(Here.Alive & (1u<<Id))!=0;
+        if(!Alive && !Mine) continue;
+        const auto Tint=Mine?Amber:Race.Allied(Me,Id)?Mint:Danger;
+        const int32 First=Mine?0:FMath::Max(0,Index-14);
+        int32 Latest=Index;
+        while(Latest>First && !(Frames[Latest].Alive & (1u<<Id))) --Latest;
+        for(int32 Pass=Mine?0:1;Pass<2;++Pass) {
+            bool Started=false;
+            FVector2D Last=FVector2D::ZeroVector;
+            for(int32 N=First;N<=Index;++N){
+                if(!(Frames[N].Alive & (1u<<Id)) || !Known(Frames[N].Positions[Id])) { Started=false; continue; }
+                const auto At=Map(Frames[N].Positions[Id]);
+                if(!Started) { Started=true; Last=At; continue; }
+                if(N<Index && FVector2D::DistSquared(At,Last)<1.8*1.8) continue;
+                const float Age=FMath::Min(1.f,float(N-First)/FMath::Max(1,Latest-First));
+                const auto Ink=Pass==0?Carbon.CopyWithNewOpacity(.85f):
+                    Mine?FMath::Lerp(Color(0xdc7f26),Color(0xffd07a),Age):Tint.CopyWithNewOpacity(Age);
+                const double Width=Pass==0?5.4:Mine?3.:2.;
+                Paint.Line(Last,At,Width,Ink);
+                if(Mine) Paint.Disk(At,Width*.5,Ink);
+                Last=At;
+            }
         }
     }
-    for(int N=1;N<=Index;++N){
-        if(Frames[N].Kills>Frames[N-1].Kills && Known(Frames[N].Positions[Me]))
-            Marker(Map(Frames[N].Positions[Me]),3,Paper);
+    const auto Fell=[&](int32 Id,FVector2D& At) {
+        for(int32 N=Index;N>=0;--N) if((Frames[N].Alive & (1u<<Id)) && Known(Frames[N].Positions[Id])) { At=Map(Frames[N].Positions[Id]); return true; }
+        return false;
+    };
+    // Where everyone else went out, then this driver's start and eliminations.
+    FVector2D At;
+    for(int32 Id=0;Id<Race.Rigs.Num();++Id)
+        if(Id!=Me && !(Here.Alive & (1u<<Id)) && Fell(Id,At)) Paint.Cross(At,2.8,1.7,Race.Allied(Me,Id)?Mint:Color(0xc9a49b));
+    if(Known(Frames[0].Positions[Me])) {
+        At=Map(Frames[0].Positions[Me]);
+        Paint.Disk(At,6.4,Carbon);
+        Paint.Disk(At,4.9,Paper);
+        Paint.Disk(At,2.6,Color(0x9c5a1c));
     }
-    if(Known(Frames[0].Positions[Me])) DrawFlag(P+Map(Frames[0].Positions[Me]),S,Paper);
+    for(int32 N=1;N<=Index;++N) if(Frames[N].Kills>Frames[N-1].Kills && Known(Frames[N].Positions[Me])) {
+        At=Map(Frames[N].Positions[Me]);
+        Paint.Disk(At,7.2,Carbon);
+        Paint.Disk(At,5.8,Paper);
+        Paint.Ring(At,3.1,1.3,Color(0xb5301f));
+        Paint.Disk(At,1.1,Color(0xb5301f));
+    }
     const int32 AliveCount=FMath::CountBits(uint64(Here.Alive));
+    // Your marker is on top while you drive; afterwards the survivors are.
+    const int MyPass=(Here.Alive & (1u<<Me))?1:0;
     for(int Pass=0;Pass<2;++Pass) for(int32 Id=0;Id<Race.Rigs.Num();++Id){
-        if((Id==Me)!=(Pass==1) || !Known(Here.Positions[Id])) continue;
-        const bool Alive=(Here.Alive & (1u<<Id))!=0;
-        if(!Alive && Id!=Me) continue;
-        const auto Pos=Map(Known(Next.Positions[Id])?FMath::Lerp(Here.Positions[Id],Next.Positions[Id],Blend):Here.Positions[Id]);
-        if(!Alive){
-            Stroke(Pos-FVector2D(5,5),Pos+FVector2D(5,5),3,Paper);
-            Stroke(Pos+FVector2D(5,-5),Pos+FVector2D(-5,5),3,Paper);
-        } else Marker(Pos,Id==Me?5:3,Id==Me?Amber:Race.Allied(Me,Id)?Mint:Danger);
+        if((Id==Me)!=(Pass==MyPass)) continue;
+        if(!(Here.Alive & (1u<<Id))) {
+            if(Id!=Me || !Fell(Id,At)) continue;
+            Paint.Disk(At,10.4,Carbon);
+            Paint.Disk(At,8.8,Color(0xd63b2c));
+            for(int32 Sign:{-1,1}) Paint.Line(At+FVector2D(-3.4,Sign*-3.4),At+FVector2D(3.4,Sign*3.4),2.4,Paper);
+            continue;
+        }
+        if(!Known(Here.Positions[Id])) continue;
+        At=Map(Known(Next.Positions[Id])?FMath::Lerp(Here.Positions[Id],Next.Positions[Id],Blend):Here.Positions[Id]);
+        // Face the way the buggy last moved by a few metres.
+        FVector2D Facing(0,-1);
+        for(int32 N=Index;N>=FMath::Max(0,Index-12);--N) if(Known(Frames[N].Positions[Id])) {
+            const auto Moved=Here.Positions[Id]-Frames[N].Positions[Id];
+            if(Moved.SizeSquared()<FMath::Square(400.f)) continue;
+            Facing=FVector2D(Moved.Y,-Moved.X).GetSafeNormal();
+            break;
+        }
+        Paint.Arrow(At,Facing,Id==Me?10.5:6.8,Id==Me?Color(0xffc062):Race.Allied(Me,Id)?Mint:Danger,Id==Me?1.8:1.4);
     }
-    Rect(8,8,94,24,Color(0x071111,.87f));
-    Text(FString::Printf(TEXT("%02d  ALIVE"),AliveCount),55,11,15,Paper,.5f);
+    Paint.Masked=false;
+    const FVector2D Corners[]={P,P+FVector2D(Side,0),P+FVector2D(Side,Side),P+FVector2D(0,Side)};
+    for(int32 I=0;I<4;++I) Paint.Line(Corners[I],Corners[(I+1)%4],1.4,Color(0x55636c));
+    Paint.Flush();
+    Rect(8,8,90,24,Color(0x071111,.90f));
+    Rect(8,8,2,24,Ice);
+    Text(FString::Printf(TEXT("%d  ALIVE"),AliveCount),54,11,15,Paper,.5f);
     const float Progress=(Replay.Cursor-Frames[0].Time)/FMath::Max(.01f,Frames.Last().Time-Frames[0].Time);
-    Rect(0,417,Side,4,Rail);
-    Rect(0,417,Side*Progress,4,Amber);
+    Paint.Line(P+FVector2D(2,419),P+FVector2D(Side-2,419),4,Rail);
+    Paint.Line(P+FVector2D(2,419),P+FVector2D(FMath::Max(2.f,Side*Progress),419),4,Amber);
     for(int N=1;N<Frames.Num();++N){
         const auto& Frame=Frames[N];
         const bool Elim=Frame.Kills>Frames[N-1].Kills;
         const bool Out=(Frames[N-1].Alive & (1u<<Me)) && !(Frame.Alive & (1u<<Me));
         if(!Elim && !Out && Frame.Crates==Frames[N-1].Crates) continue;
         const float Point=(Frame.Time-Frames[0].Time)/FMath::Max(.01f,Frames.Last().Time-Frames[0].Time);
-        Rect(Side*Point-1,414,2,10,Out?Danger:Elim?Paper:Mint);
+        const auto Tick=P+FVector2D(FMath::Clamp(Side*Point,4.f,Side-4.f),419);
+        Paint.Disk(Tick,Elim||Out?5.2:3.6,Carbon);
+        Paint.Disk(Tick,Elim||Out?3.8:2.3,Out?Danger:Elim?Paper:Mint);
     }
-    Rect(Side*Progress-2,413,4,12,Paper);
+    const auto Knob=P+FVector2D(FMath::Clamp(Side*Progress,5.f,Side-5.f),419);
+    Paint.Disk(Knob,7.4,Carbon);
+    Paint.Disk(Knob,5.8,Paper);
+    Paint.Flush();
     if(Frames.Num()<2) return;
     Replay.BarLeft=P.X*S;
     Replay.BarWidth=Side*S;

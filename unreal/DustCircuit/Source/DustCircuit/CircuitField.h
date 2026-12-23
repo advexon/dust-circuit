@@ -52,6 +52,10 @@ public:
     void TreeImpact(FVector Point,FVector Direction,float Severity,float Height,bool Broken,const UStaticMesh* SourceTreeMesh);
     int32 RenderedLeaves=0, RenderedWood=0, RenderedStones=0, RenderedImpactClouds=0;
     void EngineSmoke(FVector Source,FVector Velocity,bool Critical);
+    void Smoulder(FVector Point,float Strength);
+    // Licking flames on one wreck, redrawn every frame of its shot. Local and cosmetic.
+    void BurnWreck(const FTransform& Chassis,float Age);
+    void QuenchWreck();
     int32 SeenCrashes=0, SeenWrecks=0;
     UFUNCTION(NetMulticast,Unreliable) void TireWakes(const TArray<FTireWake>& Events);
     UFUNCTION(NetMulticast,Unreliable) void CrateImpact(FVector_NetQuantize GroundPoint, FVector_NetQuantize Velocity);
@@ -111,7 +115,7 @@ private:
     };
     FFragmentBatch Loose, Broadleaf, Evergreen;
     void TickFragments(float Dt);
-    struct FWindParticle { FVector Seed,Velocity; float Size; FColor Tint; };
+    struct FWindParticle { FVector Seed,Velocity; float Size; FColor Tint; float Streak=0.f; };
     int32 Climate=INDEX_NONE, ClimateQuality=INDEX_NONE;
     TArray<FWindParticle> Wind;
     TArray<FVector> AirVertices;
@@ -145,6 +149,7 @@ private:
         uint64 LastDriven=0;
     };
     TArray<FBoostJet> Jets;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> WreckFire;
     TArray<FVector> JetVertices;
     TArray<FColor> JetColors;
     TArray<int32> JetTriangles;

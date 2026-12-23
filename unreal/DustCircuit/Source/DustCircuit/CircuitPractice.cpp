@@ -33,6 +33,7 @@ FString CheckDirectory()
 
 void EnterSchool(UWorld* World)
 {
+    FCircuitDeployment::Begin(FCircuitDeployment::EKind::School,0);
     UGameplayStatics::OpenLevel(World,SchoolMap,true,TEXT("game=/Script/DustCircuit.CircuitPractice"));
 }
 }
@@ -46,6 +47,7 @@ void ACircuitPractice::Open(ACircuitRoyale& Menu)
 {
     if(Menu.GetNetMode()!=NM_Standalone || Menu.Stage!=ECircuitStage::Selection) return;
     auto* Session=Menu.GetGameInstance()->GetSubsystem<UCircuitPracticeSession>();
+    Menu.FinishRoll();
     Session->District=Menu.SelectedVenue;
     Session->Mode=Menu.Format;
     Session->Pin=Menu.Waypoint;

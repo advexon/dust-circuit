@@ -11,6 +11,28 @@ struct FRoadNetwork
 #include "DistrictRoads.inl"
 }
 
+TConstArrayView<FVector2D> FCircuitRoadPlanner::Nodes(int32 Venue)
+{
+    return Venue>=0 && Venue<UE_ARRAY_COUNT(Networks) ? TConstArrayView<FVector2D>(Networks[Venue].Nodes) : TConstArrayView<FVector2D>();
+}
+
+TConstArrayView<FIntPoint> FCircuitRoadPlanner::Edges(int32 Venue)
+{
+    return Venue>=0 && Venue<UE_ARRAY_COUNT(Networks) ? TConstArrayView<FIntPoint>(Networks[Venue].Edges) : TConstArrayView<FIntPoint>();
+}
+
+void FCircuitRoadPlanner::SampleRoads(int32 Venue,double Spacing,TArray<FCircuitRoadSpot>& Out)
+{
+    Out.Reset();
+    double Carry=Spacing*.5;
+    for(const auto& Edge:Edges(Venue)) {
+        const FVector2D A=Nodes(Venue)[Edge.X], Delta=Nodes(Venue)[Edge.Y]-A;
+        const double Length=Delta.Size();
+        for(;Carry<Length;Carry+=Spacing) Out.Add({A+Delta*(Carry/Length),Delta/Length});
+        Carry-=Length;
+    }
+}
+
 float FCircuitRoadPlanner::RoadCoverage(int32 Venue, FVector2D Contact)
 {
     if (Venue<0 || Venue>=UE_ARRAY_COUNT(Networks)) return 0.f;
@@ -18,7 +40,7 @@ float FCircuitRoadPlanner::RoadCoverage(int32 Venue, FVector2D Contact)
     if(Venue<4) for (const auto& Site : ACircuitRoyale::PreviewSites(Venue))
         if (FVector2D::DistSquared(Contact,FVector2D(Site.Position)) < FMath::Square(5600.)) return 185.f/255.f;
     const auto& Graph=Networks[Venue];
-    const double Lane=Venue==7?1250.:Venue==6?550.:Venue>=4?500.:700.;
+    const double Lane=LaneHalfWidth(Venue);
     const double Shoulder=Lane+(Venue<4?800.:430.);
     double Best=FMath::Square(Shoulder);
     for (const auto& Edge : Graph.Edges)

@@ -20,12 +20,12 @@ void ACircuitField::SetClimate(int32 District)
     ClimateQuality=Quality;
     Airborne->ClearAllMeshSections();
     Wind.Reset();
-    const bool Snow=District==1, Ash=District==3, Sand=District==0;
-    if(!Snow && !Ash && !Sand) return;
+    const bool Snow=District==1, Ash=District==3, Sand=District==0, Rain=District==2;
+    if(!Snow && !Ash && !Sand && !Rain) return;
 
     // Separate from match randomness. Every flake shares one translucent mesh section.
     FRandomStream Random(2458+District);
-    const int32 Count=Snow?760+Quality*220:Ash?210+Quality*70:96+Quality*32;
+    const int32 Count=Snow?760+Quality*220:Ash?300+Quality*130:Rain?520+Quality*260:96+Quality*32;
     AirVertices.SetNumZeroed(4*Count);
     AirColors.SetNumZeroed(4*Count);
     AirUV.Reset(4*Count);
@@ -39,10 +39,15 @@ void ACircuitField::SetClimate(int32 District)
             Particle.Tint=FColor(242,249,255,246);
             Particle.Size=Random.FRandRange(2.1f,5.1f);
         }else if(Ash){
-            const bool Hot=I%6==0;
+            const bool Hot=I%3==0;
             Particle.Velocity=FVector(42,-124,Hot?88:-57)*V;
             Particle.Tint=Hot?FColor(255,99,24,241):FColor(69,64,61,148);
             Particle.Size=Random.FRandRange(1.8f,4.9f);
+        }else if(Rain){
+            Particle.Velocity=FVector(210,120,-2350)*FMath::Lerp(.86f,1.14f,Random.FRand());
+            Particle.Tint=FColor(176,196,208,82);
+            Particle.Size=Random.FRandRange(.55f,1.05f);
+            Particle.Streak=Random.FRandRange(34.f,62.f);
         }else{
             Particle.Velocity=FVector(68,267,-6)*V;
             Particle.Tint=FColor(207,164,95,123);
@@ -73,7 +78,13 @@ void ACircuitField::TickClimate()
         if(Depth<155 || DistanceSq>=Reach*Reach) continue;
         const double Fade=FMath::SmoothStep(155.,510.,Depth)*(1.-FMath::SmoothStep(Reach*Reach*.56,Reach*Reach,DistanceSq));
         const auto Center=Eye+Delta;
-        const FVector X=Right*Particle.Size,Y=Up*Particle.Size;
+        FVector X=Right*Particle.Size,Y=Up*Particle.Size;
+        if(Particle.Streak>0.f) {
+            // Raindrops stretch along their fall and always turn their face to the lens.
+            const FVector Fall=Particle.Velocity.GetSafeNormal();
+            Y=-Fall*Particle.Streak;
+            X=FVector::CrossProduct(Fall,Delta.GetSafeNormal())*Particle.Size;
+        }
         AirVertices[Vertex]=Center-X+Y;
         AirVertices[Vertex+1]=Center+X+Y;
         AirVertices[Vertex+2]=Center+X-Y;

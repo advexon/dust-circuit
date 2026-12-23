@@ -26,3 +26,27 @@ struct FCircuitDamageCue
         }
     }
 };
+
+// What a driver has just done to a rival. Rapid hits on one buggy build a
+// single running figure instead of a column of small ones.
+USTRUCT()
+struct FCircuitStrike
+{
+    GENERATED_BODY()
+    static constexpr uint8 Nobody=255;
+    static constexpr float Chain=.9f;
+    UPROPERTY() float At=-10.f;
+    UPROPERTY() float Damage=0.f;
+    UPROPERTY() float KillAt=-10.f;
+    UPROPERTY() uint8 Victim=Nobody;
+    UPROPERTY() uint8 KillVictim=Nobody;
+
+    void Add(float Now,int32 Rival,float Amount,bool Kill)
+    {
+        if(Victim!=Rival || Now-At>Chain) Damage=0.f;
+        Victim=uint8(Rival);
+        Damage+=Amount;
+        At=Now;
+        if(Kill) {KillAt=Now;KillVictim=uint8(Rival);}
+    }
+};

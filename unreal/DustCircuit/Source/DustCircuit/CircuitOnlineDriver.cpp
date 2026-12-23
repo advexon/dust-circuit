@@ -1,4 +1,5 @@
 #include "CircuitOnline.h"
+#include "CircuitMountainCamera.h"
 #include "Camera/CameraComponent.h"
 #include "CircuitDriveAudio.h"
 #include "CircuitBodyDamage.h"
@@ -67,6 +68,7 @@ void ACircuitOnlineDriver::Host(){
     auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
     if(!IsLocalController() || !G || G->Stage!=ECircuitStage::Selection)return;
     GetGameInstance<UCircuitSession>()->Message.Reset();
+    G->FinishRoll();
     G->OpenDistrict(G->SelectedVenue,true,true);
 }
 void ACircuitOnlineDriver::CloseAddress(){
@@ -76,6 +78,8 @@ void ACircuitOnlineDriver::CloseAddress(){
 }
 void ACircuitOnlineDriver::Leave(){
     CloseAddress();
+    if(const auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>()) BankGuestResult(*Net);
+    FCircuitDeployment::Begin(FCircuitDeployment::EKind::Menu,0);
     UGameplayStatics::OpenLevel(this,TEXT("/Game/DustCircuit/Districts/Royale/CinderBasin"),true);
 }
 void ACircuitOnlineDriver::Join(const FString& Input){
@@ -98,6 +102,7 @@ void ACircuitOnlineDriver::Join(const FString& Input){
     if(auto* G=GetWorld()->GetAuthGameMode<ACircuitRoyale>())G->UpdatePointerMode();
     Session->PendingEndpoint=Address;
     Session->Message=TEXT("Connecting to ")+Address;
+    FCircuitDeployment::Begin(FCircuitDeployment::EKind::Join);
     ClientTravel(Address,TRAVEL_Absolute);
 }
 void ACircuitOnlineDriver::AskAddress(){
@@ -176,12 +181,22 @@ void ACircuitOnlineDriver::ServerSlot_Implementation(uint8 Action){
 bool ACircuitOnlineDriver::InputKey(const FInputKeyParams& Params)
 {
     MarkInputDevice(Params);
-    if(Params.Event==IE_Pressed && IsLocalController() && !IsPaused() && !JoinOpen())
+    const FKey Look=Params.Key;
+    if(LookGain()!=1.f || InvertLook()) {
+        // Scale the device sample once so the orbit and vertical look agree.
+        const bool Vertical=Look==EKeys::MouseY || Look==EKeys::Gamepad_RightY;
+        if(Vertical || Look==EKeys::MouseX || Look==EKeys::Gamepad_RightX) {
+            FInputKeyParams Scaled=Params;
+            Scaled.Delta*=LookGain()*(Vertical && InvertLook()?-1.:1.);
+            return Super::InputKey(Scaled);
+        }
+    }
+    if(Params.Event==IE_Pressed && IsLocalController() && !MenuOpen() && !JoinOpen())
         if(auto* RaceHUD=Cast<ACircuitHUD>(GetHUD()); RaceHUD && RaceHUD->HandleReplayKey(Params.Key)) return true;
     if(!JoinOpen() && IsLocalController() && HandleControllerKey(Params))return true;
     // Slate sends a press and release for each wheel notch, often within one game frame.
     const bool Forward=Params.Key==EKeys::MouseScrollDown;
-    if(Params.Event==IE_Pressed && (Forward || Params.Key==EKeys::MouseScrollUp) && IsLocalController() && !IsPaused()) {
+    if(Params.Event==IE_Pressed && (Forward || Params.Key==EKeys::MouseScrollUp) && IsLocalController() && !MenuOpen()) {
         if(GetNetMode()==NM_Client) {
             const auto* Match=GetWorld()->GetGameState<ACircuitOnlineState>();
             if(Match && ECircuitStage(Match->Stage)==ECircuitStage::Racing && !Chart
@@ -207,8 +222,27 @@ void ACircuitOnlineDriver::PlayerTick(float Dt){
         if(auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>())GuestTick(Dt,*Net);
     }
 }
+void ACircuitOnlineDriver::BankGuestResult(const ACircuitOnlineState& Net)
+{
+    if(GetNetMode()!=NM_Client || RecordedGuestFinish || !Net.Drivers.IsValidIndex(Seat)) return;
+    const auto& Mine=Net.Drivers[Seat];
+    if(!Net.Places.IsValidIndex(Mine.Team) || Net.Places[Mine.Team]<=0) return;
+    RecordedGuestFinish=true;
+    FCircuitMatchResult Match;
+    Match.Format=Net.Format;
+    Match.Place=Net.Places[Mine.Team];
+    Match.Teams=Net.Places.Num();
+    Match.Kills=Mine.Kills;
+    Match.Hits=Mine.Hits;
+    Match.Crates=Mine.Boxes;
+    Match.Difficulty=Net.BotDifficulty;
+    Match.Damage=Mine.Damage;
+    Match.Metres=Mine.FinalMetres;
+    Match.Seconds=Mine.EliminatedAt>=0.f?Mine.EliminatedAt:Net.Clock;
+    GetGameInstance<UCircuitSession>()->RecordFinish(Match);
+}
 void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
-    if(WasInputKeyJustPressed(EKeys::M)){Leave();return;}
+    if(WasInputKeyJustPressed(EKeys::M)){AskLeave();if(!MenuOpen())return;}
     PeakHumans=FMath::Max(PeakHumans,Net.Humans);
     if(Seat!=INDEX_NONE)
     {
@@ -219,10 +253,7 @@ void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
     const auto& Mine=Net.Drivers[Seat];
     const bool Results=ECircuitStage(Net.Stage)==ECircuitStage::Results;
     if(!Results) RecordedGuestFinish=false;
-    if(Results && !RecordedGuestFinish && Net.Drivers.IsValidIndex(Net.Winner) && Net.Places.IsValidIndex(Mine.Team) && Net.Places[Mine.Team]>0) {
-        GetGameInstance<UCircuitSession>()->RecordFinish(Net.Format,Net.Places[Mine.Team],Mine.Kills);
-        RecordedGuestFinish=true;
-    }
+    else if(Net.Drivers.IsValidIndex(Net.Winner)) BankGuestResult(Net);
     static const bool CheckingGuest=FParse::Param(FCommandLine::Get(),TEXT("CircuitGuestCheck"));
     if(CheckingGuest) {
         SawSurgeWarning |= Net.DuelIn>0;
@@ -241,13 +272,14 @@ void ACircuitOnlineDriver::GuestTick(float Dt,ACircuitOnlineState& Net){
         SetViewTarget(Net.Drivers[Watched].Car);
     if(Results) Chart=false;
     else if(WasInputKeyJustPressed(EKeys::V)) Chart=!Chart;
-    const bool Pointer=Chart || Results;
+    const auto* Shots=Cast<ACircuitMountainCamera>(PlayerCameraManager);
+    const bool Pointer=Chart || (Results && (!Shots || Shots->FinaleFinished())) || MenuOpen();
     if(bool(bShowMouseCursor)!=Pointer){
         bShowMouseCursor=Pointer;bEnableClickEvents=Pointer;bEnableMouseOverEvents=Pointer;
         if(Pointer){FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false);SetInputMode(Mode);}
         else SetInputMode(FInputModeGameOnly());
     }
-    if(!Results && Mine.Hull>0 && Net.Format!=uint8(ECircuitFormat::Solo) &&
+    if(!Results && !MenuOpen() && Mine.Hull>0 && Net.Format!=uint8(ECircuitFormat::Solo) &&
        (WasInputKeyJustPressed(EKeys::G) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))) ServerCallSquad(Waypoint);
     if(Chart && WasInputKeyJustPressed(EKeys::P)){
         const int32 Count=ACircuitRoyale::PreviewSites(Net.Venue).Num();
@@ -391,6 +423,10 @@ void ACircuitOnlineDriver::TestGuest(ACircuitOnlineState& Net,float Dt,uint8& Fl
             CameraChanges,SawGuestBoost?TEXT("true"):TEXT("false"),LeastGuestBoost);
         Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"resolvedWrecks\":%d,\"blockingWrecks\":%d}"),
             ResolvedWrecks,BlockingWrecks);
+        using EShot=ACircuitMountainCamera::EShot;
+        if(const auto* Shots=Cast<ACircuitMountainCamera>(PlayerCameraManager))
+            Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"introShots\":%d,\"wreckShots\":%d,\"finaleShots\":%d}"),
+                Shots->ShotCount(EShot::Intro),Shots->ShotCount(EShot::Wreck),Shots->ShotCount(EShot::Finale));
         const int32 LanPort=GetGameInstance<UCircuitSession>()->DiscoveredPort;
         if(LanPort)Record=Record.LeftChop(1)+FString::Printf(TEXT(",\"discoveredGamePort\":%d}"),LanPort);
         FFileHelper::SaveStringToFile(Record,*FPaths::Combine(Dir,TEXT("guest.json")));TestWrote=true;

@@ -21,7 +21,24 @@ static FAutoConsoleCommand BindCanopyWind(TEXT("Circuit.BindCanopyWind"),
             }
         }
     }));
+// Sinks the terrain skirt outside the harbour wall so open water can meet the quay.
+static FAutoConsoleCommand BindShoreline(TEXT("Circuit.BindShoreline"),
+    TEXT("Bind the named shoreline displacement on the loaded port ground material."),
+    FConsoleCommandDelegate::CreateLambda([] {
+        auto* Material=FindObject<UMaterial>(nullptr,
+            TEXT("/Game/DustCircuit/Districts/Art/M_Field_Ground_port.M_Field_Ground_port"));
+        if (!Material) return;
+        for (UMaterialExpression* Expression:Material->GetExpressions()) {
+            auto* Node=Cast<UMaterialExpressionCustom>(Expression);
+            if (Node && Node->Description==TEXT("Shoreline drop")) {
+                Material->GetEditorOnlyData()->WorldPositionOffset.Connect(0,Node);
+                UE_LOG(LogTemp,Display,TEXT("SHORELINE_BOUND"));
+                return;
+            }
+        }
+    }));
 #endif
+
 
 ACircuitPlanting::ACircuitPlanting()
 {

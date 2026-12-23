@@ -1,6 +1,7 @@
 #include "CircuitHUD.h"
 #include "CircuitInterface.h"
 #include "CircuitOnline.h"
+#include "CircuitSoundscape.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -56,23 +57,58 @@ void ACircuitHUD::DrawResults(const FCircuitRaceView& Race,float S,bool Host)
     Text(Result,19,198,26,Paper);
     Text(TEXT("Match time   ")+DurationText(Race.Clock),20,235,17,Muted,TEXT("Regular"));
     Box(20,272,288,1,Rule);
-    Text(TEXT("DRIVER STATS"),20,287,15,Paper);
-    const TCHAR* Captions[]={TEXT("Eliminations"),TEXT("Hits / shots"),TEXT("Crates broken"),TEXT("Distance"),TEXT("Survival time")};
+    Text(TEXT("DRIVER STATS"),20,283,15,Paper);
+    const TCHAR* Captions[]={TEXT("Eliminations"),TEXT("Damage dealt"),TEXT("Hits / shots"),TEXT("Crates broken"),TEXT("Distance"),TEXT("Survival time")};
     const float Metres=Local.DistanceDriven*.01f;
-    const FString Values[]={FString::FromInt(Local.Kills),FString::Printf(TEXT("%d / %d"),Local.Hits,Local.Shots),
+    const FString Values[]={FString::FromInt(Local.Kills),FString::FromInt(FMath::RoundToInt(Local.DamageDealt)),FString::Printf(TEXT("%d / %d"),Local.Hits,Local.Shots),
         FString::FromInt(Local.BoxesBroken),Metres>=1000?FString::Printf(TEXT("%.2f km"),Metres*.001f):FString::Printf(TEXT("%.0f m"),Metres),
         DurationText(Local.EliminatedAt>=0?Local.EliminatedAt:Race.Clock)};
-    for(int I=0;I<5;++I){
-        const float Row=315+I*30;
-        Text(Captions[I],20,Row,18,Muted,TEXT("Regular"));
-        Text(Values[I],308,Row-1,19,Paper,TEXT("Bold"),1);
+    for(int I=0;I<UE_ARRAY_COUNT(Captions);++I){
+        const float Row=307+I*25;
+        Text(Captions[I],20,Row,17,Muted,TEXT("Regular"));
+        Text(Values[I],308,Row-1,18,Paper,TEXT("Bold"),1);
     }
-    Box(20,472,288,1,Rule);
+    Box(20,493,288,1,Rule);
     Text(Local.EliminatedAt<0?TEXT("Survived to the finish"):
-        FString(TEXT("Eliminated by  "))+Local.EliminatedBy,20,490,18,Local.EliminatedAt<0?Mint:Paper);
+        FString(TEXT("Eliminated by  "))+Local.EliminatedBy,20,463,17,Local.EliminatedAt<0?Mint:Paper);
     if(const auto* Session=GetGameInstance<UCircuitSession>()){
         const auto& Record=Session->DriverRecords[int32(Race.Format)];
-        Text(FString::Printf(TEXT("Wins  %d      Finishes  %d"),Record.Wins,Record.Finishes),20,537,16,Muted);
+        Text(FString::Printf(TEXT("Wins %d   Starts %d"),Record.Wins,Record.Finishes),308,284,14,Muted,TEXT("Regular"),1);
+        const auto& Award=Session->LastAward;
+        const double Now=GetWorld()->GetTimeSeconds();
+        if(ReportSeen<0.) ReportSeen=Now;
+        // Count the points in quickly, then leave the settled total on screen.
+        const float Fill=FMath::InterpEaseInOut(0.f,1.f,FMath::Clamp(float(Now-ReportSeen-.12)/.6f,0.f,1.f),2.f);
+        const int32 Points=FMath::RoundToInt(FMath::Lerp(float(Award.Before),float(Award.After),Fill));
+        int32 Into=0,Span=1;
+        const int32 Level=FCircuitCareer::LevelAt(Points,&Into,&Span);
+        const bool Promoted=Level>FCircuitCareer::LevelAt(Award.Before);
+        if(Promoted && !PlayedLevelUp) {
+            PlayedLevelUp=true;
+            if(auto* Audio=GetWorld()->GetSubsystem<UCircuitSoundscape>()) Audio->Combat(ECircuitCue::LevelUp);
+        }
+        Box(20,507,38,36,Amber);
+        Box(22,509,34,32,Carbon);
+        Text(FString::FromInt(Level),39,513,23,Amber,TEXT("Bold"),.5f);
+        Text(FString(FCircuitCareer::Title(Level)).ToUpper(),70,506,17,Paper);
+        Text(FString::Printf(TEXT("+%d XP"),FMath::RoundToInt(Award.Total*Fill)),308,505,19,Amber,TEXT("Bold"),1);
+        Box(70,532,238,5,Rule);
+        Box(70,532,238*FMath::Clamp(float(Into)/Span,0.f,1.f),5,Amber);
+        Text(Promoted?TEXT("LEVEL UP"):Level>=FCircuitCareer::MaxLevel?TEXT("TOP LEVEL"):TEXT("NEXT LEVEL"),70,545,13,Promoted?Mint:Muted);
+        Text(FString::Printf(TEXT("%d / %d"),Into,Span),308,545,13,Muted,TEXT("Bold"),1);
+
+        // Itemise the award between the report's two action groups.
+        const float Left=Host?510.f:590.f,Right=Host?1040.f:1200.f;
+        float X=Left;
+        for(const auto& Item:Award.Lines) {
+            const FString Value=FString::Printf(TEXT("%+d"),Item.Xp);
+            const float Name=DrawLabel(Item.Label,{L+X,T+617},13,S,Muted,TEXT("Bold"));
+            const float Number=DrawLabel(Value,{L+X,T+633},17,S,Item.Label==TEXT("Contracts")?Mint:Paper,TEXT("Bold"));
+            X+=FMath::Max(Name,Number)+15.f;
+            if(X>Right-40.f) break;
+        }
+        if(!Award.Completed.IsEmpty())
+            Text(TEXT("Contract complete:  ")+FString::Join(Award.Completed,TEXT(",  ")),Left,655,14,Mint);
     }
 
     Box(342,60,1,523,Rule);

@@ -11,6 +11,8 @@ The six waves in `Waves` were synthesized for Dust Circuit from seeded noise, en
 | S_Confirm | 1 | 0.61 s | Confirming deployment or entering the driving school |
 | S_DispatchTheme | 2 | 21.82 s | Original eight-bar electric tine and bass motif at 88 BPM, composed for the district briefing. Fades as the driver deploys. |
 
+The combat cues are synthesized too. `unreal/DustCircuit/Tools/Production/author_combat_cues.py` writes S_HitConfirm, S_Elimination, S_HullLow and S_LevelUp and imports them when run in the Unreal Python commandlet with `-AllowCommandletAudio -AudioMixer`.
+
 Run `python author_dispatch.py` to generate the briefing score. The score wraps its note tails and stereo delays across the loop boundary.
 
 The in-match track is MintoDog's 128-second *Darkness Road*, licensed under CC0. Its lossless source lives in `Music`. Run `Tools/import_race_music.py` through the Unreal Python commandlet to import it as a looping SoundWave. Options → Music volume controls both the briefing and the in-match score. [Source and license](MUSIC-CREDITS.txt)

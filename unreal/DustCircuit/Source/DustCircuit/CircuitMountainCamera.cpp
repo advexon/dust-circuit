@@ -10,6 +10,10 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "WheeledVehiclePawn.h"
+#include "HAL/IConsoleManager.h"
+
+static TAutoConsoleVariable<float> CVarShadowLift(TEXT("dust.ShadowContrast"),.45f,
+    TEXT("Local exposure contrast in shade. One leaves shade as lit; lower values open it up."));
 
 bool ACircuitMountainCamera::SurveyHeight(const FVector& Point,double& Height) const
 {
@@ -30,6 +34,12 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
     auto* Car=Cast<AWheeledVehiclePawn>(Target.Target);
     // A blend also evaluates the outgoing car. Only the incoming view owns input.
     if(!Car || Car!=GetViewTarget()) return;
+    // Cabs, depots and undersides fall far below the sunlit ground. Open up
+    // shade locally so sky, sun and the overall exposure stay as authored.
+    auto& Film=Target.POV.PostProcessSettings;
+    Film.bOverride_LocalExposureShadowContrastScale=true;
+    Film.LocalExposureShadowContrastScale=CVarShadowLift.GetValueOnGameThread();
+    if(Target.POV.PostProcessBlendWeight<=0.f) Target.POV.PostProcessBlendWeight=1.f;
     if(!CheckedLevel) {
         CheckedLevel=true;
         FString MapTestName;
@@ -45,7 +55,7 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
     }
     if(Followed.Get()!=Car) {
         Followed=Car;
-        BoostLens=0.f;
+        BoostLens=SpeedLens=0.f;
         Rear.Reset();
         BonnetLens.Reset();
         LastRise=0.;
@@ -84,7 +94,13 @@ void ACircuitMountainCamera::UpdateViewTargetInternal(FTViewTarget& Target,float
     }
     BoostLens=FMath::FInterpTo(BoostLens,Accelerating?1.f:0.f,Dt,Accelerating?5.f:3.6f);
     if(const auto* Driver=Cast<ACircuitDriver>(GetOwningPlayerController()))
-        Target.POV.FOV+=(Chase?4.f:2.f)*Driver->ImpactScale()*BoostLens;
+    {
+        // The lens widens gently with road speed so pace is felt without reading the dial.
+        const float Pace=FMath::GetMappedRangeValueClamped(FVector2f(1100.f,3600.f),FVector2f(0.f,1.f),float(Car->GetVelocity().Size2D()));
+        SpeedLens=FMath::FInterpTo(SpeedLens,Pace,Dt,1.8f);
+        Target.POV.FOV+=((Chase?4.f:2.f)*BoostLens+(Chase?5.f:3.f)*SpeedLens)*Driver->ImpactScale();
+        Target.POV.FOV=FMath::Clamp(Target.POV.FOV+Driver->FieldOfViewOffset(),50.f,125.f);
+    }
 
     if(!MeasureCamera || !Mountain || !Chase) return;
     const FVector CameraPos=Target.POV.Location;
@@ -199,6 +215,12 @@ void ACircuitMountainCamera::PlaceMountainCamera(FTViewTarget& Target,AActor* Ca
 
 void ACircuitMountainCamera::Report(FJsonObject& Output) const
 {
+    Output.SetNumberField(TEXT("introShots"),ShotsPlayed[int32(EShot::Intro)]);
+    Output.SetNumberField(TEXT("wreckShots"),ShotsPlayed[int32(EShot::Wreck)]);
+    Output.SetNumberField(TEXT("finaleShots"),ShotsPlayed[int32(EShot::Finale)]);
+    Output.SetNumberField(TEXT("introSeconds"),ShotSeconds[int32(EShot::Intro)]);
+    Output.SetNumberField(TEXT("wreckSeconds"),ShotSeconds[int32(EShot::Wreck)]);
+    Output.SetNumberField(TEXT("finaleSeconds"),ShotSeconds[int32(EShot::Finale)]);
     Output.SetNumberField(TEXT("mountainChaseFrames"),ChaseSamples);
     Output.SetNumberField(TEXT("mountainSpectateFrames"),SpectatorSamples);
     Output.SetNumberField(TEXT("mountainHoodFrames"),HoodSamples);

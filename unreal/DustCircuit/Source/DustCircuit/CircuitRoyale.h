@@ -60,6 +60,8 @@ struct FCircuitRig
     int32 StandardShots = 0;
     float Hull = 100, FireReady = 0, ThinkAt = 0, ReversingUntil = 0, CheckAt = 0, AimSince = 0;
     FCircuitDamageCue DamageCue;
+    FCircuitStrike Strike;
+    float DamageDealt=0.f;
     float EscapeUntil=0;
     FVector EscapeDirection=FVector::ZeroVector;
     int32 RecoveryAttempts=0, TrafficYields=0;
@@ -163,12 +165,22 @@ public:
     static const TArray<FSite>& PreviewSites(int32 Index);
     void SelectVenue(int32 Index);
     void CycleWaypoint();
+    static FString NearestLandmark(int32 Venue,FVector2D Spot);
+    // Spins through the districts and settles on a different one.
+    void RollVenue();
+    // Jumps straight to the district a running draw will land on.
+    void FinishRoll();
+    // Any choice the driver makes replaces a running draw.
+    void PickVenue(int32 Index) { RollStarted=-1.; SelectVenue(Index); }
+    void PickWaypoint(int32 Index) { RollStarted=-1.; Waypoint=Waypoint==Index ? INDEX_NONE : Index; }
+    bool Rolling() const { return RollStarted>=0.; }
     int32 SquadOrderFor(int32 Driver) const;
     void CallSquadRally(int32 Driver,int32 PinnedLandmark);
     void ToggleChart();
     void UpdatePointerMode();
     bool ShowAtlas = false;
     bool WideMinimap = false;
+    int32 MapZoomRest = 0;
     bool TriggerNeedsRelease = false;
     static int32 VenueCount();
     static float ChartWidth(int32 I);
@@ -181,6 +193,11 @@ public:
     float SpawnSpan = 0;
     void OpenDistrict(int32 Index,bool Race,bool Host=false);
     int32 HostPort() const {return ListenPort;}
+    // Pays the local driver as soon as their placement is final, exactly once.
+    void BankResult();
+    void LeaveMatch();
+    bool LeavingCostsResult() const;
+    int32 Guests() const;
     bool WaitingForGrid=false;
     FString LobbyEndpoint;
     int32 FreeSeat() const;
@@ -263,6 +280,8 @@ private:
     FRandomStream Rand;
     int32 Seed = 0;
     float FieldAt = -1, ClimateAt = -1, ResultAge = 0;
+    bool ResultBanked=false, TookFinaleShot=false, TookWreckShot=false;
+    int32 IntroShots=0;
     FString RunName;
     TArray<double> FrameMs, OpeningMs;
     TArray<double> GameThreadMs, RenderThreadMs, GpuFrameMs;
@@ -296,6 +315,17 @@ private:
     bool SuppressedMenuWorld = false;
     bool Assemble(APlayerController* PC);
     void UpdateZone();
+    bool AuthoredStart() const;
+    double RecentStartGap(FVector2D Spot,int32 Memory) const;
+    void ChooseDestination();
+    bool ClearLaunch(FVector2D XY,FVector2D Toward,FVector& Spot) const;
+    bool BuildOpenGrid(TArray<FVector>& Slots,TArray<float>& Heading);
+    void WriteStartCheck();
+    double GridShownAt=-1.;
+    int32 MovedDepots=0, RolledFrom=INDEX_NONE;
+    double RollStarted=-1.;
+    int32 RollSteps=0, RollDone=0;
+    void TickRoll();
     bool BuildMountainGrid(TArray<FVector>& Slots,TArray<float>& Heading);
     void StockRally();
     void SampleMountainContest(float Dt);

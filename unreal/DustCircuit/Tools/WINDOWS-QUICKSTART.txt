@@ -1,4 +1,4 @@
-DUST CIRCUIT  |  WINDOWS 0.23.0
+DUST CIRCUIT  |  WINDOWS 0.26.2
 
 Extract the entire Windows x64 package into one folder and launch DustCircuit.exe. Keep the DustCircuit, Engine and Credits folders beside it. If Windows reports a missing runtime, run Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe.
 
@@ -7,6 +7,9 @@ Drag the buggy or use the right stick to rotate the garage view. Click one of th
 
 FIRST DRIVE
 Choose Driving school in the district briefing (K on keyboard, LB on a controller). Drive down the Cinder Basin lane, break both marked boxes, fire the standard gun, select the missile pack and launch it. The dashboard shows your current slot and remaining charges. Choose Back to briefing when finished or leave early with M / controller B. Your district, format and waypoint selections carry back to the briefing.
+
+MATCH SHOTS
+A short flyover opens each match. In an offline match press Space or Enter to skip it. After you are eliminated, press E to leave the wreck shot. Turn off camera shake in Settings to go straight to the start lights and remove the camera moves.
 
 BOOST
 Hold Shift or press and hold the left stick (L3) while accelerating forward in a match. A full tank gives up to 2.3 seconds of thrust. Let go to save charge. Driving refills the gauge, controlled handbrake drifts earn charge faster and each fresh supply crate adds up to 15 points. After the tank empties, drive until it reaches the quarter mark to boost again. Braking, reversing or leaving the ground cuts thrust.
@@ -17,10 +20,12 @@ Hit a thin sapling squarely at about 53 km/h or faster to snap it. Skimming past
 MATCHES
 Choose a district by clicking it, pressing 1–8 or using the arrow keys. Choose Solo, Duos or 5 vs 5 (T cycles formats). In Solo, choose Easy, Medium or Hard before deploying. Click a difficulty, press F or tap the controller's right bumper to cycle it. Medium uses the original opponents. The game remembers your choice. Click Deploy or press Enter to play locally. Ten buggies enter and bots fill the open seats. Solo goes to the last running buggy. In Duos and 5 vs 5, the last team with a running buggy wins. An eliminated teammate can spectate. Mint arrows on the map mark allies. After a match finishes, the briefing shows your local record for that format, including finishes, wins and your best single-match elimination count.
 
-1  Cinder Basin     Quarry roads and mine headframes
-2  Whiteout Relay   Snow roads, spruce groves and relay dishes
-3  Tidebreak Port   Freight lanes, container yards and gantry cranes
-4  Ember Caldera    Basalt fields, cooling stacks and ash works
+Every match deals new starting points, rivals, a new final circle and a partly new crate layout. The loading card marks where you start. Press R (View on a controller) or click Surprise me for a random district.
+
+1  Cinder Basin     Sunset mesas, quarry roads and mine headframes
+2  Whiteout Relay   Frozen lakes, spruce groves and relay dishes
+3  Tidebreak Port   Rainswept quays, container yards and ship cranes
+4  Ember Caldera    Lava fields below an erupting volcano
 5  Granite Pass     Open mountain trails and high quarry passes
 6  Slate Highlands  Slate ridges and linked valley roads
 7  Osmic Rally      Rolling gravel and wooded bends
@@ -28,7 +33,7 @@ Choose a district by clicking it, pressing 1–8 or using the arrow keys. Choose
 
 Granite Pass and Slate Highlands cover 4 km per side. Look for SUPPLY RALLY on their maps. Crates stock the marked junction and its approach roads. The shrinking zone draws drivers toward this junction. Osmic Rally spans 800 m per side and Pavel Circuit spans 600 m. With two opposing buggies left in the mountains, the dashboard counts down a 12-second warning. The storm then speeds up.
 
-Click a named landmark in the briefing to mark it. The heading-up minimap shows the road route in cyan and crates in amber. Press Z to switch between local and wide views. Dashes connect your buggy to the road. Press V for the north-up district chart and click another landmark to change your destination. A cue above the minimap gives the next bend and its distance. Driving outside the storm ring switches guidance to safety. Both maps show your chosen route. Rivals appear on the maps while your camera can see them.
+Click a named landmark in the briefing to mark it. The heading-up minimap shows the road route in cyan and crates in amber. Press Z to switch between local and wide views. Dots connect your buggy to the road. Press V for the north-up district chart and click another landmark to change your destination. A cue above the minimap gives the next bend and its distance. Driving outside the storm ring switches guidance to safety. Both maps show your chosen route. Rivals appear on the maps while your camera can see them.
 
 In Duos and 5 vs 5, press G or D-pad down to call your squad to a marked landmark. Without a pin this uses the mountain supply rally or the nearest landmark. A team rally lasts one minute. Call the same destination again to cancel. Bot teammates drive toward safe rally points while clear of combat. Your own waypoint takes priority on your map.
 
@@ -37,12 +42,15 @@ Loose soil and snow slow the buggy as it coasts. Each tire changes grip as it cr
 
 Tree trunks and boulders can stop your buggy. You can pass under branches and roll over small stones. Slow down before cutting through the woods, especially on a downhill slope. The dashboard identifies hits on trees, rocks and walls. Glancing contact costs little hull. In a ram your front bumper takes less damage than your side or rear. Teammates can push each other safely. Scrapes mark impacts and engine smoke signals low hull. A camera-relative indicator shows where a hit came from. Storm warnings show hull drain per second. A repair kit restores hull and reduces visible damage.
 
-The standard blaster stays fitted. The mounted loot weapons and the illustrated inventory slots follow your loadout. The sight opens with a shot and flashes an amber X on a confirmed hit.
+The standard blaster stays fitted. The mounted loot weapons and the illustrated inventory slots follow your loadout. The sight opens with a shot and flashes an amber X on a confirmed hit, with the damage beside the target. A red X and a banner confirm an elimination. The screen edge glows red while your hull is critical.
 
 Drive through a wooden supply crate to collect a random repeater, missile pack, scatter gun or repair kit. Each pack takes one of three slots. Even with all three slots full you can smash crates without losing any gear. Fresh supplies still give up to 15 boost points. Roadside crates restock after 30 seconds once the space is clear. Wreck crates carry the eliminated buggy's remaining packs. These break once and give no boost. Left click always fires the standard gun. Right click uses the selected pack. Release and press again after a pack runs out to use another one.
 
 RACE REPORT
-After the finish, see your route, survival time and the final standings. Press R or controller X to play or pause the map replay at 8x. Use left and right arrows or D-pad left and right to jump ten seconds. Click the timeline to seek. The map uses amber for you, mint for teammates, coral for opponents and blue for the storm boundary. Recordings start when you join the grid and last until you leave the report.
+After the finish, see your route, survival time and the final standings. Press R or controller X to play or pause the map replay at 8x. Use left and right arrows or D-pad left and right to jump ten seconds. Click the timeline to seek. The map uses amber for you, mint for teammates, coral for opponents and blue for the safe zone, with the storm in red. A ringed dot is your start, a target marks each of your eliminations, a red cross is where you went out and small crosses show the other wrecks. Recordings start when you join the grid and last until you leave the report.
+
+DRIVER LEVEL AND CONTRACTS
+Every finished race earns XP for placement, eliminations, damage and crates. In Solo, Hard bots add 25% and Easy bots take 25% off. The briefing shows your level and three contracts. Contracts carry over between races, pay bonus XP and are replaced when you complete them. Results from earlier versions count toward your first level. Leaving a race before you are eliminated earns nothing. Levels are a personal record and give no advantage in a race.
 
 DRIVING AUDIO
 The buggy engine follows accelerator pressure, engine RPM and gear shifts. Wheel contact drives the sound of loose sand, packed snow and pavement. The tires scrub during slides and go quiet when the buggy is airborne. Master volume controls these effects. Music volume adjusts the soundtrack separately.
@@ -64,10 +72,10 @@ Z / V              Zoom minimap / open or close district chart
 G / D-pad down     Call or cancel a team rally in Duos and 5 vs 5
 P / X              Cycle / clear waypoint in briefing or on chart
 Tab / Backspace    Change camera / right an overturned buggy
-Escape             Open or close options in local play
-M / E              Leave match / cycle surviving buggies after elimination
+Escape             Open or close options (pauses local play; online races continue)
+M / E              Leave match (asks first) / cycle surviving buggies after elimination
 Enter              Deploy from briefing or replay after results
-Q                  Quit from the pause, selection or results screen
+Q                  Quit from the pause, selection or results screen (asks first)
 
 CONTROLLER (XBOX BUTTON NAMES)
 Briefing           D-pad changes district, Y cycles format, A deploys, LB opens driving school
@@ -78,17 +86,17 @@ Inventory          X selects next pack, D-pad left / right selects previous / ne
 Navigation         Y zooms minimap, View opens chart
 Chart              A or D-pad right pins next landmark, X clears waypoint, B or View closes chart
 Spectating         D-pad up cycles surviving buggies
-Local options      Menu opens, D-pad up / down selects a row, left / right changes its value, B closes
+Options            Menu opens, LB / RB changes page, D-pad up / down selects a row, left / right changes its value, B closes
 
 ONLINE PLAY
 Host and guests need the same Windows build. Choose the district and format, then select Host (H). Guests select Join (J). A waiting host on the same network appears under Nearby lobbies. Click the listing to join. The host presses Enter to start when ready. In Duos the first guest joins the host's pair. In 5 vs 5 the first guest joins the opposing team.
 
 Under Direct connection, enter the host's LAN address or, for internet play, a reachable public IPv4 address or host name. Include the port as host:port if necessary. The usual match port is UDP 7777. If a router forwards traffic, forward the chosen external UDP port to the host PC's port shown in the lobby. Local lobby discovery uses UDP 36942 on the LAN. A routed private network can use Direct connection.
 
-Each driver can press M to leave. If a guest disconnects, AI takes over that buggy. If the host leaves, the session ends. The host can press Enter at results to open a rematch lobby.
+Each driver can press M to leave and confirm. Escape opens options during an online race, but the race keeps running. If a guest disconnects, AI takes over that buggy. If the host leaves, the session ends. The host can press Enter at results to open a rematch lobby.
 
 OPTIONS AND RENDERING
-From the briefing or a local match, open options with Escape or Menu. Choose Windowed or Borderless, set windowed resolution, and toggle VSync. When you preview a display change, choose Keep within 15 seconds to save it. Borderless uses the desktop resolution. Graphics preset, frame cap, master volume, music volume, impact camera shake and HUD contrast are saved on this PC. Frame caps include 30, 60, 90, 120, 144 FPS and Uncapped. Shake can be Full, Reduced or Off.
+Open options with Escape or Menu. They are split into Video, Audio, Driving and Controls pages. Tab changes page. Choose Windowed or Borderless, set windowed resolution, and toggle VSync. When you preview a display change, choose Keep within 15 seconds to save it. Borderless uses the desktop resolution. Graphics preset, frame cap, master volume, music volume, impact camera shake and HUD contrast are saved on this PC. Frame caps include 30, 60, 90, 120, 144 FPS and Uncapped. Camera motion can be Full, Reduced or Off. You can also set brightness, field of view, look sensitivity, inverted look, km/h or mph and damage numbers.
 
 Medium is the initial preset. Medium, High, Ultra and Cinematic draw the scene at native resolution. Low draws the 3D scene at 85% per dimension and reconstructs it to window size. Cinematic increases texture and shadow budgets for capable desktops. The HUD and minimap use display resolution on every preset.
 

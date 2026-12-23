@@ -123,7 +123,32 @@ void ACircuitRoyale::PopulateCaches()
     }
     TArray<AActor*> Stops;
     UGameplayStatics::GetAllActorsWithTag(this,TEXT("DistrictDepot"),Stops);
+    // Move about a third of the roadside stock every match. The total stays the
+    // same, so a memorised loot route is never complete and never worthless.
+    TArray<FCircuitRoadSpot> Roads;
+    if(!AuthoredStart()) FCircuitRoadPlanner::SampleRoads(Venue,1100.,Roads);
     for(AActor* Stop:Stops){
+        if(!Roads.IsEmpty() && Rand.FRand()<.34f) {
+            bool Moved=false;
+            for(int32 Try=0;Try<14 && !Moved;++Try) {
+                const auto& Road=Roads[Rand.RandRange(0,Roads.Num()-1)];
+                const FVector2D XY=Road.At+FVector2D(-Road.Along.Y,Road.Along.X)*Rand.FRandRange(-1.f,1.f)*(Venue<4?900.f:Venue==6?330.f:280.f);
+                FVector Ground;
+                if(XY.Size()>OpeningRadius()*.93 || !BareRoad(XY,Ground) || !CacheClear(Ground)) continue;
+                if(Caches.ContainsByPredicate([&](const FCircuitCache& C){return FVector::DistSquared2D(C.Position,Ground)<FMath::Square(3200.f);})) continue;
+                // Skip banks beside mountain roads that a buggy cannot climb squarely.
+                FVector Edge;
+                bool Level=true;
+                for(int32 Side=0;Side<4 && Level;++Side)
+                    Level=BareRoad(XY+FVector2D(150,0).GetRotated(Side*90.),Edge) && FMath::Abs(Edge.Z-Ground.Z)<75.;
+                if(!Level) continue;
+                PlaceCache(Ground,ECacheGear::Repeater,0,false);
+                Caches.Last().AtDepot=true;
+                ++DepotCount;++MovedDepots;
+                Moved=true;
+            }
+            if(Moved) continue;
+        }
         const FVector Anchor=Stop->GetActorLocation();
         // Keep surveyed stops exactly where authored unless blocked. Search
         // two nearby rings without advancing the seeded loot sequence.

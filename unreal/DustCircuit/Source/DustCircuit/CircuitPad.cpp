@@ -19,7 +19,7 @@ bool ACircuitOnlineDriver::HandleControllerKey(const FInputKeyParams& P)
         TogglePauseMenu();
         return true;
     }
-    if(IsPaused())return true;
+    if(MenuOpen())return true;
     auto* Match=GetWorld()->GetAuthGameMode<ACircuitRoyale>();
     auto* Net=GetWorld()->GetGameState<ACircuitOnlineState>();
     const auto Stage=Match?Match->Stage:Net?ECircuitStage(Net->Stage):ECircuitStage::Racing;
@@ -34,6 +34,7 @@ bool ACircuitOnlineDriver::HandleControllerKey(const FInputKeyParams& P)
         else if(Key==EKeys::Gamepad_FaceButton_Left)Alias=EKeys::C;
         else if(Key==EKeys::Gamepad_RightShoulder && Match && Match->Format==ECircuitFormat::Solo)Alias=EKeys::F;
         else if(Key==EKeys::Gamepad_LeftShoulder)Alias=EKeys::K;
+        else if(Key==EKeys::Gamepad_Special_Left)Alias=EKeys::R;
         else if(Key==EKeys::Gamepad_FaceButton_Bottom)Alias=EKeys::Enter;
     } else if(Stage==ECircuitStage::Results){
         if(Key==EKeys::Gamepad_FaceButton_Bottom && Match)Alias=EKeys::Enter;

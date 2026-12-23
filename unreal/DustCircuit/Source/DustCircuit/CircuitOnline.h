@@ -2,6 +2,7 @@
 #include "CircuitHUD.h"
 #include "CircuitLan.h"
 #include "CircuitRaceView.h"
+#include "CircuitCareer.h"
 #include "GameFramework/GameStateBase.h"
 #include "Engine/GameInstance.h"
 #include "CircuitOnline.generated.h"
@@ -23,6 +24,8 @@ struct FOnlineRig
     UPROPERTY() int32 Kills=0;
     UPROPERTY() int32 Hits=0;
     UPROPERTY() int32 Shots=0;
+    UPROPERTY() int32 Damage=0;
+    UPROPERTY() FCircuitStrike Strike;
     UPROPERTY() int32 Place=0;
     UPROPERTY() int32 Selected=0;
     UPROPERTY() int32 Locked=-1;
@@ -108,7 +111,14 @@ public:
     void LoadDriverRecords();
     int32 GetLivery() const { return SelectedLivery; }
     void SetLivery(int32 Index);
-    void RecordFinish(int32 Format,int32 Place,int32 Kills);
+    void RecordFinish(const FCircuitMatchResult& Match);
+    FCircuitCareer Career;
+    // The local driver's last starting points per district, newest first.
+    static constexpr int32 StartMemory=3;
+    const TArray<FVector2D>& RecentStarts(int32 Venue);
+    void RememberStart(int32 Venue,FVector2D Spot,bool Save=true);
+    // Shown on the race report. Reset when the next grid opens.
+    FCircuitAward LastAward;
     FString Message;
     bool UsedStartupAddress=false;
     FString PendingEndpoint;
@@ -116,6 +126,7 @@ public:
     FName TestResultButton=NAME_None;
 private:
     int32 SelectedLivery=0;
+    TMap<int32,TArray<FVector2D>> Starts;
     void LoadLivery();
     void NetworkFailure(UWorld*,UNetDriver*,ENetworkFailure::Type,const FString&);
     FDelegateHandle FailureHandle;
@@ -126,6 +137,7 @@ class ACircuitOnlineDriver : public ACircuitDriver
 {
     GENERATED_BODY()
 public:
+    void BankGuestResult(const ACircuitOnlineState& Match);
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void PlayerTick(float Dt) override;

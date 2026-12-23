@@ -40,6 +40,16 @@ void ACircuitHUD::DrawWeaponSight(const FCircuitRaceView& Race,float Scale)
     };
     Stroke({-Gap-5,0},{-Gap,0},Paper,1.45f);
     Stroke({Gap,0},{Gap+5,0},Paper,1.45f);
+    const float KillAge=Race.Clock-Driver.Strike.KillAt;
+    if(KillAge>=0 && KillAge<.55f) {
+        // A knockout closes a wider red cross on the aim point.
+        const float Fade=FMath::Min(1.f,(.55f-KillAge)/.2f);
+        const float Open=7.f+5.f*FMath::Square(FMath::Clamp(1.f-KillAge/.14f,0.f,1.f));
+        const auto Mark=Danger.CopyWithNewOpacity(Fade);
+        for(const auto Direction:{FVector2D(-1,-1),FVector2D(1,-1),FVector2D(-1,1),FVector2D(1,1)})
+            Stroke(Direction*Open,Direction*(Open+7.f),Mark,2.6f);
+        return;
+    }
     const float Age=Race.Clock-Driver.LastConfirm;
     if(Age>=0 && Age<.26f) {
         const float Fade=FMath::Min(1.f,(.26f-Age)/.08f);
